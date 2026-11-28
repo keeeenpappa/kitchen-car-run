@@ -1441,7 +1441,7 @@ function botGather(p,b,out,dt){
 function botInput(i){
   const out={mx:0,my:0,pick:false,act:false,sw:false,sk:false,swH:false,bk:false};
   const p=S&&S.players&&S.players[i];
-  if(!p||(S.phase!=='stop'&&S.phase!=='drive')||S.sub==='closing')return out;   // bots also work in the truck while driving
+  if(!p||(S.phase!=='stop'&&S.phase!=='drive')||(S.phase==='stop'&&S.sub==='closing'))return out;   // bots also work in the truck while driving
   const b=botSt(i),dt=DT_NOW||0.05;b.pulse-=dt;b.tog=!b.tog;
   if(p.menu)return botMenu(p,b,out);
   if(p.g)return botGather(p,b,out,dt);
@@ -6448,9 +6448,9 @@ function renderHud(){
   hudEl.innerHTML=`<span><span class="k">町</span>${Math.min(S.stop+1,stopsN())}/${stopsN()}</span><span><span class="k">所持金</span>${S.money}G</span><span><span class="k">評判</span><span style="color:var(--bad)">${'♥'.repeat(Math.max(0,S.hearts))}</span><span style="color:var(--line)">${'♥'.repeat(Math.max(0,HEART_MAX-S.hearts))}</span></span><span>${phase}</span>${S.paused?'<span>一時停止中</span>':''}`;
   const tw=S.phase==='drive'?S.next:S.town;
   let info='',recLen=0;
+  const SIC={chop:'stp_chop',cook:'stp_cook',blend:'stp_blend'};   // knife / frying pan or pot / swirl, side by side: no words, no arrows
+  const stepTxt=i0=>{const i=rid(i0),sic=ING[i].steps.slice(0,rstep(i0)).map(s=>ITOK+(s==='cook'?'stp_'+rhow(i0):s==='blend'&&ING[i].mix&&mixOf(i).m==='juicer'?'stp_juice':SIC[s])+ITOK).join('');return ING[i].mix?mixOf(i).in.map(x=>itok(x)).join('')+sic:itok(i)+sic};
   if(tw&&(S.phase==='drive'||S.phase==='stop')){
-    const SIC={chop:'stp_chop',cook:'stp_cook',blend:'stp_blend'};   // knife / frying pan or pot / swirl, side by side: no words, no arrows
-    const stepTxt=i0=>{const i=rid(i0),sic=ING[i].steps.slice(0,rstep(i0)).map(s=>ITOK+(s==='cook'?'stp_'+rhow(i0):s==='blend'&&ING[i].mix&&mixOf(i).m==='juicer'?'stp_juice':SIC[s])+ITOK).join('');return ING[i].mix?mixOf(i).in.map(x=>itok(x)).join('')+sic:itok(i)+sic};
     info+=(S.phase==='drive'?`<b style="color:#7fd893">次の町：${tw.e} ${tw.n}</b>　`:'')+`${tw.menu.map(r=>dtok(r)+RECIPES[r].n+MK+'（'+RECIPES[r].ings.map(stepTxt).join(' ＋ ')+'）').join('　')}<br>`;
     if(regDish())info+=`常連：${dtok(regDish())}${RECIPES[regDish()].n}${MK}（${RECIPES[regDish()].ings.map(stepTxt).join(' ＋ ')}）<br>`;
     recLen=info.length;
@@ -6468,7 +6468,7 @@ function renderHud(){
       `　<span class="dim">｜残り時間は次の町の営業時間にプラス（0になっても続けられます）</span>`;
   }
   // order in the panel: recipes, then the unit you are facing / holding (its power-ups), then 強化
-  if(S.phase==='layout'){if(S.next&&S.stop>0){const R='<b style="color:#7fd6d1">次の町のレシピ</b>　'+S.next.menu.map(r=>RECIPES[r].e+RECIPES[r].n+'：'+RECIPES[r].ings.map(i=>ING[rid(i)].n).join('＋')).join('　')+'<br>';info=R+info;recLen=R.length}info+=upInfo()}
+  if(S.phase==='layout'){if(S.next&&S.stop>0){const R='<b style="color:#7fd6d1">次の町のレシピ</b>　'+S.next.menu.map(r=>dtok(r)+RECIPES[r].n+MK+'（'+RECIPES[r].ings.map(stepTxt).join(' ＋ ')+'）').join('　')+'<br>';info=R+info;recLen=R.length}info+=upInfo()}
   // power-ups in the side panel: icon + the total effect only (full text is on the pick screen)
   {const pc=v=>Math.round(v*100),up=x=>'+'+pc(x-1)+'%',dn=x=>'-'+pc(1-x)+'%',ok=(S.phase==='drive'||S.phase==='stop'||S.phase==='layout');
    const GS={pat:n=>up(Math.pow(1.2,n)),tip:n=>'×'+(Math.round(Math.pow(1.5,n)*10)/10),pay:n=>up(Math.pow(1.1,n)),shopx:n=>'+'+n,disc:n=>dn(Math.pow(0.85,n)),shoes:n=>up(Math.pow(1.15,n)),gather:n=>'×'+(Math.round(Math.pow(1.4,n)*10)/10),drive:n=>'+'+n};

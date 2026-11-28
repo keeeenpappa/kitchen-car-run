@@ -915,6 +915,18 @@ function layoutCatalog(np){
 }
 function lyCount(g){return TSET.items&&TSET.items[g.key]!=null?Math.max(0,Math.min(g.max,TSET.items[g.key])):(g.def!=null?g.def:g.max)}
 function lyMissing(cat){const have=new Set();for(const g of cat)if(lyCount(g)>0)g.prov.forEach(x=>have.add(x));return REQUIRED.filter(id=>!have.has(id))}
+// debug presets: 5 slots in this browser (the chosen item counts and the bot count)
+const DPN=5;let DBG_MSG='';
+const dpGet=()=>{try{const v=JSON.parse(localStorage.getItem('kcr-dbg-presets')||'null');if(Array.isArray(v))return v}catch(_){}return []};
+const dpPut=a=>{try{localStorage.setItem('kcr-dbg-presets',JSON.stringify(a))}catch(_){}};
+const dpSummary=d=>!d?'（空）':'bot'+(d.bot||0)+'人・'+(d.items?Object.values(d.items).filter(n=>n>0).length+'種':'標準');
+function showPresetList(mode){   // mode 'save' | 'load'
+  const a=dpGet();
+  showOv(`<div class="box tbox"><h2>プリセット${mode==='save'?'に保存':'を呼び出し'}</h2>
+    ${Array.from({length:DPN},(_,i)=>`<div class="row"><button class="ovbtn" data-act="${mode==='save'?'dpsaveto':'dploadfrom'}" data-v="${i}" style="min-width:16em">プリセット${i+1}　${dpSummary(a[i])}</button></div>`).join('')}
+    <div class="row"><button class="ovbtn" data-act="ditems">戻る</button></div></div>`);
+  ovSel=0;markSel();
+}
 function showItemPicker(sel){
   const b0=ov.querySelector('.box'),sc0=[ov.scrollTop,b0?b0.scrollTop:0];   // keep the scroll position when the list is redrawn
   const cat=layoutCatalog(1+TSET.bot),miss=lyMissing(cat);
@@ -923,6 +935,8 @@ function showItemPicker(sel){
       <button class="ovbtn" data-act="ditem" data-v="${i}|-1" style="min-width:2.4em">−</button><b style="min-width:3.2em;text-align:center">${n} / ${g.max}</b><button class="ovbtn" data-act="ditem" data-v="${i}|1" style="min-width:2.4em">＋</button></div>`}).join('');
   showOv(`<div class="box tbox" style="max-height:92vh;overflow:auto"><h2>デバッグ</h2>
     <div class="row"><button class="ovbtn" data-act="dbgtog" style="min-width:12em;${TSET.dbg?'background:#2f8f4e;color:#fff':''}">デバッグ：${TSET.dbg?'ON':'OFF'}</button><button class="ovbtn" data-act="dall">全部出す</button><button class="ovbtn" data-act="dnone">すべて0</button><button class="ovbtn" data-act="dbgback">戻る</button></div>
+    <div class="row"><button class="ovbtn" data-act="dpsave">💾 保存</button><button class="ovbtn" data-act="dpload">📂 呼び出し</button></div>
+    ${DBG_MSG?`<p class="good">${DBG_MSG}</p>`:''}
     <p style="font-size:.85em;color:var(--muted)">ONのあいだ、「自分で並べる」で下で選んだ物だけが出て、配置フェーズの足が1.5倍になります。</p>
     <p style="font-size:.85em;color:var(--muted)">「自分で並べる」で、外に出てくる物を選びます（${1+TSET.bot}人用）。</p>
     ${miss.length?`<p style="color:#ff6b6b;font-weight:800">出発に必要で選んでいない：${miss.map(reqName).join('・')}</p>`:'<p class="good">出発に必要な物はそろっています</p>'}
@@ -3304,7 +3318,11 @@ function ovAction(a,v){
     showOv(`<div class="box tbox"><h2>bot人数</h2>${[0,1,2,3,4,5,6,7].map(n=>`<div class="row"><button class="ovbtn" data-act="botset" data-v="${n}" style="min-width:9em">${n}人${n===TSET.bot?'　✓':''}</button></div>`).join('')}</div>`);
     ovSel=Math.max(0,TSET.bot);markSel();return}
   if(a==='botset'){TSET.bot=+v;showTitle();ovSel=Math.max(0,ovButtons().findIndex(b=>b.dataset.act==='botpick'));markSel();return}
-  if(a==='ditems'){showItemPicker();return}
+  if(a==='ditems'){DBG_MSG='';showItemPicker();return}
+  if(a==='dpsave'){showPresetList('save');return}
+  if(a==='dpload'){showPresetList('load');return}
+  if(a==='dpsaveto'){const arr=dpGet(),i=+v;arr[i]={items:TSET.items?Object.assign({},TSET.items):null,bot:TSET.bot};dpPut(arr);DBG_MSG='プリセット'+(i+1)+'に保存しました';showItemPicker();ovSel=Math.max(0,ovButtons().findIndex(b=>b.dataset.act==='dpsave'));markSel();return}
+  if(a==='dploadfrom'){const d=dpGet()[+v];if(d){TSET.items=d.items?Object.assign({},d.items):null;TSET.bot=d.bot||0;DBG_MSG='プリセット'+(+v+1)+'を呼び出しました'}else DBG_MSG='プリセット'+(+v+1)+'は空です';showItemPicker();ovSel=Math.max(0,ovButtons().findIndex(b=>b.dataset.act==='dpload'));markSel();return}
   if(a==='dbgtog'){TSET.dbg=!TSET.dbg;if(TSET.dbg)TSET.kit='layout';showItemPicker(ovButtons().findIndex(b=>b.dataset.act==='dbgtog'));return}
   if(a==='dbgback'){showTitle();return}
   if(a==='dall'||a==='dnone'){const cat=layoutCatalog(1+TSET.bot);TSET.items=a==='dall'?null:Object.fromEntries(cat.map(g=>[g.key,0]));showItemPicker();return}

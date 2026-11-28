@@ -1283,6 +1283,21 @@ function bGatherSpot(i){
 function botTask(i,p){
   const job=botJob(i),h=p.hold,b=botSt(i);
   if(job==='待機')return null;
+  {   // the giant cake event: every chef (bots too) puts one cut strawberry on it
+    const E=S.evt,ck=E&&E.k==='cake'&&E.st==='on'&&E.obs[0];
+    if(ck&&!(E.by||[]).includes(i)){
+      const isSB=x=>!!x&&x.kind==='ing'&&x.id==='strawberry',cells=[];
+      for(let yy=ck.y;yy<ck.y+ck.h;yy++)for(let xx=ck.x;xx<ck.x+ck.w;xx++)cells.push([xx,yy]);
+      if(isSB(h)){if(h.step>=1)return bTo(p,cells,'pick');return bTo(p,bCells(c=>c.t==='board'&&!c.item),'pick')}   // cut first, on a board
+      if(h){   // hands are full of something else: store a basket's catch in the fridge, otherwise set it down on a free counter
+        if(h.kind==='basket'&&h.items.length){const f=bTo(p,bCells(c=>c.t==='fridge'),'pick');if(f)return f}
+        const fc=bTo(p,bCells(c=>c.t==='counter'&&!c.item&&!c.top),'pick');if(fc)return fc}
+      if(!h){
+        const raw=bCells(c=>c.t==='board'&&isSB(c.item)&&c.item.step<1);if(raw.length)return bTo(p,raw,'hold');
+        const cut=bCells(c=>c.t==='board'&&isSB(c.item)&&c.item.step>=1);if(cut.length)return bTo(p,cut,'pick');
+        if((S.stock.strawberry||0)>0&&bCells(c=>c.t==='board'&&!c.item).length){const f=bTo(p,bCells(c=>c.t==='fridge'),'pick');if(f){f.want='strawberry';return f}}}
+    }
+  }
   if(job==='採取'){
     if(h&&h.kind==='basket'){
       if(h.items.length>=basketCap(h)+pupN(p,'hand'))return bTo(p,bCells(c=>c.t==='fridge'),'pick');       // gather until the basket is full, then 持つ at the fridge stores it

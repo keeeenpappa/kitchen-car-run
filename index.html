@@ -1477,12 +1477,16 @@ function botMenuStep(p,inp){   // inp = the chef's real keys   // while the list
   if(inp.pick){botSetJob(M.i,BOT_ORDERS[M.sel]);S.botMenu=null;sfx('pick');S.toast={text:'🤖 bot'+M.i+'：'+BOT_ORDERS[M.sel],t:0,life:1.6}}
   else if(inp.bk||(inp.act&&!p.bPrevAct))S.botMenu=null;
   return NOINP}
-function drawBotUI(){
+// the job name under each bot: drawn with the chefs (behind the side panel and the menus)
+function drawBotLabels(){
   if(!S||!S.bots||!S.bots.length)return;
   for(const i of S.bots){const q=S.players[i];if(!q)continue;
     const job=botJob(i)+(S.botS&&S.botS[i]&&S.botS[i].job?'*':'');
     ctx.font=`800 10px ${FNT}`;const w=ctx.measureText(job).width+10;
     ctx.fillStyle='rgba(16,26,30,.8)';rr(q.x*T-w/2,q.y*T+14,w,14,7);ctx.fill();text(job,q.x*T,q.y*T+21,10,'#fff',800)}
+}
+function drawBotUI(){
+  if(!S||!S.bots||!S.bots.length)return;
   if(S.botHold&&!S.botMenu){const q=S.players[S.botHold.i];if(q)bar(q.x*T-18,q.y*T-34,36,S.botHold.t/BOT_CALL_HOLD,'#ffd84a')}
   const M=S.botMenu;if(!M)return;
   const q=S.players[M.i];if(!q)return;
@@ -6278,6 +6282,7 @@ function drawWorld(arr){
   drawCab(false);
   drawFires();drawWarpExit();drawBursts();drawSmileFx();
   drawPlayers();
+  drawBotLabels();
   drawExtFx();
   drawTicketPop();
   drawCab(true);cabSparkle();

@@ -1297,6 +1297,14 @@ function bGatherSpot(i){
 function botTask(i,p){
   const job=botJob(i),h=p.hold,b=botSt(i);
   if(job==='待機')return null;
+  {   // the big tree (forest event) blocks the exit: bots chop it too, mashing 作業 at about a human's pace
+    const E=S.evt,tr=E&&E.k==='tree'&&E.st==='on'&&E.obs[0];
+    if(tr){
+      if(h){   // hands full: store a basket's catch, otherwise set it down on a free counter
+        if(h.kind==='basket'&&h.items.length){const f=bTo(p,bCells(c=>c.t==='fridge'),'pick');if(f)return f}
+        const fc=bTo(p,bCells(c=>c.t==='counter'&&!c.item&&!c.top),'pick');if(fc)return fc}
+      else return {tx:tr.x,ty:tr.y,mode:'mash'}}
+  }
   {   // the giant cake event: every chef (bots too) puts one cut strawberry on it
     const E=S.evt,ck=E&&E.k==='cake'&&E.st==='on'&&E.obs[0];
     if(ck&&!(E.by||[]).includes(i)){
@@ -1485,6 +1493,7 @@ function botInput(i){
   if(t.mode==='wait'){return out}   // stand next to the table and wait
   if(t.mode==='pick'){if(b.pulse<=0){out.pick=true;b.pulse=0.45}}
   else if(t.mode==='hold')out.act=!p.lock;
+  else if(t.mode==='mash')out.act=blink(b,0.125,dt);   // about 4 presses a second
   return out}
 // ----- the chef's command list for a bot: press 持つ / 作業 next to a bot, move with the cross, 持つ chooses -----
 const BOT_CALL_DIST=0.65, BOT_CALL_HOLD=0.45;   // the chef must overlap the bot and hold 持つ / 作業 for a moment

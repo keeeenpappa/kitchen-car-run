@@ -4950,7 +4950,7 @@ function drawCustBody(X,Y,c){
     drawMem(true);
     if(c.type==='vip'&&HY!=null)drawVip(X,HY,FY);
     if(c.type==='boss')drawBossSparkles(X,FY);
-    if(c.type==='boss'&&HY!=null){const m='ボス '+Math.min(3,(c.got?c.got.filter(Boolean).length:0)+1)+'/'+(c.orders?c.orders.length:3);ctx.font=`800 11px ${FNT}`;const w=ctx.measureText(m).width+12;const bx=X+T*0.42,by=FY-8;   /* the count sits at the lower right of the boss (the head area is busy) */ctx.fillStyle='rgba(196,48,48,.95)';rr(bx,by,w,15,7);ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=1.5;ctx.stroke();text(m,bx+w/2,by+7.5,11,'#fff',800)}
+    if(c.type==='boss'&&HY!=null){const m='ボス '+Math.min(3,(c.got?c.got.filter(Boolean).length:0)+1)+'/'+(c.orders?c.orders.length:3);ctx.font=`800 11px ${FNT}`;const w=ctx.measureText(m).width+12;const bx=X+T*0.42+9,by=FY-26;   /* the count sits at the lower right of the boss (the head area is busy) */ctx.fillStyle='rgba(196,48,48,.95)';rr(bx,by,w,15,7);ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=1.5;ctx.stroke();text(m,bx+w/2,by+7.5,11,'#fff',800)}
     if(c.type==='regular'&&HY!=null){ctx.font=`800 10px ${FNT}`;const w=ctx.measureText('常連').width+10;ctx.fillStyle='rgba(124,74,180,.9)';rr(X-w/2,FY+2,w,14,7);ctx.fill();text('常連',X,FY+9,10,'#fff',800)}
     if(CT.e&&!custIcon(X,HY,c.type)){ctx.fillStyle='rgba(255,255,255,.95)';ctx.beginPath();ctx.arc(X-16,HY-12,7.5,0,7);ctx.fill();emoji(CT.e,X-16,HY-11.5,10)}
     return}

@@ -2696,6 +2696,11 @@ const bossN=()=>(S.np||1)>=7?5:(S.np||1)>=5?4:3;   // the boss orders more dishe
 function spawnBoss(){
   S.bossDone=true;S.sub='boss';
   const CT=CTYPE.boss,NB0=bossN(),max=(S.np===1?85:70)*S.up.pat*CT.pat*(1+0.2*(NB0-3)),orders=[...S.town.menu].sort(()=>Math.random()-0.5);const NB=bossN();while(orders.length<NB)orders.push(pickMenu());orders.length=NB;orders.sort(()=>Math.random()-0.5);
+  {   // farm / mountain: two of the boss's dishes always use the golden event's ingredient (carrot / mushroom), so both events are golden ones
+    const g=({farm:'carrot',mountain:'mushroom'})[S.town.id];
+    if(g){const has=r=>RECIPES[r].ings.some(x=>rid(x)===g),pool=S.town.menu.filter(has),want=Math.min(2,pool.length),cur=[...new Set(orders.filter(has))];
+      for(const r of pool){if(cur.length>=want)break;if(cur.includes(r))continue;const i=orders.findIndex(o=>!has(o));if(i<0)break;orders[i]=r;cur.push(r)}}
+  }
   S.cust.push({type:'boss',orders,got:Array(NB).fill(false),order:orders[0],pat:max,max,hue:rnd(360),an:BOSS_AN[S.town.id]||pickAnimal(),st:'wait',by:-1,tx:0,ty:0,t:0,ans:[],hues:[]});
   sfx('bell');S.toast={text:'🎩 ボス客が来た！ '+bossN()+'品を出そう（待ち時間は共通・出してもリセットされない）',t:0,life:4.5};
 }
@@ -2728,7 +2733,7 @@ function evtPlan(k){
     if(!obs.length)return null;
     // one of them is golden (hidden until it is pulled): the boss then asks for a dish made with it
     const bs=S.cust.find(c=>c.type==='boss'),left=bs?bs.orders.filter((o,i)=>!bs.got[i]&&RECIPES[o].ings.some(x=>rid(x)==='carrot')):[];
-    if(left.length){obs[rnd(obs.length)].gold=true;return {obs,goldRid:left[rnd(left.length)]}}
+    if(left.length){obs[rnd(obs.length)].gold=true;return {obs,goldRid:left[0]}}
     return {obs}}
   if(k==='cake'||k==='spring'||k==='snow'){const cand=[];
     for(let y=7;y<=10;y++)for(let x=1;x+1<=17;x++)if(!(y+1>=QY&&x+1>=QX-1)&&!(y===7&&x<=DOOR_FRONT[0]&&x+1>=DOOR_FRONT[0])&&!evNearBoss(x,y,2,2)&&evFree(x,y,2,2))cand.push([x,y]);
@@ -2739,10 +2744,10 @@ function evtPlan(k){
     const bs=S.cust.find(c=>c.type==='boss');if(!bs)return null;
     const left=bs.orders.filter((o,i)=>!bs.got[i]&&RECIPES[o].ings.some(x=>rid(x)==='mushroom'));if(!left.length)return null;
     const cand=[];for(let y=7;y<=10;y++)for(let x=1;x+1<=17;x++)if(!(y+1>=QY&&x+1>=QX-1)&&!(y===7&&x<=DOOR_FRONT[0]&&x+1>=DOOR_FRONT[0])&&!evNearBoss(x,y,2,2)&&evFree(x,y,2,2))cand.push([x,y]);if(!cand.length)return null;
-    const need=Math.max(15,15*np);const [mx,my]=cand[rnd(cand.length)];return {obs:[{x:mx,y:my,w:2,h:2,hp:need,max:need}],goldRid:left[rnd(left.length)]}}
+    const need=Math.max(15,15*np);const [mx,my]=cand[rnd(cand.length)];return {obs:[{x:mx,y:my,w:2,h:2,hp:need,max:need}],goldRid:left[0]}}
   if(k==='cow'){const bx=GOBJ.barn.x;return {obs:[{x:bx,y:GROW,w:1,h:1,hp:1,max:1}],n:Math.max(2,Math.min(8,np+1))}}
   return null}
-function evtEnd(E,msg){evtClearClimb();E.st='idle';E.obs=[];E.by=[];E.next=evRand(EVT_GAP);if(msg){S.toast={text:msg,t:0,life:2.5}}}
+function evtEnd(E,msg){evtClearClimb();const chain=!!E.goldRid&&E.n<EVT_MAX;E.st='idle';E.obs=[];E.by=[];E.next=chain?4:evRand(EVT_GAP);if(msg){S.toast={text:msg,t:0,life:2.5}}}
 function evtUpdate(dt){
   if(NET.role==='guest'||!S||S.phase!=='stop')return;
   const k=S.town&&EVT_TOWN[S.town.id];if(!k)return;

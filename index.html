@@ -4853,16 +4853,20 @@ function drawEvtTall(){
 /* the giant cake's decoration: a cream rosette on every slot round the top (a ring), a halved strawberry set cut-side-up on the slots already filled */
 function drawCakeDeco(E,X,Y,W,H){
   const f=W*1.08/512,ox=X-W*0.04,oy=Y-H*0.02,cx=ox+256*f,cy=oy+250*f,rx=162*f,ry=98*f,n=Math.max(1,E.need||1),done=(E.by||[]).length;
-  const slots=[];for(let i=0;i<n;i++){const a=-Math.PI/2+i/n*Math.PI*2;slots.push({i,x:cx+rx*Math.cos(a),y:cy+ry*Math.sin(a)})}
+  const slots=[];for(let i=0;i<n;i++){const a=-Math.PI/2+i/n*Math.PI*2,a2=a+Math.PI/n;slots.push({i,x:cx+rx*Math.cos(a),y:cy+ry*Math.sin(a)});slots.push({i:-1,x:cx+rx*Math.cos(a2),y:cy+ry*Math.sin(a2)})}
   slots.sort((a,b)=>a.y-b.y);
   for(const q of slots){
     const sz=W*0.15;
-    /* the cream rosette: stacked soft blobs */
-    ctx.save();
-    ctx.fillStyle='rgba(120,90,70,.22)';ctx.beginPath();ctx.ellipse(q.x+1,q.y+sz*0.12,sz*0.62,sz*0.3,0,0,7);ctx.fill();
-    for(const [k,w,h,dy,c] of [[0,0.62,0.3,0.05,'#f4ecdc'],[1,0.5,0.26,-0.07,'#fbf6ea'],[2,0.36,0.2,-0.18,'#fffdf6']]){ctx.fillStyle=c;ctx.beginPath();ctx.ellipse(q.x,q.y+dy*sz,sz*w,sz*h,0,0,7);ctx.fill()}
-    ctx.fillStyle='#fffdf6';ctx.beginPath();ctx.moveTo(q.x-sz*0.1,q.y-sz*0.2);ctx.quadraticCurveTo(q.x,q.y-sz*0.5,q.x+sz*0.1,q.y-sz*0.2);ctx.fill();
-    ctx.restore();
+    if(q.i<0){
+      /* a whipped-cream swirl between the strawberries: stacked tiers with spiral ridges */
+      ctx.save();
+      ctx.fillStyle='rgba(120,90,70,.22)';ctx.beginPath();ctx.ellipse(q.x+1,q.y+sz*0.12,sz*0.62,sz*0.3,0,0,7);ctx.fill();
+      for(const [w,h,dy,c] of [[0.6,0.3,0.04,'#f1e8d6'],[0.48,0.26,-0.1,'#f8f1e2'],[0.35,0.22,-0.22,'#fdf8ec'],[0.2,0.16,-0.33,'#fffdf6']]){ctx.fillStyle=c;ctx.beginPath();ctx.ellipse(q.x,q.y+dy*sz,sz*w,sz*h,0,0,7);ctx.fill()}
+      ctx.strokeStyle='rgba(190,165,130,.55)';ctx.lineWidth=Math.max(1,sz*0.05);ctx.lineCap='round';
+      for(const [w,dy] of [[0.5,0.02],[0.4,-0.1],[0.28,-0.22]]){ctx.beginPath();ctx.ellipse(q.x,q.y+dy*sz,sz*w,sz*w*0.42,0,0.15*Math.PI,0.85*Math.PI);ctx.stroke()}
+      ctx.strokeStyle='rgba(255,255,255,.9)';for(const [w,dy] of [[0.42,-0.05],[0.3,-0.17]]){ctx.beginPath();ctx.ellipse(q.x,q.y+dy*sz,sz*w,sz*w*0.4,0,1.1*Math.PI,1.7*Math.PI);ctx.stroke()}
+      ctx.fillStyle='#fffdf6';ctx.beginPath();ctx.moveTo(q.x-sz*0.1,q.y-sz*0.3);ctx.quadraticCurveTo(q.x+sz*0.04,q.y-sz*0.62,q.x+sz*0.1,q.y-sz*0.3);ctx.fill();
+      ctx.restore();continue}
     if(q.i<done){
       /* a halved strawberry, upside down: the point up, the cut face showing */
       const w=sz*0.95,h=sz*0.8,bx=q.x,by=q.y-sz*0.05;

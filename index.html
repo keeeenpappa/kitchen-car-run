@@ -4850,12 +4850,39 @@ function drawEvtTall(){
     for(const o of E.obs){const X=o.x*T,Y=o.y*T,W=o.w*T,H=o.h*T,shk=o.sh>0?Math.sin(S.t*60)*3:0,dw=T*1.5,dh=dw*im.naturalHeight/im.naturalWidth;
       ctx.drawImage(im,X+W/2-dw/2+shk,Y+H-4+dh*0.04-dh,dw,dh)}}
 }
+/* the giant cake's decoration: a cream rosette on every slot round the top (a ring), a halved strawberry set cut-side-up on the slots already filled */
+function drawCakeDeco(E,X,Y,W,H){
+  const f=W*1.08/512,ox=X-W*0.04,oy=Y-H*0.02,cx=ox+256*f,cy=oy+250*f,rx=162*f,ry=98*f,n=Math.max(1,E.need||1),done=(E.by||[]).length;
+  const slots=[];for(let i=0;i<n;i++){const a=-Math.PI/2+i/n*Math.PI*2;slots.push({i,x:cx+rx*Math.cos(a),y:cy+ry*Math.sin(a)})}
+  slots.sort((a,b)=>a.y-b.y);
+  for(const q of slots){
+    const sz=W*0.15;
+    /* the cream rosette: stacked soft blobs */
+    ctx.save();
+    ctx.fillStyle='rgba(120,90,70,.22)';ctx.beginPath();ctx.ellipse(q.x+1,q.y+sz*0.12,sz*0.62,sz*0.3,0,0,7);ctx.fill();
+    for(const [k,w,h,dy,c] of [[0,0.62,0.3,0.05,'#f4ecdc'],[1,0.5,0.26,-0.07,'#fbf6ea'],[2,0.36,0.2,-0.18,'#fffdf6']]){ctx.fillStyle=c;ctx.beginPath();ctx.ellipse(q.x,q.y+dy*sz,sz*w,sz*h,0,0,7);ctx.fill()}
+    ctx.fillStyle='#fffdf6';ctx.beginPath();ctx.moveTo(q.x-sz*0.1,q.y-sz*0.2);ctx.quadraticCurveTo(q.x,q.y-sz*0.5,q.x+sz*0.1,q.y-sz*0.2);ctx.fill();
+    ctx.restore();
+    if(q.i<done){
+      /* a halved strawberry, upside down: the point up, the cut face showing */
+      const w=sz*0.95,h=sz*0.8,bx=q.x,by=q.y-sz*0.05;
+      ctx.save();
+      ctx.fillStyle='rgba(90,20,30,.25)';ctx.beginPath();ctx.ellipse(bx+1.5,by+2,w*0.55,h*0.1,0,0,7);ctx.fill();
+      ctx.fillStyle='#d9233a';ctx.beginPath();ctx.moveTo(bx,by-h);ctx.bezierCurveTo(bx+w*0.2,by-h*0.8,bx+w*0.62,by-h*0.2,bx+w*0.5,by-h*0.02);ctx.quadraticCurveTo(bx,by+h*0.08,bx-w*0.5,by-h*0.02);ctx.bezierCurveTo(bx-w*0.62,by-h*0.2,bx-w*0.2,by-h*0.8,bx,by-h);ctx.fill();
+      ctx.fillStyle='#ff8e9c';ctx.beginPath();ctx.moveTo(bx,by-h*0.74);ctx.bezierCurveTo(bx+w*0.14,by-h*0.62,bx+w*0.34,by-h*0.28,bx+w*0.26,by-h*0.12);ctx.quadraticCurveTo(bx,by-h*0.04,bx-w*0.26,by-h*0.12);ctx.bezierCurveTo(bx-w*0.34,by-h*0.28,bx-w*0.14,by-h*0.62,bx,by-h*0.74);ctx.fill();
+      ctx.fillStyle='#ffe6ea';ctx.beginPath();ctx.ellipse(bx,by-h*0.34,w*0.1,h*0.2,0,0,7);ctx.fill();
+      ctx.strokeStyle='#ffd5da';ctx.lineWidth=1;for(const a of [-0.5,0,0.5]){ctx.beginPath();ctx.moveTo(bx,by-h*0.3);ctx.lineTo(bx+Math.sin(a)*w*0.3,by-h*0.3-Math.cos(a)*h*0.3);ctx.stroke()}
+      ctx.fillStyle='rgba(255,255,255,.55)';ctx.beginPath();ctx.ellipse(bx-w*0.25,by-h*0.55,w*0.07,h*0.12,-0.4,0,7);ctx.fill();
+      ctx.restore();
+    }
+  }
+}
 function evStun(x,y,s){const im=fimg('ev_stun');if(im)ctx.drawImage(im,x-s/2,y-s/2,s,s);else emoji('💫',x,y,s)}
 function evtArt(E,o,X,Y,W,H,shk){
   const cx=X+W/2,cy=Y+H/2;
   if(E.k==='carrot'){const im=fimg('ev_carrot_'+(1+(((o.x*7+o.y*13)%3)+3)%3));if(!im)return false;const dw=T*1.15,dh=dw*im.naturalHeight/im.naturalWidth;ctx.drawImage(im,cx-dw/2+shk,Y+H-dh+dh*0.04,dw,dh);return true}
   if(E.k==='cake'){const im=fimg('ev_cake');if(!im)return false;ctx.drawImage(im,X-W*0.04,Y-H*0.02,W*1.08,H*1.08);
-    for(let i=0;i<E.by.length;i++)emoji('🍓',X+T*0.45+(i%4)*T*0.36,Y+T*0.5+((i/4)|0)*T*0.2,T*0.4);return true}
+    drawCakeDeco(E,X,Y,W,H);return true}
   if(E.k==='spring'){const im=fimg(E.warm>0?'ev_spring_hot':'ev_spring_cold');if(!im)return false;ctx.drawImage(im,X-W*0.04,Y-H*0.02,W*1.08,H*1.08);
     ctx.save();for(let k=0;k<3;k++){const ph=(S.t*0.7+k/3)%1;ctx.globalAlpha=(1-ph)*0.7;ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(cx+(k-1)*W*0.22+Math.sin(S.t*2+k)*4,cy-ph*T*0.9,6+ph*8,0,7);ctx.fill()}ctx.restore();return true}
   if(E.k==='snow'&&o.k==='ice'){const im=fimg(o.hp<o.max*0.5?'ev_ice_crack':'ev_ice');if(!im)return false;const dw=T*1.05,dh=dw*im.naturalHeight/im.naturalWidth;ctx.drawImage(im,cx-dw/2+shk,cy-dh/2,dw,dh);return true}

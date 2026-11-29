@@ -139,7 +139,9 @@ body.touch #pauseBtn{display:none}
 .eqrow .ovbtn[data-act=eqdone]{flex:1 1 0;min-width:0}
 .pfr{position:absolute;inset:0;pointer-events:none}
 .pfr .pf{position:absolute;border:3px solid;border-radius:10px;display:block}
-.pfr .pl{position:absolute;top:-10px;text-decoration:none;font-size:11px;font-weight:800;color:#fff;border-radius:6px;padding:0 6px;line-height:17px;text-shadow:0 1px 2px rgba(0,0,0,.5);z-index:2}
+.pupmode .cards{padding-top:20px}
+.pupmode .ovbtn.hold:not(.pupnext){overflow:visible}
+.pfr .pl{position:absolute;top:-19px;text-decoration:none;font-size:11px;font-weight:800;color:#fff;border-radius:6px;padding:0 6px;line-height:17px;text-shadow:0 1px 2px rgba(0,0,0,.5);z-index:2}
 .pupmode .ovbtn.sel:not(.pupnext){border-color:var(--line)}
 .ovbtn.sel,.ovbtn:focus-visible{border-color:var(--truck);outline:none;background:#36545f}
 .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}
@@ -480,7 +482,8 @@ function richText(t,x,y,s,col,w,align,stroke){
     else if(p){if(stroke)ctx.strokeText(p,cx,y);ctx.fillText(p,cx,y)}cx+=ws[i]});
 }
 const ingHtml=id=>{const s=FOOD.img[ingKey(id,0)];return s?`<img class="fic" src="${s.src}" alt="${ING[id].e}">`:ING[id].e};
-const ingEmoji=it=>{const I=ING[it.id];return FOOD.img[ingKey(it.id,it.step)]?ingIc(it.id,it.step):I.doneE&&isDone(it)?I.doneE:I.e};
+const potKey=it=>it.how==='pot'&&it.step>0&&ING[it.id].steps[it.step-1]==='cook'?it.id+'_boiled':null;   /* cooked in a pot: its own picture (boiled / stewed) when there is one */
+const ingEmoji=it=>{const I=ING[it.id],pk=potKey(it);if(pk&&FOOD.img[pk])return FTOK+pk+FTOK+I.e;return FOOD.img[ingKey(it.id,it.step)]?ingIc(it.id,it.step):I.doneE&&isDone(it)?I.doneE:I.e};
 const BUYABLE=()=>Object.keys(ING).filter(k=>!ING[k].mix&&k!=='gmushroom'&&k!=='gcarrot');
 const STEPN={chop:'切る',cook:'焼く',blend:'ミキサー'};
 // ---------- gathering: five fixed spots in every town, each with its own small action ----------
@@ -990,10 +993,11 @@ function finishLayout(){
   if(S.map[DOOR_FRONT[1]][DOOR_FRONT[0]].t!=='floor'){S.toast={text:'ドアの前はあけておく',t:0,life:2.5};sfx('nope');return}
   const miss=missingUnits();
   if(miss.length){S.toast={text:'トラックに置いていない：'+miss.map(reqName).join('・'),t:0,life:3.5};sfx('nope');return}
-  // a table still waiting outside the plaza (while the plaza has room for it) has not been set up yet
+  // at least one table must stand in the plaza (the others may stay outside)
   {const loose=S.map.some(r=>r.some(c=>c.t==='ground'&&c.item&&c.item.kind==='station'&&c.item.st==='table'));
    let room=false;for(let y=TBL_ZONE.y0;y<=TBL_ZONE.y1&&!room;y++)for(let x=TBL_ZONE.x0;x<=TBL_ZONE.x1;x++)if(tableOK(x,y)){room=true;break}
-   if(loose&&room){S.toast={text:'テーブルを広場（点線の範囲）に置いてから',t:0,life:3};sfx('nope');return}}
+   const placed=S.map.some(r=>r.some(c=>c.t==='table'));
+   if(loose&&room&&!placed){S.toast={text:'テーブルを1つは広場（点線の範囲）に置いてから',t:0,life:3};sfx('nope');return}}
   const bad=unreachable();
   if(bad.some(([x,y])=>x===LEVER[0]&&y===LEVER[1])){S.toast={text:'運転席に行けない：運転席の前まで通路をつなぐ（赤い枠）',t:0,life:3};sfx('nope');return}
   if(bad.length){S.toast={text:'手が届かない器具が '+bad.length+' 個ある（赤い枠）',t:0,life:2.5};sfx('nope');return}
@@ -1239,7 +1243,7 @@ if(isTouch)document.body.classList.add('touch');
 // A bot walks (BFS over the tiles it can stand on) to the thing its job needs, faces it and presses 持つ / holds 作業.
 // Limits: bots do not handle the event obstacles (cows, trains, waves, snow, spring, the mountain's climb is the 採取 bot's only event).
 const BOT_JOBS=['採取','案内','皿洗い','菜園','提供','カット','市場'];   // (the 調理 job is parked: its code stays below but nobody gets it)
-const BOT_ORDERS=['おまかせ','採取','案内','皿洗い','菜園','提供','カット','市場','待機'];
+const BOT_ORDERS=['おまかせ','採取','案内','皿洗い','菜園','提供','カット','市場','待機','散歩'];
 const botJob=i=>{const o=S.botS&&S.botS[i]&&S.botS[i].job;return o||BOT_JOBS[(i-1)%BOT_JOBS.length]};
 const botSt=i=>{S.botS=S.botS||{};return S.botS[i]||(S.botS[i]={pulse:0,bt:0,bo:false,tog:false,want:null,job:null,seed:null})};
 const botSetJob=(i,name)=>{botSt(i).job=name==='おまかせ'?null:name};
@@ -1311,11 +1315,12 @@ function bGatherSpot(i){
   if(!opts.length)return GOBJ_K[i%GOBJ_K.length];
   opts.sort((a,b)=>a[0]-b[0]);return opts[0][1]}
 // what the job needs right now: {tx,ty,mode:'pick'|'hold'} (+ want: an item to take from a menu), or null
+let BOT_EVT_HOLD=false;   // a bot waits about 3 s after an event starts before it reacts
 function botTask(i,p){
   const job=botJob(i),h=p.hold,b=botSt(i);
   if(job==='待機')return null;
   {
-    const E=S.evt;
+    const E=BOT_EVT_HOLD?null:S.evt;
     if(E&&E.k==='train'&&E.st==='on'&&(E.by||[]).length<(E.need||0)){
       if(h&&h.kind==='luggage'){
         const st=[];for(let y=STATION.y0;y<=STATION.y1;y++)for(let x=STATION.x0;x<=STATION.x1;x++){const c=tile(x,y);if(c&&!c.item)st.push([x,y])}
@@ -1328,7 +1333,7 @@ function botTask(i,p){
   }
   {
     // event obstacles bots clear too: the big tree (mash), the carrots (hold) and the ice blocks (mash), at a human pace
-    const E=S.evt;let tg=null,md=null;
+    const E=BOT_EVT_HOLD?null:S.evt;let tg=null,md=null;
     if(E&&E.st==='on'){
       if(E.k==='tree'&&E.obs.length){tg=E.obs;md='mash'}
       else if(E.k==='carrot'&&E.obs.length){tg=E.obs;md='pull'}
@@ -1343,7 +1348,7 @@ function botTask(i,p){
     }
   }
   {   // the giant cake event: every chef (bots too) puts one cut strawberry on it
-    const E=S.evt,ck=E&&E.k==='cake'&&E.st==='on'&&E.obs[0];
+    const E=BOT_EVT_HOLD?null:S.evt,ck=E&&E.k==='cake'&&E.st==='on'&&E.obs[0];
     if(ck&&!(E.by||[]).includes(i)){
       const isSB=x=>!!x&&x.kind==='ing'&&x.id==='strawberry',cells=[];
       for(let yy=ck.y;yy<ck.y+ck.h;yy++)for(let xx=ck.x;xx<ck.x+ck.w;xx++)cells.push([xx,yy]);
@@ -1362,15 +1367,15 @@ function botTask(i,p){
       if(h.items.length>=basketCap(h)+pupN(p,'hand'))return bTo(p,bCells(c=>c.t==='fridge'),'pick');       // gather until the basket is full, then 持つ at the fridge stores it
       const k=bGatherSpot(i);return {tx:GOBJ[k].x,ty:GROW,mode:'pick'}}      // a gathering spot for what the town needs
     if(!h){
-      if(S.evt&&S.evt.k==='mountain'&&S.evt.st==='on'&&S.evt.obs[0]&&!evtGoldExists())return {tx:S.evt.obs[0].x,ty:S.evt.obs[0].y,mode:'pick'};
+      if(!BOT_EVT_HOLD&&S.evt&&S.evt.k==='mountain'&&S.evt.st==='on'&&S.evt.obs[0]&&!evtGoldExists())return {tx:S.evt.obs[0].x,ty:S.evt.obs[0].y,mode:'pick'};
       return bTo(p,bCells(c=>(c.item&&c.item.kind==='basket')||(c.top&&c.top.kind==='basket')),'pick')}
     return null}
   if(job==='案内'){
     if(h&&h.kind==='dirty')return bTo(p,bSinks(),'pick');                    // a dirty plate goes into the sink
     if(h)return null;
     if(S.cust.some(c=>c.st==='follow'&&c.by===i))return bTo(p,bCells(bFreeTable),'pick');   // lead the customer to a free table
-    const W=waiting(),order=W.map((c,k)=>k).sort((a,b)=>W[a].pat/W[a].max-W[b].pat/W[b].max);   // shortest gauge first
-    if(W.length&&bCells(bFreeTable).length){const q=bToOrdered(p,order.map(k=>bCells(c=>c.t==='queue'&&c.slot===k)[0]).filter(Boolean),'pick');if(q)return q}   // a free table: just lead the customer
+    const W=waiting(),order=W.map((c,k)=>k).filter(k=>W[k].type!=='takeout').sort((a,b)=>W[a].pat/W[a].max-W[b].pat/W[b].max);   // shortest gauge first, takeout customers are not led to a table
+    if(order.length&&bCells(bFreeTable).length){const q=bToOrdered(p,order.map(k=>bCells(c=>c.t==='queue'&&c.slot===k)[0]).filter(Boolean),'pick');if(q)return q}   // a free table: just lead the customer
     const dt=bCells((c,x,y)=>c.t==='table'&&c.item&&c.item.kind==='dirty'&&!bGuestAt(x,y));   // no free table: clear a dirty plate first
     if(dt.length)return bTo(p,dt,'pick');
     return null}
@@ -1523,11 +1528,22 @@ function botInput(i){
   const p=S&&S.players&&S.players[i];
   if(!p||(S.phase!=='stop'&&S.phase!=='drive')||(S.phase==='stop'&&S.sub==='closing'))return out;   // bots also work in the truck while driving
   const b=botSt(i),dt=DT_NOW||0.05;b.pulse-=dt;b.tog=!b.tog;
+  {const evOn=!!(S.evt&&S.evt.st==='on'),ek=evOn?S.evt.k+':'+S.stop:'';if(b.evK!==ek){b.evK=ek;b.evWait=evOn?3+Math.random()*0.8:0}if(b.evWait>0)b.evWait-=dt;BOT_EVT_HOLD=b.evWait>0}
   if(p.menu)return botMenu(p,b,out);
   if(p.g)return botGather(p,b,out,dt);
-  if(p.cl){const d=ARW[p.cl.seq[p.cl.i]];if(b.tog&&d){out.mx=d[0];out.my=d[1]}return out}
+  if(p.cl){const d=ARW[p.cl.seq[p.cl.i]];if(blink(b,0.2,dt)&&d){out.mx=d[0];out.my=d[1]}return out}
   if(p.mk)return botMarket(p,b,out);
   if(p.seat||p.bn)return out;
+  if(botJob(i)==='散歩'&&!p.hold){   // strolls slowly to random tiles, rests a moment at each
+    if(b.wwait>0){b.wwait-=dt;return out}
+    if(!b.wt||!bStand(b.wt[0],b.wt[1])){
+      const c=[];for(let y=2;y<GH;y++)for(let x=0;x<GW;x++)if(bStand(x,y))c.push([x,y]);
+      for(let n=0;n<8&&c.length&&!b.wt;n++){const g=c[Math.floor(Math.random()*c.length)];if(bPath(p,[g]))b.wt=g}
+      if(!b.wt){b.wwait=1;return out}}
+    const path=bPath(p,[b.wt]);
+    if(!path||!path.length){b.wt=null;b.wwait=1.5+Math.random()*3;return out}
+    const [nx,ny]=path[0];let mx=(nx+.5-p.x)*3,my=(ny+.5-p.y)*3;const m=Math.hypot(mx,my);if(m>0){mx/=m;my/=m}
+    out.mx=mx*0.45;out.my=my*0.45;botTrainGuard(p,out);return out}
   // a plate or a can the job has no use for goes down on a free counter; cut / cooked food too
   const t=botTask(i,p)||(p.hold&&(p.hold.kind==='ing'||p.hold.kind==='can')?bTo(p,bCells(c=>c.t==='counter'&&!c.item&&!c.top),'pick'):null);
   b.want=t&&t.want||null;
@@ -1536,7 +1552,7 @@ function botInput(i){
   if(t.mode==='wait'){return out}   // stand next to the table and wait
   if(t.mode==='pick'){if(b.pulse<=0){out.pick=true;b.pulse=0.45}}
   else if(t.mode==='hold')out.act=!p.lock;
-  else if(t.mode==='mash')out.act=blink(b,0.125,dt);
+  else if(t.mode==='mash')out.act=blink(b,0.2,dt);
   else if(t.mode==='pull')out.act=true;
   return out}
 // ----- the chef's command list for a bot: press 持つ / 作業 next to a bot, move with the cross, 持つ chooses -----
@@ -2669,7 +2685,11 @@ function custPos(c){
   if(c.st==='follow'){const p=S.players[c.by];if(p)return [p.x-(p.dx||0)*0.7,p.y-(p.dy||0)*0.7]}
   return [c.tx+0.5,c.ty+0.5];
 }
-function startLeave(c,mad){const [x,y]=custPos(c);c.from=c.st;c.st='leave';c.mad=mad;c.lx=x;c.ly=y;c.by=-1}
+function startLeave(c,mad){
+  if(c.st==='seat'&&c.got){   // a group / family / boss that leaves angry in the middle: the plates already served stay on the table, dirty
+    const n=c.got.filter(Boolean).length,tb=tile(c.tx,c.ty);
+    if(n>0&&tb&&tb.t==='table'){if(tb.item&&tb.item.kind==='dirty')tb.item.cnt=(tb.item.cnt||1)+n;else if(!tb.item)tb.item={kind:'dirty',cnt:n};else{const sk=S.map.flat().find(t=>t.t==='sink');if(sk)sk.dirty=(sk.dirty||0)+n}}}
+  const [x,y]=custPos(c);c.from=c.st;c.st='leave';c.mad=mad;c.lx=x;c.ly=y;c.by=-1}
 // the empty plate stays on the table, dirty
 function leavePlate(c){const nPl=c.orders?c.orders.length:c.order2?2:1,tb=tile(c.tx,c.ty);if(tb&&tb.t==='table'){if(tb.item&&tb.item.kind==='dirty')tb.item.cnt=(tb.item.cnt||1)+nPl;else tb.item={kind:'dirty',cnt:nPl}}}
 // 子連れ: the child gets bored and wanders around the plaza; 持つ next to it sends it back to the table
@@ -3056,6 +3076,12 @@ function drawEvt(){
     else if(o.hp<o.max&&E.k==='carrot'){const f=1-o.hp/o.max;bar(X+4,Y-6,W-8,f,'#7be08a')}
   }
 
+  if(E.k==='snow'&&E.st==='on'){ctx.save();ctx.fillStyle='rgba(235,245,255,.10)';ctx.fillRect(0,0,GW*T,GH*T);ctx.fillStyle='#fff';ctx.globalAlpha=.8;for(let i=0;i<70;i++){const sx=((i*97)%GW)*T+Math.sin(S.t*1.5+i)*14,sy=(((i*53)%GH)*T+S.t*(60+i%5*14))%(GH*T);ctx.beginPath();ctx.arc(sx,sy,2+i%3,0,7);ctx.fill()}ctx.restore()}
+  if(E.k==='cake'&&E.st==='on'){const o=E.obs[0];if(o)text('🍓 '+E.by.length+'/'+E.need,o.x*T+o.w*T/2,o.y*T-10,16,'#fff',800)}
+}
+// the mountain climb's arrow box: drawn after the mountain picture and the chefs, so nothing covers it
+function drawClimbBox(){
+  const E=S.evt;if(!E||E.k!=='mountain'||E.st==='idle')return;
   if(E.k==='mountain')S.players.forEach((q,i)=>{
     const c=S.guest?(E.cl&&E.cl.find(r=>r.i===i)):q.cl;if(!c||isBotP(q))return;const seq=S.guest?c.seq:c.seq,cur=S.guest?c.k:c.i,set=c.set;
     const w=170,h=62,x=q.x*T-w/2,y=(q.y-2.2)*T;
@@ -3063,8 +3089,6 @@ function drawEvt(){
     text('⛰️ この順に入力（'+set+'/'+CLIMB_SETS+'セット）',x+w/2,y+12,10,'#fff',800);
     seq.forEach((k,j)=>{const A=ARW[k];if(A)text(A[2],x+w/2-60+j*40,y+36,26,j<cur?'#7fd893':'#ffe08a',800)});
     text('もどる で やめる',x+w-6,y+h-6,8,'#9db3b4',700,'right')});
-  if(E.k==='snow'&&E.st==='on'){ctx.save();ctx.fillStyle='rgba(235,245,255,.10)';ctx.fillRect(0,0,GW*T,GH*T);ctx.fillStyle='#fff';ctx.globalAlpha=.8;for(let i=0;i<70;i++){const sx=((i*97)%GW)*T+Math.sin(S.t*1.5+i)*14,sy=(((i*53)%GH)*T+S.t*(60+i%5*14))%(GH*T);ctx.beginPath();ctx.arc(sx,sy,2+i%3,0,7);ctx.fill()}ctx.restore()}
-  if(E.k==='cake'&&E.st==='on'){const o=E.obs[0];if(o)text('🍓 '+E.by.length+'/'+E.need,o.x*T+o.w*T/2,o.y*T-10,16,'#fff',800)}
 }
 function drawEvtBanner(){
   const E=S.evt;if(!E||E.st==='idle'||S.phase!=='stop')return;
@@ -3127,7 +3151,16 @@ function clearKitchen(){
 function endStop(){
   if(S.reg&&S.reg.st==='cand')S.reg.st='off';   // never served in the first town: not a regular
   // customers still eating leave their plate behind, dirty
-  for(const c of S.cust)if(c.st==='eat'&&!c.plateLeft){const tb=tile(c.tx,c.ty);if(tb&&tb.t==='table'&&!tb.item)tb.item={kind:'dirty',cnt:c.orders?c.orders.length:c.order2?2:1}}
+  {   // every plate a customer still holds (eating, or part of a group / family order already served) and every plate on the floor from a takeout comes back dirty
+    const sinkPut=n=>{const sk=S.map.flat().find(t=>t.t==='sink');if(sk)sk.dirty=(sk.dirty||0)+n};
+    const tableDirty=(tb,n)=>{if(!tb||tb.t!=='table'||n<=0)return false;if(!tb.item){tb.item={kind:'dirty',cnt:n};return true}if(tb.item.kind==='dirty'){tb.item.cnt=(tb.item.cnt||1)+n;return true}return false};
+    for(const c of S.cust){
+      let n=0;
+      if(c.st==='eat'&&!c.plateLeft)n=c.orders?c.orders.length:c.order2?2:1;
+      else if(c.st==='seat'||c.st==='leave'&&c.from==='seat')n=(c.got||[]).filter(Boolean).length;
+      if(n>0&&!tableDirty(tile(c.tx,c.ty),n))sinkPut(n)}
+    for(const d of S.dirtyDrops||[])sinkPut(d.n||1);
+    S.dirtyDrops=[]}
   pouchEnd();
   const msnRes=S.msn?{ok:S.msn.ok,k:S.msn.k}:null,grpDone=(S.grpN||0)-(S.grpN0||0);
   S.grp=null;S.msn=null;S.phase='result';S.stop++;S.totalEarned+=S.earned;S.totalServed+=S.served;S.cust=[];
@@ -4037,6 +4070,11 @@ function juicerBody(b){   // an orange motor foot with a tall glass jar, a handl
   icon('eq_blender',()=>{const m=mixerBody(b);artBowl(m.bx,m.bowlCy,T*0.44);mixerWhisk(b)},2.7,0,8.5);
   icon('eq_juicer',()=>{juicerBody({cx:0,cy:0,fy:14,fh:0})},3.0,2.5,3.5);
 })();
+// the sparkle mark of a dish made with a golden ingredient
+function goldSpark(x,y,s){const t=S?S.t:0,r=s*0.2,a=0.75+0.25*Math.sin(t*5);ctx.save();ctx.translate(x,y);ctx.globalAlpha=a;
+  const star=(cx,cy,R)=>{ctx.beginPath();for(let k=0;k<8;k++){const ang=k*Math.PI/4-Math.PI/2,rr0=k%2?R*0.28:R;ctx.lineTo(cx+Math.cos(ang)*rr0,cy+Math.sin(ang)*rr0)}ctx.closePath()};
+  ctx.fillStyle='#fff3a8';ctx.strokeStyle='#e0a800';ctx.lineWidth=1.6;star(0,0,r);ctx.fill();ctx.stroke();
+  ctx.fillStyle='#ffe066';star(r*0.8,r*0.7,r*0.5);ctx.fill();ctx.stroke();ctx.restore()}
 function drawCw(type,cx,cy,s){   // s: the size an item is drawn at (the pan is about 0.76 of it wide)
   if(type==='bowl')artBowl(cx,cy-s*0.06,s*0.72);
   else if(type==='pot')artPot(cx,cy-s*0.1,s*0.74);
@@ -4071,7 +4109,7 @@ function drawItem(it,cx,cy,s,inHand){
       ctx.strokeStyle='rgba(120,160,190,.5)';ctx.lineWidth=1;ctx.beginPath();ctx.arc(cx,cy,s*0.36,0,7);ctx.stroke()}
     const n=it.items.length;
     const rid=n?matchRecipe(it.items):null;
-    if(rid){emoji(dishIc(rid),cx,cy-s*0.04,s*0.72);return}   // finished: the dish fills the plate
+    if(rid){emoji(dishIc(rid),cx,cy-s*0.04,s*0.72);if(it.items.some(x=>x.id==='gcarrot'||x.id==='gmushroom'))goldSpark(cx+s*0.3,cy-s*0.3,s);return}   // finished: the dish fills the plate (a golden ingredient in it: sparkles at the upper right)
     it.items.forEach((x,i)=>{const a=n===1?0:(i/n)*Math.PI*2-Math.PI/2,r=n===1?0:s*0.2;emoji(ingEmoji(x),cx+Math.cos(a)*r,cy+Math.sin(a)*r,s*(n===1?0.55:0.4))});
     return;
   }
@@ -4520,7 +4558,7 @@ function drawTile(c,x,y){
     if(lay){ctx.strokeStyle='rgba(90,60,10,.45)';ctx.setLineDash([4,3]);ctx.lineWidth=2;rr(X+5,Y+5,T-10,T-10,5);ctx.stroke();ctx.setLineDash([])}
     return}
   if(c.t==='wall')return;   // the rounded body is drawn by drawTruckShell
-  if(c.t==='table'){drawTableShape(X+T/2,Y+T/2);drawTableDirty(c,X+T/2,Y+T/2);if(c.pro)emoji('☕',X+T-9,Y+T-9,13);return}
+  if(c.t==='table'){drawTableShape(X+T/2,Y+T/2);drawTableDirty(c,X+T/2,Y+T/2);return}
   if(c.t==='teapot'){drawTeapot(X+T/2,Y+T/2);return}
   if(c.t==='bench'){drawBenchTile(c,X,Y);return}
   if(c.t==='vault'){drawVaultTile(c,X,Y);return}
@@ -4585,7 +4623,7 @@ function drawTile(c,x,y){
   if(c.pro){ctx.strokeStyle='#ff4fa3';ctx.lineWidth=2;rr(X+(nu?6:3),Y+(nu?6:3),T-(nu?12:6),T-(nu?12:6),5);ctx.stroke();text('★',X+T-9,Y+9,12,'#ff4fa3',800)}
   if(c.item){
     if(c.t==='blender'&&c.cw){const m=mixerGeom(b);drawItem(c.item,m.bx,m.bowlCy+0.8,T*0.27);if(c.item.kind==='mix')drawMixBadge(c.item.items,m.bx,Y+T*1.1,T*0.44)}   // inside the bowl (+ big icons above)
-    else if(c.t==='juicer')drawItem(c.item,b.cx,b.cy-6,T*0.3);   // inside the jar
+    else if(c.t==='juicer'){drawItem(c.item,b.cx,b.cy-6,T*0.3);if(c.item.kind==='mix')drawMixBadge(c.item.items,b.cx,Y+T*1.1,T*0.44)}   // inside the jar (+ big icons)
     else if(c.t==='sprinkler')drawItem(c.item,b.cx,b.cy-13,T*0.5);   // the watering can on top
     else if(c.t==='stove'&&c.cw)drawItem(c.item,X+T/2,(b&&b.cy!=null?b.cy:Y+T/2)-T*0.02,T*0.76);   // in the pan / pot: the usual size
     else drawItem(c.item,X+T/2,b&&b.cy!=null?b.cy:Y+T/2,T*0.76);
@@ -6281,9 +6319,10 @@ function drawMission(x,y,zm){
   ctx.font=`800 12px ${FNT}`;const lw0=ctx.measureText(lab).width,w0=lw0+24+S.players.length*20;
   if(S.arrT!=null&&S.arrT<ARRIVE_T)return w0*zm;
   if(S._msnPopFor!==S.stop){S._msnPopFor=S.stop;S._msnPopAt=performance.now()/1000}
-  const pt=performance.now()/1000-S._msnPopAt,HOLD=2,MOVE=1;let kk=1,blink=0;
-  if(pt<HOLD+MOVE){const u=pt<HOLD?0:(pt-HOLD)/MOVE,e=u*u*(3-2*u);kk=1.5-0.5*e;if(pt<HOLD)blink=0.5+0.5*Math.sin(pt*Math.PI*5)}
-  ctx.save();ctx.translate(x,y);ctx.scale(zm*kk,zm*kk);
+  const pt=performance.now()/1000-S._msnPopAt,HOLD=2.5,MOVE=1.2,KS=2;let kk=1,blink=0,ox=x,oy=y;
+  if(pt<HOLD+MOVE){const u=pt<HOLD?0:(pt-HOLD)/MOVE,e=u*u*(3-2*u);kk=KS-(KS-1)*e;if(pt<HOLD)blink=0.5+0.5*Math.sin(pt*Math.PI*5)
+    const sx=GW*T/2-w0*zm*KS/2,sy=T*1.05+52;ox=sx+(x-sx)*e;oy=sy+(y-sy)*e}   // first big, in the middle below the toast messages; then it shrinks up to its place at the top left
+  ctx.save();ctx.translate(ox,oy);ctx.scale(zm*kk,zm*kk);
   ctx.font=`800 12px ${FNT}`;const lw=ctx.measureText(lab).width,w=lw+24+S.players.length*20;
   if(blink>0){ctx.shadowColor='rgba(255,216,74,'+(0.5+0.5*blink)+')';ctx.shadowBlur=18*blink+4}
   ctx.fillStyle=M.ok?'rgba(40,90,50,.92)':'rgba(16,26,30,.9)';rr(0,0,w,24,12);ctx.fill();ctx.strokeStyle=blink>0.5?'#ffd84a':M.ok?'#7fe0a0':'#9fd8ff';ctx.lineWidth=blink>0?2.5:1.5;ctx.stroke();ctx.shadowBlur=0;
@@ -6395,8 +6434,8 @@ function drawCustBoard(y0,h){
   ctx.fillStyle='#1a2a30';ctx.fillRect(0,y0,W,2);
   // left: customers at the tables, right: the waiting line (one card per spot); each group has a small label
   const cw=Math.round(60*K),gap=6,NS=Math.min(9,Math.floor((W-52+gap)/(cw+gap))-QMAX),xs=24,xq=xs+NS*(cw+gap)+22;
-  const seats=S.cust.filter(c=>c.st==='seat'||c.st==='eat').slice(0,NS),wait=waiting().slice(0,QMAX);
-  const card=(x,c,takeout,seat)=>{
+  const seats=[];for(const c of S.cust){if(c.st!=='seat'&&c.st!=='eat')continue;if(c.orders&&c.type!=='boss')c.orders.forEach((o,k)=>seats.push([c,k]));else seats.push([c,-1])}seats.length=Math.min(seats.length,NS);const wait=waiting().slice(0,QMAX);
+  const card=(x,c,takeout,seat,gk)=>{
     const cx=x+cw/2,by=y0+3,bh=h-6;
     ctx.fillStyle=takeout?'#34484f':'#4a6269';rr(x,by,cw,bh,6);ctx.fill();
     if(takeout){ctx.strokeStyle='#f6d36a';ctx.lineWidth=1.5;ctx.setLineDash([3,2]);rr(x,by,cw,bh,6);ctx.stroke();ctx.setLineDash([])}
@@ -6406,9 +6445,9 @@ function drawCustBoard(y0,h){
     const r=c.st==='eat'?1:Math.max(0,Math.min(1,c.pat/(c.max||1)));
     ctx.fillStyle='#1a2a30';rr(x+6,by+38*K,cw-12,6*K,3);ctx.fill();
     ctx.fillStyle=r>0.35?'#f6d36a':'#d63b3b';rr(x+6,by+38*K,(cw-12)*r,6*K,3);ctx.fill();
-    const oid=c.type==='boss'?pendingOrders(c)[0]:c.order||(c.orders&&c.orders[0]);if((seat||takeout)&&oid&&RECIPES[oid])emoji(dishIc(oid),cx,by+bh-15*K-3*(K-1)*10,Math.round(28*K*(K>1?1.25:1)));
+    const grpK=gk>=0&&c.orders&&c.type!=='boss',oid=grpK?c.orders[gk]:c.type==='boss'?pendingOrders(c)[0]:c.order||(c.orders&&c.orders[0]);if((seat||takeout)&&oid&&RECIPES[oid]){if(grpK&&c.got&&c.got[gk])ctx.globalAlpha=0.3;emoji(dishIc(oid),cx,by+bh-15*K-3*(K-1)*10,Math.round(28*K*(K>1?1.25:1)));ctx.globalAlpha=1}
   };
-  {const ph=phoneView();for(let i=0;i<NS;i++)card(xs+(ph?NS-1-i:i)*(cw+gap),seats[i]||null,false,true)}   // phone: the table seats fill from the right
+  {const ph=phoneView();for(let i=0;i<NS;i++){const sg=seats[i];card(xs+(ph?NS-1-i:i)*(cw+gap),sg?sg[0]:null,false,true,sg?sg[1]:-1)}}   // phone: the table seats fill from the right
   for(let i=0;i<QMAX;i++){const c=wait[i]||null;card(xq+i*(cw+gap),c,!!(c&&c.type==='takeout'),false)}
   for(const [lx,lab] of [[13,'テーブル席'],[xq-12,'待ち列']]){const ch=[...lab],lh=12,top0=y0+h/2-(ch.length-1)*lh/2;ch.forEach((c2,i)=>text(c2==='ー'?'｜':c2,lx,top0+i*lh,11,'#cfe0e2',800))   /* vertical writing: the long-vowel mark stands upright */}
 }
@@ -6465,7 +6504,7 @@ function draw(){
   if(S.players.some(q=>q.hold&&q.hold.kind==='basket'&&!isBotP(q))){ctx.save();ctx.beginPath();ctx.rect(0,0,GW*T,(VH-bh)*T);ctx.clip();if(z!==1){ctx.scale(z,z);ctx.translate(-CAM.x*T,-CAM.y*T)}for(const q of S.players)if(!isBotP(q))drawBasketTag(q,q.x*T,q.y*T+CHEF_DY);ctx.restore()}   // a bot's basket tag stays under the side panel
   drawStartBanner();
   drawTutorial();
-  ctx.save();if(z!==1){ctx.scale(z,z);ctx.translate(-CAM.x*T,-CAM.y*T)}drawMenus();flushMixBadges();drawBotUI();ctx.restore();
+  ctx.save();if(z!==1){ctx.scale(z,z);ctx.translate(-CAM.x*T,-CAM.y*T)}flushMixBadges();drawMenus();drawBotUI();ctx.restore();
   drawWaiting();
   drawClosing();
   if(arr)drawArrive();
@@ -6511,6 +6550,7 @@ function drawWorld(arr){
   drawFires();drawWarpExit();drawBursts();drawSmileFx();
   drawEvtTall();
   drawPlayers();
+  drawClimbBox();
   drawBotLabels();
   drawExtFx();
   drawTicketPop();

@@ -2997,8 +2997,8 @@ function drawTrain(E){
     const s=(E.tx||0)-(k+0.5)*cl,[x,y,dir]=loopXY(s),im=k===0?hd:cr;
     ctx.save();ctx.translate(x*T,y*T);
     if(im){
-      /* the pictures face left: mirror for the right-going rails, turn for the vertical ones */
-      if(dir===0)ctx.scale(-1,1);else if(dir===1)ctx.rotate(-Math.PI/2);else if(dir===3)ctx.rotate(Math.PI/2);
+      /* the pictures face left: mirror for the right-going rails; on the vertical rails turn them and flip so the wheels face the inside of the loop */
+      if(dir===0)ctx.scale(-1,1);else if(dir===1){ctx.rotate(-Math.PI/2);ctx.scale(1,-1)}else if(dir===3){ctx.rotate(Math.PI/2);ctx.scale(1,-1)}
       const dw=cl*T*1.05,dh=dw*im.naturalHeight/im.naturalWidth;
       ctx.drawImage(im,-dw/2,-dh*0.66,dw,dh);
     }else{

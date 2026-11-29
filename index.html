@@ -2107,7 +2107,7 @@ function doPick(p,c,tx,ty){
           if(p.hold.kind==='dirty'){c.item.cnt=(c.item.cnt||1)+(p.hold.cnt||1);p.hold=null;sfx('put');return}   // stack onto it
           say(p,f?'先に汚れた皿を片付ける':'手を空けて汚れた皿を持つ');return}
         if(p.hold&&p.hold.kind==='dirty'&&!f){c.item=p.hold;p.hold=null;sfx('put');return}
-        if(f){f.st='seat';f.tx=tx;f.ty=ty;f.pat=f.max;f.by=-1;float(tx+.5,ty,pendingOrders(f).map(o=>RECIPES[o].e).join('')+' ご注文','#fff');sfx('seat')}
+        if(f){f.st='seat';f.tx=tx;f.ty=ty;f.pat=f.max;f.by=-1;if(f.type!=='boss')float(tx+.5,ty,pendingOrders(f).map(o=>RECIPES[o].e).join('')+' ご注文','#fff');sfx('seat')   // (the boss's order is already shown over its head)}
         else say(p,S.sub==='service'||S.sub==='boss'?'並んでいるお客さんを案内してくる':'まだ営業前');
         return}
       // a dirty plate beside a customer who is still there (a big eater's first dish): it can be taken too

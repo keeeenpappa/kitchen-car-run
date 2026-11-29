@@ -3657,25 +3657,30 @@ function marketInput(p,inp,dt){
   const dy=inp.my<-0.5?-1:0;
   if(dy<0||inp.bk){p.mk=false;p.prevAct=inp.act;p.actT=0;return}   // step back up or B: close the list
   // 十字キーの左右 picks the next / previous item (one step per press)
-  const dx=inp.mx>0.5?1:inp.mx<-0.5?-1:0,move=dx!==0&&dx!==(p.mkDx||0);p.mkDx=dx;
+  const dx=inp.mx>0.5?1:inp.mx<-0.5?-1:0;let move=false;
+  p.mkCd=Math.max(0,(p.mkCd||0)-dt);
+  if(dx===0)p.mkDx=0;else if(dx!==(p.mkDx||0)&&p.mkCd<=0){move=true;p.mkDx=dx;p.mkCd=MENU_CD}
   if(move){p.cur=p.cur+dx;p.actT=0}
   // buying is a long press of 作業, like the road shops
   if(!inp.act){p.lock=false;p.actT=0}
   else if(!p.lock&&!move){p.actT+=dt;if(p.actT>=BUY){p.actT=0;p.lock=true;buy(S.market,p,null,p.tx,p.ty)}}
   p.prevAct=inp.act;
 }
+const MENU_REP1=0.55, MENU_REP2=0.32, MENU_CD=0.22;   // fridge / seed bag / vault cursor: after a step, the next stick tilt is ignored for MENU_CD s (one tilt = one step); held, it repeats after MENU_REP1 then every MENU_REP2
 function menuInput(p,inp,dt){
   const M=MENU[p.menu.kind],list=M.list(p),n=list.length,cols=M.cols;
   if(!n){p.menu=null;return}
   p.menu.sel=Math.min(p.menu.sel,n-1);
-  const dx=inp.mx>0.5?1:inp.mx<-0.5?-1:0, dy=inp.my>0.5?1:inp.my<-0.5?-1:0;
+  const hor=Math.abs(inp.mx)>=Math.abs(inp.my);
+  const dx=hor&&inp.mx>0.5?1:hor&&inp.mx<-0.5?-1:0, dy=!hor&&inp.my>0.5?1:!hor&&inp.my<-0.5?-1:0;
   const key=dx+','+dy;
-  let move=false;
+  let move=false,skip=false;
+  p.menuCd=Math.max(0,(p.menuCd||0)-dt);
   if(key!=='0,0'){
-    if(key!==p.menuLast){move=true;p.menuRep=0.4}
-    else{p.menuRep-=dt;if(p.menuRep<=0){move=true;p.menuRep=0.26}}
+    if(key!==p.menuLast){if(p.menuCd>0)skip=true;else{move=true;p.menuRep=MENU_REP1;p.menuCd=MENU_CD}}
+    else{p.menuRep-=dt;if(p.menuRep<=0){move=true;p.menuRep=MENU_REP2;p.menuCd=MENU_CD}}
   }
-  p.menuLast=key;
+  if(!skip)p.menuLast=key;
   if(move){
     let s=p.menu.sel,c=s%cols,r=Math.floor(s/cols);const rows=Math.ceil(n/cols);
     if(dx){c=wrap(c+dx,cols);if(r*cols+c>=n)c=dx>0?0:(n-1)%cols}

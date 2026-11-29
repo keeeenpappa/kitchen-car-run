@@ -50,6 +50,16 @@ canvas{display:block;width:100%;height:auto;aspect-ratio:16/9}
 #ov[hidden]{display:none}
 #ov:has(.tbox){background:linear-gradient(to bottom,transparent 45%,rgba(6,10,14,.55))}
 #ov>.tbox{margin:auto auto 0;max-width:640px;background:rgba(22,34,40,.9);padding:14px 16px;gap:8px}
+/* phone held upright: the 16:9 picture is only ~200px tall, so the title menu goes below it instead of being squeezed (and cut) inside it */
+@media (orientation:portrait) and (max-width:640px){
+  .stage:has(#ov>.tbox){overflow:visible;border:0;background:none}
+  .stage:has(#ov>.tbox) canvas{border-radius:14px;border:1px solid var(--line)}
+  #ov:has(.tbox){position:static;inset:auto;background:none;padding:8px 0 0;overflow:visible}
+  #ov>.tbox{margin:0;max-width:none;background:var(--panel);padding:12px}
+  .tbox .row{flex-wrap:wrap;gap:8px}
+  .tbox .row>span{min-width:0!important;width:100%}
+  .tbox .row>.ovbtn{flex:1 1 auto;min-width:0!important;width:auto!important;padding:10px 12px}
+}
 #readyBtn{position:absolute;bottom:4%;right:12px;z-index:5;background-color:var(--truck);color:#1b1206;border-color:#1b1206;
   background-image:linear-gradient(90deg,rgba(255,255,255,.65) var(--p,0%),transparent var(--p,0%));touch-action:none;user-select:none;-webkit-user-select:none}
 .stars{font-size:1.9em;line-height:1;margin:.15em 0 .3em;letter-spacing:.05em}.stars.big{font-size:2.8em}.stars.sm{font-size:1em;letter-spacing:0}

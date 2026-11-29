@@ -2108,7 +2108,7 @@ function doPick(p,c,tx,ty){
           if(p.hold.kind==='dirty'){c.item.cnt=(c.item.cnt||1)+(p.hold.cnt||1);p.hold=null;sfx('put');return}   // stack onto it
           say(p,f?'先に汚れた皿を片付ける':'手を空けて汚れた皿を持つ');return}
         if(p.hold&&p.hold.kind==='dirty'&&!f){c.item=p.hold;p.hold=null;sfx('put');return}
-        if(f){f.st='seat';f.tx=tx;f.ty=ty;f.pat=f.max;f.by=-1;if(f.type!=='boss')float(tx+.5,ty,pendingOrders(f).map(o=>RECIPES[o].e).join('')+' ご注文','#fff');sfx('seat')}
+        if(f){f.st='seat';f.tx=tx;f.ty=ty;f.pat=f.max;f.by=-1;sfx('seat')}
         else say(p,S.sub==='service'||S.sub==='boss'?'並んでいるお客さんを案内してくる':'まだ営業前');
         return}
       // a dirty plate beside a customer who is still there (a big eater's first dish): it can be taken too
@@ -2709,7 +2709,7 @@ const EVT_MSG={tree:'🌳 大木が生えてくる！ 出口がふさがるよ',
 const EVT_HINT={tree:'作業を連打して大木を切ろう',carrot:'作業を長押しして、にんじんを抜こう',cake:'いちごを切って、持つ で載せよう（1人1つ）',cow:'牛を 持つ でつかまえて、畜舎で 持つ（逃げている間、ボスの待ち時間が速く減る）',train:'電車が通過中！ ぶつかると5秒動けない',wave:'高波！ 外にいると流されて動けなくなる',spring:'温泉でお湯をくんで、ボスのテーブルへ運ぼう',mountain:'山に向かって 持つ で登ろう（方向キーを順番に）',snow:'焚き火に材料をくべよう'};
 const evRand=a=>a[0]+Math.random()*(a[1]-a[0]);
 function evObsAt(x,y){const E=S&&S.evt;if(!E||E.st!=='on'||E.k==='cow')return null;for(const o of E.obs)if(x>=o.x&&x<o.x+o.w&&y>=o.y&&y<o.y+o.h)return o;return null}
-const evtPatMul=c=>c&&c.type==='boss'&&S.evt&&S.evt.st==='on'&&(S.evt.k==='cow'||(S.evt.k==='spring'&&!(S.evt.warm>0)))?2:(c&&c.type==='boss'&&S.evt&&S.evt.st==='on'&&S.evt.k==='snow'?Math.max(0.5,1.6-1.1*(S.evt.fire||0)):1);
+const evtPatMul=c=>c&&c.type==='boss'&&S.evt&&S.evt.st==='on'&&S.evt.k==='carrot'&&S.evt.obs.length?1.5:c&&c.type==='boss'&&S.evt&&S.evt.st==='on'&&(S.evt.k==='cow'||(S.evt.k==='spring'&&!(S.evt.warm>0)))?2:(c&&c.type==='boss'&&S.evt&&S.evt.st==='on'&&S.evt.k==='snow'?Math.max(0.5,1.6-1.1*(S.evt.fire||0)):1);
 const evtBlocksServe=c=>!!(c&&c.type==='boss'&&S.evt&&S.evt.k==='cake'&&S.evt.st==='on');
 const evFree=(x,y,w,h)=>{
   for(let j=0;j<h;j++)for(let i=0;i<w;i++){const c=tile(x+i,y+j);if(!c||c.t!=='ground'||c.item)return false;
@@ -2960,7 +2960,7 @@ function drawEvt(){
 }
 function drawEvtBanner(){
   const E=S.evt;if(!E||E.st==='idle'||S.phase!=='stop')return;
-  const warn=E.st==='warn',msg=warn?EVT_MSG[E.k]+'（あと'+Math.ceil(E.t)+'秒）':E.k==='snow'?'❄️ 吹雪！ 焚き火に材料をくべよう（火力 '+Math.round((E.fire||0)*100)+'%）':E.k==='mountain'?'⛰️ 山を登って黄金キノコで「'+(E.goldRid&&RECIPES[E.goldRid]?RECIPES[E.goldRid].n:'')+'」を作ろう':(E.k==='carrot'&&E.goldRid&&RECIPES[E.goldRid])?'🥕 にんじんを抜いて、黄金にんじんで「'+RECIPES[E.goldRid].n+'」を作ろう':E.k==='spring'?(E.warm>0?'♨️ ぽかぽか あと'+Math.ceil(E.warm)+'秒':'🥶 お湯が冷めた！ 桶でお湯を運ぼう（ボスの待ち時間が速く減る）'):EVT_HINT[E.k];
+  const warn=E.st==='warn',msg=warn?EVT_MSG[E.k]+'（あと'+Math.ceil(E.t)+'秒）':E.k==='snow'?'❄️ 吹雪！ 焚き火に材料をくべよう（火力 '+Math.round((E.fire||0)*100)+'%）':E.k==='mountain'?'⛰️ 山を登って黄金キノコで「'+(E.goldRid&&RECIPES[E.goldRid]?RECIPES[E.goldRid].n:'')+'」を作ろう':(E.k==='carrot'&&E.goldRid&&RECIPES[E.goldRid])?'🥕 にんじんを抜いて、黄金にんじんで「'+RECIPES[E.goldRid].n+'」を作ろう（にんじんが残ると、ボスの待ち時間が速く減る）':E.k==='spring'?(E.warm>0?'♨️ ぽかぽか あと'+Math.ceil(E.warm)+'秒':'🥶 お湯が冷めた！ 桶でお湯を運ぼう（ボスの待ち時間が速く減る）'):EVT_HINT[E.k];
   ctx.save();ctx.font=`800 17px ${FNT}`;const w=ctx.measureText(msg).width+40,y=T*2.15;
   ctx.globalAlpha=warn?0.75+0.25*Math.sin(S.t*10):1;
   ctx.fillStyle=warn?'rgba(150,30,24,.95)':'rgba(16,40,26,.92)';rr(GW*T/2-w/2,y,w,38,12);ctx.fill();

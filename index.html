@@ -5871,7 +5871,7 @@ try{const v=JSON.parse(localStorage.getItem('kcr-save')||'null');if(v&&typeof v=
   if(v.eq&&typeof v.eq==='object')for(const sk in v.eq)if(SKILLS[sk]){SV.eq[sk]={};for(const sl of SLOTS){const k=v.eq[sk]&&v.eq[sk][sl];if(SKINS[k]&&SKINS[k].sk===sk&&SKINS[k].slot===sl&&SV.own.includes(k))SV.eq[sk][sl]=k}}}}catch(_){}
 const saveSV=()=>{try{localStorage.setItem('kcr-save',JSON.stringify(SV))}catch(_){}};
 // friend gift codes (stored as hashes): one use per device
-const GIFTS={'s3cz8q':10};   /* friends test round, 2026-11 */let GIFT_MSG='';
+const GIFTS={'s3cz8q':10,'eqftv2':10};   /* friends test round, 2026-11 */let GIFT_MSG='';
 // test links: ?tickets=20 adds tickets once (the address is cleaned so a reload does not add more), ?resetsave=1 clears tickets / shards / skins
 try{const q=new URLSearchParams(location.search);let ch=false;
   if(q.has('tickets')){SV.t+=Math.max(0,Math.min(50,parseInt(q.get('tickets'),10)||0));q.delete('tickets');ch=true}

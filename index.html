@@ -120,9 +120,10 @@ body.touch #infoBtn{position:fixed;left:auto;top:auto;right:calc(14px + env(safe
 body.touch #pauseBtn{display:none}
 .box{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px 20px;max-width:760px;width:100%;display:flex;flex-direction:column;gap:12px}
 .box.big{zoom:var(--ovz,1);max-width:1040px}
-.pwrap{display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap}
-.pwrap>.row{flex:1 1 220px}
-.pskill{flex:1 1 240px;min-width:0;background:#14222a;border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:4px}
+.box.pbox{max-width:380px;gap:8px;padding:12px 16px}
+.box.pbox .row{gap:6px}
+.pwrap{display:flex;flex-direction:column;gap:12px}
+.pskill{min-width:0;background:#14222a;border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:4px}
 .pskill p{font-size:.9em;line-height:1.5}
 .pskill .psh{display:flex;align-items:center;gap:6px}
 .pskill .pse{font-size:1.6em;line-height:1}
@@ -3505,7 +3506,7 @@ function canPause(){
 const pauseSkillHtml=()=>{
   const p=S&&S.players&&localP();if(!p)return '';const K=skillOf(p);
   return `<div class="pskill"><div class="psh"><span class="pse">${K.e}</span><b>${K.n}</b><span class="mut">のスキル</span></div><p>${K.d}</p><p class="mut">${K.now?'押すとすぐ発動':'効果 '+K.dur+'秒'}　待ち時間 ${K.cd}秒</p></div>`};
-const pauseHtml=()=>`<div class="box"><h2>一時停止</h2><p class="mut">${isTouch?'':'<span class="kn" data-v="menu">'+keyName(0,'menu')+'</span> でもつづけられます。'}</p><div class="pwrap"><div class="row"><button class="ovbtn autofocus" data-act="resume">つづける</button><button class="ovbtn" data-act="ctypes">お客さんの種類</button><button class="ovbtn" data-act="title">${NET.role==='off'?'ゲームをやめてタイトルへ':'部屋を出てタイトルへ'}</button></div>${pauseSkillHtml()}</div>${isTouch?'':devRow()}${sensRow()}${sndRow()}${viewRow()}</div>`;
+const pauseHtml=()=>`<div class="box pbox"><h2>一時停止</h2><p class="mut">${isTouch?'':'<span class="kn" data-v="menu">'+keyName(0,'menu')+'</span> でもつづけられます。'}</p><div class="pwrap"><div class="row"><button class="ovbtn autofocus" data-act="resume">つづける</button><button class="ovbtn" data-act="ctypes">お客さんの種類</button><button class="ovbtn" data-act="title">${NET.role==='off'?'ゲームをやめてタイトルへ':'部屋を出てタイトルへ'}</button></div>${pauseSkillHtml()}</div>${isTouch?'':devRow()}${sensRow()}${sndRow()}${viewRow()}</div>`;
 // the customer types, for the pause menu (shown on this device only)
 const CTYPE_D={normal:'特徴なし。ふつうに待って、ふつうに食べる',slow:'気が長いけど、食べるのがゆっくり（テーブルを長く使う）',hasty:'気が短いけど、早く出すとチップが多い',
   big:'食べ終わると、おかわりを頼む',family:'食事中に子どもが歩き回る。子どもの近くで「持つ」で連れ戻すまで帰れない',

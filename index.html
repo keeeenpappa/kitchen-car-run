@@ -2539,7 +2539,7 @@ function drawTutMark(){
 function drawTutorial(){
   const T0=S&&S.tut;if(!T0||T0.done||!(S.phase==='stop'||S.phase==='layout'||S.phase==='drive')||(S.phase==='stop'&&S.arrT!=null&&S.arrT<ARRIVE_T))return;
   const st=TUT[T0.i];if(!st)return;const p=S.players[0],msg=st.t(p);
-  ctx.font=`800 16px ${FNT}`;const w=Math.min(GW*T-30,ctx.measureText(msg).width+112),x=(GW*T-w)/2,y=(VH-boardH())*T-48;   // bottom of the play area: out of the way of the kitchen, the queue and the tables
+  ctx.font=`800 16px ${FNT}`;const w=Math.min(GW*T-30,ctx.measureText(msg).width+112),x=(GW*T-w)/2,y0=(VH-boardH())*T-48,y=S.players.some(q=>q.mk&&isMine(q))?Math.min(y0,(MKT[1]-0.45)*T-14-10-40-8):y0;   /* with the market open: above its list and key hint, never on top of them */   // bottom of the play area: out of the way of the kitchen, the queue and the tables
   ctx.fillStyle='rgba(16,26,30,.92)';rr(x,y,w,40,20);ctx.fill();ctx.strokeStyle='#ffd84a';ctx.lineWidth=2.5;ctx.stroke();
   ctx.fillStyle='#ffd84a';rr(x+8,y+7,58,26,13);ctx.fill();text((T0.i+1)+'/'+TUT.length,x+37,y+20,14,'#3a2a00',900);
   text(msg,x+74,y+20,16,'#fff',800,'left');

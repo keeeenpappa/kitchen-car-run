@@ -839,7 +839,7 @@ const blankTile=y=>({t:emptyT(y),item:null,prog:0,burn:0,plant:null,pro:false});
 const TABLE_SPOT=[19,11];   // the table pile waits below the queue
 const TESTGEAR=(()=>{try{return new URLSearchParams(location.search).has('testgear')}catch(_){return false}})();
 const GROUND_SPOTS=[[19,9],[5,7],[7,7],[5,9],[7,9],[9,7],[3,9],[9,9],[11,7],[11,9],[13,7],[13,9],[1,9],[15,7],[15,9],[17,9],[5,11],[7,11],[3,11],[9,11],[1,11],[11,11],[13,11],[15,11],[17,11],[19,11],[21,11],[21,9],[19,10],[21,10]];
-const storable=it=>!!it&&['station','can','basket','cw','power','ext','dirty','plate'].includes(it.kind);
+const storable=it=>!!it&&['station','can','basket','cw','power','ext','dirty','plate','luggage'].includes(it.kind);
 // put objects on free spots outside; same-kind counters/planters join one pile
 /* free-standing spots ordered by distance from the truck's door (bought gear lands next to the door, not by the town's line) */
 function nearDoorSpots(){const dx=DOOR_FRONT[0]+0.5;return GROUND_SPOTS.filter(q=>!(q[0]===TABLE_SPOT[0]&&q[1]===TABLE_SPOT[1])&&!(q[0]===DOOR_FRONT[0]&&q[1]===7)).sort((a,b)=>Math.hypot(a[0]+0.5-dx,a[1]-6)-Math.hypot(b[0]+0.5-dx,b[1]-6))}
@@ -1299,6 +1299,18 @@ function botTask(i,p){
   const job=botJob(i),h=p.hold,b=botSt(i);
   if(job==='待機')return null;
   {
+    const E=S.evt;
+    if(E&&E.k==='train'&&E.st==='on'&&(E.by||[]).length<(E.need||0)){
+      if(h&&h.kind==='luggage'){
+        const st=[];for(let y=STATION.y0;y<=STATION.y1;y++)for(let x=STATION.x0;x<=STATION.x1;x++){const c=tile(x,y);if(c&&!c.item)st.push([x,y])}
+        const t=bTo(p,st,'pick');if(t)return t}
+      else if(h){
+        if(h.kind==='basket'&&h.items.length){const f=bTo(p,bCells(c=>c.t==='fridge'),'pick');if(f)return f}
+        const fc=bTo(p,bCells(c=>c.t==='counter'&&!c.item&&!c.top),'pick');if(fc)return fc}
+      else{const t=bTo(p,evtLuggageCells(),'pick');if(t)return t}
+    }
+  }
+  {
     // event obstacles bots clear too: the big tree (mash), the carrots (hold) and the ice blocks (mash), at a human pace
     const E=S.evt;let tg=null,md=null;
     if(E&&E.st==='on'){
@@ -1484,6 +1496,12 @@ function botGather(p,b,out,dt){
   if(O.act==='pull'){const z0=(g.seq[0]||0)/100;out.act=g.v<z0+pullW()*0.5;return out}
   if(O.act==='arrows'){const d=ARW[g.seq[g.v]];if(b.tog&&d){out.mx=d[0];out.my=d[1]}return out}
   return out}
+function botTrainGuard(p,out){
+  const E=S.evt;if(!E||E.k!=='train'||E.st!=='on'||(!out.mx&&!out.my))return;
+  const cx=Math.floor(p.x),cy=Math.floor(p.y);
+  if(onLoop(cx,cy))return;
+  const nx=Math.floor(p.x+(Math.abs(out.mx)>0.2?Math.sign(out.mx)*0.7:0)),ny=Math.floor(p.y+(Math.abs(out.my)>0.2?Math.sign(out.my)*0.7:0));
+  if(onLoop(nx,ny)&&trainSoon(nx,ny,p.hold&&p.hold.kind==='luggage'?3.4:2.0)){out.mx=0;out.my=0}}
 function botInput(i){
   const out={mx:0,my:0,pick:false,act:false,sw:false,sk:false,swH:false,bk:false};
   const p=S&&S.players&&S.players[i];
@@ -1498,7 +1516,7 @@ function botInput(i){
   const t=botTask(i,p)||(p.hold&&(p.hold.kind==='ing'||p.hold.kind==='can')?bTo(p,bCells(c=>c.t==='counter'&&!c.item&&!c.top),'pick'):null);
   b.want=t&&t.want||null;
   if(!t)return out;
-  if(!bGo(p,b,out,t.tx,t.ty))return out;
+  if(!bGo(p,b,out,t.tx,t.ty)){botTrainGuard(p,out);return out}
   if(t.mode==='wait'){return out}   // stand next to the table and wait
   if(t.mode==='pick'){if(b.pulse<=0){out.pick=true;b.pulse=0.45}}
   else if(t.mode==='hold')out.act=!p.lock;
@@ -2716,14 +2734,14 @@ function spawnBoss(){
 
 // ---------- boss-fight obstacle events (forest tree / farm carrots / sweets giant cake) ----------
 // Counted from the moment the boss sits down: a warning (banner + sound + marked spots), EVT_WARN s later the obstacle appears; once solved, the next one comes 15-20 s later (2 per fight).
-const TRAIN_ROWS=[7,10], TRAIN_LEN=9, TRAIN_SP=11, TRAIN_FRZ=5, WAVE_UP=7, WAVE_DOWN=4, WAVE_HOLD=0.7, WAVE_FRZ=8, SPRING_WARM=20;   // the rail band (rows 7-9, door-front down to the tables); the train runs right to left
+const TRAIN_ROWS=[7,10], TRAIN_LEN=9, TRAIN_SP=11, TRAIN_FRZ=5, LOOP={x0:3,x1:17,y0:7,y1:11}, LOOP_P=36, TRAIN_L=5, TRAIN_V=4.5, STATION={x0:1,x1:2,y0:8,y1:10}, WAVE_UP=7, WAVE_DOWN=4, WAVE_HOLD=0.7, WAVE_FRZ=8, SPRING_WARM=20;   // the rail band (rows 7-9, door-front down to the tables); the train runs right to left
 const EVT_TOWN={forest:'tree',farm:'carrot',sweets:'cake',ranch:'cow',busy:'train',port:'wave',onsen:'spring',mountain:'mountain',snow:'snow'}, EVT_WARN=6, EVT_FIRST=[5,12], EVT_GAP=[15,20], EVT_MAX=2;
 const EVK=['tree','carrot','cake','cow','train','wave','spring','mountain','snow'], EVS=['idle','warn','on'];
-const EVT_MSG={tree:'🌳 大木が生えてくる！ 出口がふさがるよ',carrot:'🥕 にんじんが生えてくる！ 抜かないと通れないよ',cake:'🎂 巨大ショートケーキが出てくる！ みんなでいちごを載せよう',cow:'🐄 牛が畜舎から逃げ出す！',train:'🚃 電車が来る！ 線路から離れよう',wave:'🌊 高波が来る！ トラックの中に逃げよう',spring:'♨️ 大きな温泉がわき出る！ ボス客のお湯を絶やさないで',mountain:'⛰️ 大きな山が現れた！ 登って黄金キノコを取ろう',snow:'❄️ 吹雪が来る！ 焚き火に材料をくべて、氷を溶かそう'};
-const EVT_HINT={tree:'作業を連打して大木を切ろう',carrot:'作業を長押しして、にんじんを抜こう',cake:'いちごを切って、持つ で載せよう（1人1つ）',cow:'牛を 持つ でつかまえて、畜舎で 持つ（逃げている間、ボスの待ち時間が速く減る）',train:'電車が通過中！ ぶつかると5秒動けない',wave:'高波！ 外にいると流されて動けなくなる',spring:'温泉でお湯をくんで、ボスのテーブルへ運ぼう',mountain:'山に向かって 持つ で登ろう（方向キーを順番に）',snow:'焚き火に材料をくべよう'};
+const EVT_MSG={tree:'🌳 大木が生えてくる！ 出口がふさがるよ',carrot:'🥕 にんじんが生えてくる！ 抜かないと通れないよ',cake:'🎂 巨大ショートケーキが出てくる！ みんなでいちごを載せよう',cow:'🐄 牛が畜舎から逃げ出す！',train:'🚃 電車が走り出す！ 荷物を駅へ運ぼう（線路に注意）',wave:'🌊 高波が来る！ トラックの中に逃げよう',spring:'♨️ 大きな温泉がわき出る！ ボス客のお湯を絶やさないで',mountain:'⛰️ 大きな山が現れた！ 登って黄金キノコを取ろう',snow:'❄️ 吹雪が来る！ 焚き火に材料をくべて、氷を溶かそう'};
+const EVT_HINT={tree:'作業を連打して大木を切ろう',carrot:'作業を長押しして、にんじんを抜こう',cake:'いちごを切って、持つ で載せよう（1人1つ）',cow:'牛を 持つ でつかまえて、畜舎で 持つ（逃げている間、ボスの待ち時間が速く減る）',train:'荷物を持って 持つ で駅（左）へ運ぼう。線路で電車にぶつかると5秒動けない',wave:'高波！ 外にいると流されて動けなくなる',spring:'温泉でお湯をくんで、ボスのテーブルへ運ぼう',mountain:'山に向かって 持つ で登ろう（方向キーを順番に）',snow:'焚き火に材料をくべよう'};
 const evRand=a=>a[0]+Math.random()*(a[1]-a[0]);
 function evObsAt(x,y){const E=S&&S.evt;if(!E||E.st!=='on'||E.k==='cow')return null;for(const o of E.obs)if(x>=o.x&&x<o.x+o.w&&y>=o.y&&y<o.y+o.h)return o;return null}
-const evtPatMul=c=>c&&c.type==='boss'&&S.evt&&S.evt.st==='on'&&S.evt.k==='carrot'&&S.evt.obs.length?1.5:c&&c.type==='boss'&&S.evt&&S.evt.st==='on'&&(S.evt.k==='cow'||(S.evt.k==='spring'&&!(S.evt.warm>0)))?2:(c&&c.type==='boss'&&S.evt&&S.evt.st==='on'&&S.evt.k==='snow'?Math.max(0.5,1.6-1.1*(S.evt.fire||0)):1);
+const evtPatMul=c=>c&&c.type==='boss'&&S.evt&&S.evt.st==='on'&&S.evt.k==='carrot'&&S.evt.obs.length?1.5:c&&c.type==='boss'&&S.evt&&S.evt.st==='on'&&S.evt.k==='train'&&(S.evt.by||[]).length<(S.evt.need||0)?1.5:c&&c.type==='boss'&&S.evt&&S.evt.st==='on'&&(S.evt.k==='cow'||(S.evt.k==='spring'&&!(S.evt.warm>0)))?2:(c&&c.type==='boss'&&S.evt&&S.evt.st==='on'&&S.evt.k==='snow'?Math.max(0.5,1.6-1.1*(S.evt.fire||0)):1);
 const evtBlocksServe=c=>!!(c&&c.type==='boss'&&S.evt&&S.evt.k==='cake'&&S.evt.st==='on');
 const evFree=(x,y,w,h)=>{
   for(let j=0;j<h;j++)for(let i=0;i<w;i++){const c=tile(x+i,y+j);if(!c||c.t!=='ground'||c.item)return false;
@@ -2748,7 +2766,8 @@ function evtPlan(k){
     for(let y=7;y<=10;y++)for(let x=1;x+1<=17;x++)if(!(y+1>=QY&&x+1>=QX-1)&&!(y===7&&x<=DOOR_FRONT[0]&&x+1>=DOOR_FRONT[0])&&!evNearBoss(x,y,2,2)&&evFree(x,y,2,2))cand.push([x,y]);
     if(!cand.length)return null;const [x,y]=cand[rnd(cand.length)];
     obs.push({x,y,w:2,h:2,hp:1,max:1,k:k==='snow'?'fire':undefined});return {obs,need:k==='cake'?Math.max(1,Math.min(8,np)):0}}
-  if(k==='train'||k==='wave')return {obs:[]};
+  if(k==='train')return {obs:[],need:np<=3?2:np<=5?3:4};
+  if(k==='wave')return {obs:[]};
   if(k==='mountain'){
     const bs=S.cust.find(c=>c.type==='boss');if(!bs)return null;
     const left=bs.orders.filter((o,i)=>!bs.got[i]&&RECIPES[o].ings.some(x=>rid(x)==='mushroom'));if(!left.length)return null;
@@ -2756,13 +2775,34 @@ function evtPlan(k){
     const need=Math.max(15,15*np);const [mx,my]=cand[rnd(cand.length)];return {obs:[{x:mx,y:my,w:2,h:2,hp:need,max:need}],goldRid:left[0]}}
   if(k==='cow'){const bx=GOBJ.barn.x;return {obs:[{x:bx,y:GROW,w:1,h:1,hp:1,max:1}],n:Math.max(2,Math.min(8,np+1))}}
   return null}
-function evtEnd(E,msg){evtClearClimb();const chain=!!E.goldRid&&E.n<EVT_MAX;E.st='idle';E.obs=[];E.by=[];E.next=chain?4:evRand(EVT_GAP);if(msg){S.toast={text:msg,t:0,life:2.5}}}
+/* the station-front rail loop (district 'busy'): a rectangle of rails round the table area, the train circles it */
+function loopXY(s){s=((s%LOOP_P)+LOOP_P)%LOOP_P;const w=LOOP.x1-LOOP.x0,h=LOOP.y1-LOOP.y0;
+  if(s<w)return [LOOP.x0+.5+s,LOOP.y0+.5,0];s-=w;
+  if(s<h)return [LOOP.x1+.5,LOOP.y0+.5+s,1];s-=h;
+  if(s<w)return [LOOP.x1+.5-s,LOOP.y1+.5,2];s-=w;
+  return [LOOP.x0+.5,LOOP.y1+.5-s,3]}
+const onLoop=(tx,ty)=>((ty===LOOP.y0||ty===LOOP.y1)&&tx>=LOOP.x0&&tx<=LOOP.x1)||((tx===LOOP.x0||tx===LOOP.x1)&&ty>=LOOP.y0&&ty<=LOOP.y1);
+function loopS(px,py){const tx=Math.floor(px),ty=Math.floor(py),w=LOOP.x1-LOOP.x0,h=LOOP.y1-LOOP.y0,cl=(v,a,b)=>Math.max(a,Math.min(b,v));
+  if(ty===LOOP.y0&&tx>=LOOP.x0&&tx<=LOOP.x1)return cl(px-LOOP.x0-.5,0,w);
+  if(tx===LOOP.x1&&ty>=LOOP.y0&&ty<=LOOP.y1)return w+cl(py-LOOP.y0-.5,0,h);
+  if(ty===LOOP.y1&&tx>=LOOP.x0&&tx<=LOOP.x1)return w+h+cl(LOOP.x1+.5-px,0,w);
+  return 2*w+h+cl(LOOP.y1+.5-py,0,h)}
+function trainHits(s){const E=S.evt;const d=(((E.tx||0)-s)%LOOP_P+LOOP_P)%LOOP_P;return d<=TRAIN_L+0.4}
+function trainSoon(tx,ty,sec){const E=S.evt,s=loopS(tx+.5,ty+.5),ahead=((s-(E.tx||0))%LOOP_P+LOOP_P)%LOOP_P;return trainHits(s)||ahead<TRAIN_V*(sec||2)+0.5}
+function lugMul(p){return S.players.some(q=>q!==p&&Math.hypot(q.x-p.x,q.y-p.y)<1.3)?0.8:0.5}
+function evtLuggageCells(){const a=[];for(let y=7;y<GH;y++)for(let x=0;x<GW;x++){const c=S.map[y][x];if(c.t==='ground'&&c.item&&c.item.kind==='luggage')a.push([x,y])}return a}
+function evtClearLuggage(){for(const [x,y] of evtLuggageCells())S.map[y][x].item=null;for(const q of S.players)if(q.hold&&q.hold.kind==='luggage')q.hold=null}
+function evtPlaceLuggage(E){
+  const cand=[];for(let y=LOOP.y0+1;y<LOOP.y1;y++)for(let x=12;x<LOOP.x1;x++){const c=tile(x,y);if(c&&c.t==='ground'&&!c.item&&!S.players.some(q=>Math.floor(q.x)===x&&Math.floor(q.y)===y))cand.push([x,y])}
+  cand.sort(()=>Math.random()-0.5);
+  for(let i=0;i<(E.need||2)&&i<cand.length;i++){const [x,y]=cand[i];S.map[y][x].item={kind:'luggage'}}}
+function evtEnd(E,msg){evtClearLuggage();evtClearClimb();const chain=!!E.goldRid&&E.n<EVT_MAX;E.st='idle';E.obs=[];E.by=[];E.next=chain?4:evRand(EVT_GAP);if(msg){S.toast={text:msg,t:0,life:2.5}}}
 function evtUpdate(dt){
   if(NET.role==='guest'||!S||S.phase!=='stop')return;
   const k=S.town&&EVT_TOWN[S.town.id];if(!k)return;
   const b=S.cust.find(c=>c.type==='boss');
   let E=S.evt;
-  if(!b||b.st!=='seat'){if(E&&k==='mountain')evtClearClimb();if(E&&(k==='train'||k==='wave')){S.evt=null;return}if(E&&E.st!=='idle'){E.st='idle';E.obs=[];E.by=[];E.cows=[];for(const q of S.players)if(q.hold&&(q.hold.kind==='cow'||q.hold.kind==='bucket'))q.hold=null}if(E)E.next=null;return}
+  if(!b||b.st!=='seat'){if(E&&k==='mountain')evtClearClimb();if(E&&(k==='train'||k==='wave')){evtClearLuggage();S.evt=null;return}if(E&&E.st!=='idle'){E.st='idle';E.obs=[];E.by=[];E.cows=[];for(const q of S.players)if(q.hold&&(q.hold.kind==='cow'||q.hold.kind==='bucket'))q.hold=null}if(E)E.next=null;return}
   if(!E)E=S.evt={k,n:0,st:'idle',t:0,obs:[],by:[],need:0,next:null};
   if(E.st==='idle'){
     if(E.n>=EVT_MAX)return;
@@ -2772,7 +2812,7 @@ function evtUpdate(dt){
     E.n++;E.st='warn';E.t=EVT_WARN;E.obs=pl.obs.map(o=>Object.assign({},o));E.need=pl.need||0;E.by=[];E.cows=[];E.cn=pl.n||0;E.goldRid=pl.goldRid||null;E.gdone=false;E.fire=0.35;E.dur=40;E.ice=6;
     if(k==='cake'){const have=(S.stock.strawberry||0)+(S.seeds.strawberry||0);if(have<E.need){S.stock.strawberry=(S.stock.strawberry||0)+E.need}}   // never leave the team without a strawberry
     sfx('bell');return}
-  if(E.st==='warn'){E.t-=dt;if(E.t<=0){E.st='on';if(k==='train'){E.tx=GW+0.5;E.hit=[]}if(k==='wave'){E.tx=GH+0.2;E.hit=[];E.ph=0;E.pt=0}if(k==='spring')E.warm=0;if(k==='cow'){E.obs=[];for(let i=0;i<E.cn;i++){const [cx,cy]=cowSpawnPos();E.cows.push({x:cx,y:cy,dx:(Math.random()-.5)*2,dy:(Math.random()-.5)*2,t:0,f:1})}}sfx('mystery');S.toast={text:EVT_HINT[k],t:0,life:3.5}}return}
+  if(E.st==='warn'){E.t-=dt;if(E.t<=0){E.st='on';if(k==='train'){E.tx=0;E.hit=[];evtPlaceLuggage(E)}if(k==='wave'){E.tx=GH+0.2;E.hit=[];E.ph=0;E.pt=0}if(k==='spring')E.warm=0;if(k==='cow'){E.obs=[];for(let i=0;i<E.cn;i++){const [cx,cy]=cowSpawnPos();E.cows.push({x:cx,y:cy,dx:(Math.random()-.5)*2,dy:(Math.random()-.5)*2,t:0,f:1})}}sfx('mystery');S.toast={text:EVT_HINT[k],t:0,life:3.5}}return}
   if(E.st==='on'){
     for(const o of E.obs)if(o.sh>0)o.sh=Math.max(0,o.sh-dt);
     if(k==='cake'){if(E.by.length>=E.need){evtEnd(E,'🎂 ケーキ完成！ ボス客が食べ始めた');sfx('ready')}}
@@ -2795,9 +2835,16 @@ function evtUpdate(dt){
         if(E.hit.includes(i)){q.frz=WAVE_FRZ;return}   // stays frozen until the water is gone, then 8 s more
         if(E.ph<2&&q.y>=7&&q.y>=E.tx){E.hit.push(i);q.frz=WAVE_FRZ;if(q.hold&&q.hold.kind==='plate'&&!q.hold.bare&&q.hold.items&&q.hold.items.length)q.hold={kind:'dirty',cnt:1};sfx('water');float(q.x,q.y-0.6,'🌊','#bfe6ff')}});
       if(E.ph===2&&E.tx>GH+0.2)evtEnd(E,null)}
-    else if(k==='train'){E.tx-=dt*TRAIN_SP;
-      S.players.forEach((q,i)=>{if((q.frz||0)>0||E.hit.includes(i)||S.phase!=='stop')return;if(q.y>=TRAIN_ROWS[0]&&q.y<TRAIN_ROWS[1]&&q.x>=E.tx&&q.x<=E.tx+TRAIN_LEN){E.hit.push(i);q.frz=TRAIN_FRZ;sfx('nope');float(q.x,q.y-0.6,'💫','#fff')}});
-      if(E.tx+TRAIN_LEN<-1){evtEnd(E,null)}}
+    else if(k==='train'){
+      E.tx=((E.tx||0)+dt*TRAIN_V)%LOOP_P;
+      S.players.forEach((q,i)=>{
+        if((q.imm||0)>0)q.imm-=dt;
+        if((q.frz||0)>0||(q.imm||0)>0||S.phase!=='stop'||q.seat)return;
+        const tx=Math.floor(q.x),ty=Math.floor(q.y);
+        if(onLoop(tx,ty)&&trainHits(loopS(q.x,q.y))){q.frz=TRAIN_FRZ;q.imm=TRAIN_FRZ+1.5;sfx('nope');float(q.x,q.y-0.6,'💫','#fff');
+          if(q.hold&&q.hold.kind==='luggage'){const h=q.hold;q.hold=null;const o=[[tx,ty],[tx+1,ty],[tx-1,ty],[tx,ty+1],[tx,ty-1]];for(const [x,y] of o){const c=tile(x,y);if(c&&c.t==='ground'&&!c.item&&y>=7&&y<GH-1){c.item=h;break}}}}});
+      for(let y=STATION.y0;y<=STATION.y1;y++)for(let x=STATION.x0;x<=STATION.x1;x++){const c=tile(x,y);if(c&&c.item&&c.item.kind==='luggage'){c.item=null;E.by.push(0);sfx('ready');float(x+.5,y,'🧳 '+E.by.length+'/'+E.need,'#fff')}}
+      if(E.by.length>=E.need){evtEnd(E,'🧳 荷物を全部届けた！');sfx('ready')}}
     else if(k==='cow'){for(const w of E.cows)cowMove(w,dt);if(!E.cows.length&&!S.players.some(q=>q.hold&&q.hold.kind==='cow')){evtEnd(E,'🐄 牛を全部戻した！');sfx('ready')}}
     else if(k==='carrot'&&E.goldRid){
       for(const o of E.obs)if(o.hp<=0&&o.gold&&!o.dropped){o.dropped=true;evtCarrotDrop(o)}
@@ -2914,24 +2961,43 @@ function drawWave(E){
   ctx.strokeStyle='rgba(255,255,255,.85)';ctx.lineWidth=4;ctx.beginPath();for(let x=0;x<=W;x+=12){const yy=y+Math.sin(x*0.05+S.t*8)*7;x?ctx.lineTo(x,yy):ctx.moveTo(x,yy)}ctx.stroke();ctx.restore();
 }
 function drawRail(E){
-  const y0=TRAIN_ROWS[0]*T,h=(TRAIN_ROWS[1]-TRAIN_ROWS[0])*T,W=GW*T,warn=E.st==='warn';
-  ctx.save();ctx.fillStyle='rgba(88,80,72,.55)';ctx.fillRect(0,y0,W,h);
-  ctx.fillStyle='rgba(60,44,30,.5)';for(let x=0;x<W;x+=T*0.38)ctx.fillRect(x,y0+2,T*0.14,h-4);
-  ctx.fillStyle='#b9bcc4';for(let r=0;r<3;r++)for(const f of [0.28,0.72]){ctx.fillRect(0,y0+(r+f)*T-2,W,4)}
-  const dx=(typeof DOOR_FRONT!=='undefined'?DOOR_FRONT[0]:9)*T+T/2;   // the crossing: striped marks and two lamps by the door (only a picture)
-  ctx.fillStyle='rgba(255,255,255,.45)';for(let k=-1;k<=1;k++)ctx.fillRect((dx/T+k-0.5)*T+T*0.12,y0,T*0.14,h);
-  const on=warn&&Math.sin(S.t*12)>0;
-  for(const sx of [dx-T*2.1,dx+T*2.1]){ctx.fillStyle='#4a4f58';ctx.fillRect(sx-2,y0-T*0.55,4,T*0.6);ctx.fillStyle=on?'#ff3b30':'#7a2a26';ctx.beginPath();ctx.arc(sx,y0-T*0.6,6,0,7);ctx.fill()}
-  if(warn){ctx.globalAlpha=0.12+0.14*Math.sin(S.t*10);ctx.fillStyle='#ff3b30';ctx.fillRect(0,y0,W,h)}
+  const warn=E.st==='warn',on=warn&&Math.sin(S.t*12)>0;
+  ctx.save();
+  const tiles=[];for(let x=LOOP.x0;x<=LOOP.x1;x++){tiles.push([x,LOOP.y0,0]);tiles.push([x,LOOP.y1,0])}
+  for(let y=LOOP.y0+1;y<LOOP.y1;y++){tiles.push([LOOP.x0,y,1]);tiles.push([LOOP.x1,y,1])}
+  for(const [tx,ty,v] of tiles){
+    const X=tx*T,Y=ty*T;
+    ctx.fillStyle='rgba(88,80,72,.55)';ctx.fillRect(X,Y+2,T,T-4);
+    ctx.fillStyle='rgba(60,44,30,.55)';
+    for(let k=0;k<3;k++){if(v)ctx.fillRect(X+3,Y+(k+0.3)*T/3,T-6,4);else ctx.fillRect(X+(k+0.3)*T/3,Y+3,4,T-6)}
+    ctx.fillStyle='#b9bcc4';
+    for(const f of [0.3,0.7]){if(v)ctx.fillRect(X+f*T-2,Y+2,4,T-4);else ctx.fillRect(X+1,Y+f*T-2,T-2,4)}
+  }
+  if(warn){ctx.globalAlpha=on?0.35:0.12;ctx.fillStyle='#ff3b30';for(const [tx,ty] of tiles)ctx.fillRect(tx*T,ty*T+2,T,T-4)}
+  ctx.globalAlpha=1;
+  /* the station: 2 x 3 tiles at the left of the loop */
+  const sx=STATION.x0*T,sy=STATION.y0*T,sw=(STATION.x1-STATION.x0+1)*T,sh=(STATION.y1-STATION.y0+1)*T;
+  softShadow(sx+sw/2,sy+sh-4,sw*0.5,6,.3);
+  ctx.fillStyle='#d9c7a8';rr(sx+3,sy+6,sw-6,sh-8,12);ctx.fill();ctx.strokeStyle='#8f7a58';ctx.lineWidth=2;ctx.stroke();
+  ctx.fillStyle='#b5533f';rr(sx,sy,sw,T*0.55,10);ctx.fill();
+  ctx.fillStyle='#f4ead2';rr(sx+sw*0.18,sy+T*0.9,sw*0.64,T*0.5,8);ctx.fill();text('駅',sx+sw/2,sy+T*1.15,16,'#6a3c2a',800);
+  ctx.fillStyle='#8cc7e8';rr(sx+sw*0.16,sy+T*1.7,sw*0.26,T*0.7,6);ctx.fill();rr(sx+sw*0.58,sy+T*1.7,sw*0.26,T*0.7,6);ctx.fill();
+  ctx.fillStyle='#6b4a2f';rr(sx+sw*0.4,sy+T*2.25,sw*0.2,T*0.65,5);ctx.fill();
   ctx.restore();
 }
 function drawTrain(E){
-  const y0=TRAIN_ROWS[0]*T+4,h=(TRAIN_ROWS[1]-TRAIN_ROWS[0])*T-8,x0=E.tx*T,L=TRAIN_LEN*T,n=3,cw=L/n;
-  ctx.save();softShadow(x0+L/2,y0+h+2,L*0.5,8,.35);
-  for(let k=0;k<n;k++){const x=x0+k*cw+2;
-    ctx.fillStyle=k===0?'#e8504a':'#f2f2f4';rr(x,y0,cw-4,h,14);ctx.fill();ctx.strokeStyle='#2f3a45';ctx.lineWidth=3;ctx.stroke();
-    ctx.fillStyle='#4aa3d9';rr(x+10,y0+h*0.18,cw-24,h*0.32,8);ctx.fill();ctx.fillStyle='#2f6fb0';ctx.fillRect(x+4,y0+h*0.64,cw-12,h*0.1)}
-  ctx.fillStyle='#fff1a8';ctx.beginPath();ctx.arc(x0+10,y0+h*0.82,7,0,7);ctx.fill();
+  ctx.save();
+  const n=3,cl=TRAIN_L/n;
+  for(let k=n-1;k>=0;k--){
+    const s=(E.tx||0)-(k+0.5)*cl,[x,y,dir]=loopXY(s);
+    ctx.save();ctx.translate(x*T,y*T);ctx.rotate(dir*Math.PI/2);
+    const len=cl*T-4,hh=T*0.78;
+    ctx.fillStyle='rgba(0,0,0,.18)';rr(-len/2+2,-hh/2+4,len,hh,12);ctx.fill();
+    ctx.fillStyle=k===0?'#e8504a':'#f2f2f4';rr(-len/2,-hh/2,len,hh,12);ctx.fill();ctx.strokeStyle='#2f3a45';ctx.lineWidth=2.5;ctx.stroke();
+    ctx.fillStyle='#4aa3d9';rr(-len/2+8,-hh/2+6,len-16,hh*0.4,6);ctx.fill();
+    if(k===0){ctx.fillStyle='#fff1a8';ctx.beginPath();ctx.arc(len/2-6,0,6,0,7);ctx.fill()}
+    ctx.restore();
+  }
   ctx.restore();
 }
 function drawEvt(){
@@ -2974,7 +3040,7 @@ function drawEvt(){
 }
 function drawEvtBanner(){
   const E=S.evt;if(!E||E.st==='idle'||S.phase!=='stop')return;
-  const warn=E.st==='warn',msg=warn?EVT_MSG[E.k]+'（あと'+Math.ceil(E.t)+'秒）':E.k==='snow'?'❄️ 吹雪！ 焚き火に材料をくべよう（火力 '+Math.round((E.fire||0)*100)+'%）':E.k==='mountain'?'⛰️ 山を登って黄金キノコで「'+(E.goldRid&&RECIPES[E.goldRid]?RECIPES[E.goldRid].n:'')+'」を作ろう':(E.k==='carrot'&&E.goldRid&&RECIPES[E.goldRid])?'🥕 にんじんを抜いて、黄金にんじんで「'+RECIPES[E.goldRid].n+'」を作ろう（にんじんが残ると、ボスの待ち時間が速く減る）':E.k==='spring'?(E.warm>0?'♨️ ぽかぽか あと'+Math.ceil(E.warm)+'秒':'🥶 お湯が冷めた！ 桶でお湯を運ぼう（ボスの待ち時間が速く減る）'):EVT_HINT[E.k];
+  const warn=E.st==='warn',msg=warn?EVT_MSG[E.k]+'（あと'+Math.ceil(E.t)+'秒）':E.k==='snow'?'❄️ 吹雪！ 焚き火に材料をくべよう（火力 '+Math.round((E.fire||0)*100)+'%）':E.k==='mountain'?'⛰️ 山を登って黄金キノコで「'+(E.goldRid&&RECIPES[E.goldRid]?RECIPES[E.goldRid].n:'')+'」を作ろう':(E.k==='carrot'&&E.goldRid&&RECIPES[E.goldRid])?'🥕 にんじんを抜いて、黄金にんじんで「'+RECIPES[E.goldRid].n+'」を作ろう（にんじんが残ると、ボスの待ち時間が速く減る）':E.k==='train'?'🧳 荷物を駅へ運ぼう '+(E.by||[]).length+'/'+(E.need||0)+'（残るとボスの待ち時間が速く減る・1人は遅い、近くに仲間がいると速い）':E.k==='spring'?(E.warm>0?'♨️ ぽかぽか あと'+Math.ceil(E.warm)+'秒':'🥶 お湯が冷めた！ 桶でお湯を運ぼう（ボスの待ち時間が速く減る）'):EVT_HINT[E.k];
   ctx.save();ctx.font=`800 17px ${FNT}`;const w=ctx.measureText(msg).width+40,y=T*2.15;
   ctx.globalAlpha=warn?0.75+0.25*Math.sin(S.t*10):1;
   ctx.fillStyle=warn?'rgba(150,30,24,.95)':'rgba(16,40,26,.92)';rr(GW*T/2-w/2,y,w,38,12);ctx.fill();
@@ -3673,7 +3739,7 @@ function update(dt){
     p.prevAct=inp.act;
     const len=Math.hypot(inp.mx,inp.my);
     if(len>0.1){
-      const run=Math.max((p.skT||0)>0&&p.skill==='dash'?1.5:1,herdMul(p))*(nearFast(p)?FAST_MUL:1)*(1+0.05*pupN(p,'spd'))*(follower(p)?1+0.05*pupN(p,'led'):1)*((p.dkT||0)>0?1.15:1)*((TESTGEAR||(TSET.dbg&&!S.tut))&&S.phase==='layout'?1.5:1);   // debug (?testgear=1 or the debug switch on the title): 1.5x speed during the layout phase only; はやあし's skill; ★足速カウンター multiplies on top
+      const run=Math.max((p.skT||0)>0&&p.skill==='dash'?1.5:1,herdMul(p))*(nearFast(p)?FAST_MUL:1)*(p.hold&&p.hold.kind==='luggage'?lugMul(p):1)*(1+0.05*pupN(p,'spd'))*(follower(p)?1+0.05*pupN(p,'led'):1)*((p.dkT||0)>0?1.15:1)*((TESTGEAR||(TSET.dbg&&!S.tut))&&S.phase==='layout'?1.5:1);   // debug (?testgear=1 or the debug switch on the title): 1.5x speed during the layout phase only; はやあし's skill; ★足速カウンター multiplies on top
       const k=Math.max(1,len),vx=inp.mx/k*4.2*S.up.speed*run*dt,vy=inp.my/k*4.2*S.up.speed*run*dt;
       const stuck=hit(p.x,p.y); // e.g. a customer appeared where the player stands
       const okX=stuck||!hit(p.x+vx,p.y),okY=stuck||!hit(p.x,p.y+vy);
@@ -3951,6 +4017,7 @@ function drawMixBadge0(ids,cx,cy,sz){   // what is in the mixer's bowl: big icon
 function drawItem(it,cx,cy,s,inHand){
   if(it.kind==='cow'){emoji('🐄',cx,cy,s*0.95);return}
   if(it.kind==='bucket'){emoji('🪣',cx,cy,s*0.9);return}
+  if(it.kind==='luggage'){emoji('🧳',cx,cy,s*1.0);return}
   if(it.kind==='cw'){drawCw(it.type,cx,cy,s);if(it.item)drawItem(it.item,cx,cy-s*(it.type==='bowl'?0.03:0.06),s*(it.type==='bowl'?0.34:0.8),inHand);
     if(it.type==='bowl'&&it.item&&it.item.kind==='mix')drawMixBadge(it.item.items,cx,cy-s*0.7,Math.max(18,s*0.4));return}
   if(it.kind==='dirty'||(emptyPlate(it)&&(it.cnt||1)>1)){
@@ -6945,6 +7012,7 @@ function encItem(it){
     case 'dirty':return [7,it.cnt||1];
     case 'cow':return [11];
     case 'bucket':return [12];
+    case 'luggage':return [13];
     case 'mix':return [8,it.items.map(id=>ING_K.indexOf(id))];
     case 'ext':return [9];
     case 'can':return [2,it.water,it.bonus||0,encUps(it)];
@@ -7189,6 +7257,7 @@ function decItem(a){
     case 9:return {kind:'ext'};
     case 11:return {kind:'cow'};
     case 12:return {kind:'bucket'};
+    case 13:return {kind:'luggage'};
     case 8:return {kind:'mix',items:(Array.isArray(a[1])?a[1]:[]).slice(0,3).map(i=>ING_K[i]).filter(Boolean)};
     case 2:return {kind:'can',water:+a[1]||0,bonus:+a[2]||0,ups:decUps(a[3])};
     case 3:return {kind:'basket',bonus:+a[1]||0,items:(Array.isArray(a[2])?a[2]:[]).map(i=>ING_K[i]).filter(Boolean),ups:decUps(a[3])};

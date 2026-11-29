@@ -2734,7 +2734,7 @@ function spawnBoss(){
 
 // ---------- boss-fight obstacle events (forest tree / farm carrots / sweets giant cake) ----------
 // Counted from the moment the boss sits down: a warning (banner + sound + marked spots), EVT_WARN s later the obstacle appears; once solved, the next one comes 15-20 s later (2 per fight).
-const TRAIN_ROWS=[7,10], TRAIN_LEN=9, TRAIN_SP=11, TRAIN_FRZ=5, LOOP={x0:3,x1:17,y0:7,y1:11}, LOOP_P=36, TRAIN_L=7.8, TRAIN_V=4.5, STATION={x0:1,x1:2,y0:8,y1:10}, WAVE_UP=7, WAVE_DOWN=4, WAVE_HOLD=0.7, WAVE_FRZ=8, SPRING_WARM=20;   // the rail band (rows 7-9, door-front down to the tables); the train runs right to left
+const TRAIN_ROWS=[7,10], TRAIN_LEN=9, TRAIN_SP=11, TRAIN_FRZ=5, LOOP={x0:3,x1:17,y0:7,y1:11}, LOOP_P=36, TRAIN_L=5.9, TRAIN_V=4.5, STATION={x0:1,x1:2,y0:8,y1:10}, WAVE_UP=7, WAVE_DOWN=4, WAVE_HOLD=0.7, WAVE_FRZ=8, SPRING_WARM=20;   // the rail band (rows 7-9, door-front down to the tables); the train runs right to left
 const EVT_TOWN={forest:'tree',farm:'carrot',sweets:'cake',ranch:'cow',busy:'train',port:'wave',onsen:'spring',mountain:'mountain',snow:'snow'}, EVT_WARN=6, EVT_FIRST=[5,12], EVT_GAP=[15,20], EVT_MAX=2;
 const EVK=['tree','carrot','cake','cow','train','wave','spring','mountain','snow'], EVS=['idle','warn','on'];
 const EVT_MSG={tree:'🌳 大木が生えてくる！ 出口がふさがるよ',carrot:'🥕 にんじんが生えてくる！ 抜かないと通れないよ',cake:'🎂 巨大ショートケーキが出てくる！ みんなでいちごを載せよう',cow:'🐄 牛が畜舎から逃げ出す！',train:'🚃 電車が走り出す！ 荷物を駅へ運ぼう（線路に注意）',wave:'🌊 高波が来る！ トラックの中に逃げよう',spring:'♨️ 大きな温泉がわき出る！ ボス客のお湯を絶やさないで',mountain:'⛰️ 大きな山が現れた！ 登って黄金キノコを取ろう',snow:'❄️ 吹雪が来る！ 焚き火に材料をくべて、氷を溶かそう'};
@@ -3000,7 +3000,7 @@ function drawTrain(E){
       /* the pictures face left: mirror for the right-going rails; on the vertical rails turn them and flip so the wheels face the inside of the loop */
       if(dir===0)ctx.scale(-1,1);else if(dir===1){ctx.rotate(-Math.PI/2);ctx.scale(1,-1)}else if(dir===3){ctx.rotate(Math.PI/2);ctx.scale(1,-1)}
       const dw=cl*T*1.05,dh=dw*im.naturalHeight/im.naturalWidth;
-      ctx.drawImage(im,-dw/2,-dh*0.66,dw,dh);
+      ctx.drawImage(im,-dw/2,0.2*T-0.91*dh,dw,dh);
     }else{
       ctx.rotate(dir*Math.PI/2);
       const len=cl*T-4,hh=T*0.78;

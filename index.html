@@ -2062,9 +2062,15 @@ function scoopBowl(p,holder){   // the plate in hand takes one portion of the sa
   const h=p.hold;if(h.items.length>=3){say(p,'のせきれない');return true}
   h.items.push(takeOne(holder));sfx('put');return true;
 }
+// picking up a bowl that holds only one raw ingredient (mixing not finished): the ingredient goes back to the fridge, the bowl comes up empty (water just goes)
+function bowlReturn(p,bowl){
+  const it=bowl.item;if(!it||it.kind!=='mix'||it.items.length!==1)return;
+  const id=it.items[0];if(id!=='water'){S.stock[id]=(S.stock[id]||0)+1;float(p.tx+.5,p.ty,'↩ '+ING[id].n+'を冷蔵庫へ','#bff2c6')}
+  bowl.item=null;
+}
 function placeOrTake(p,c){
   const h=p.hold,it=c.item;
-  if((c.t==='stove'||c.t==='blender'||c.t==='oven')&&c.cw&&!h){p.hold={kind:'cw',type:c.cw,item:it||null,cookP:c.prog,cookB:c.burn};c.cw=null;c.item=null;c.prog=0;c.burn=0;c.fast=false;c.herd=false;sfx('pick');return}
+  if((c.t==='stove'||c.t==='blender'||c.t==='oven')&&c.cw&&!h){p.hold={kind:'cw',type:c.cw,item:it||null,cookP:c.prog,cookB:c.burn};if(c.cw==='bowl')bowlReturn(p,p.hold);c.cw=null;c.item=null;c.prog=0;c.burn=0;c.fast=false;c.herd=false;sfx('pick');return}
   if(h&&h.kind==='cw'){cwUse(p,c);return}
   // a plate takes one portion of a finished sauce out of the bowl (on the mixer, or set down on a counter / board)
   if(h&&h.kind==='plate'&&!h.bare&&it){
@@ -2088,7 +2094,7 @@ function placeOrTake(p,c){
     if(h&&h.kind==='ing'&&!ING[h.id].mix&&h.step===0&&!h.burnt&&mixCan(it.items,h.id,mixM(c))){it.items.push(h.id);p.hold=null;c.owner=p.i;mixStart(c);act(p,'blend');c.herd=herdOn(p);return}
     say(p,'この組み合わせは混ぜられない');return}
   // a counter holds one plate: empty plates only stack on the plate stand
-  if(!h&&it){if(heatT(c.t)&&(c.prog>0||c.burn>0)){it.cookP=c.prog;it.cookB=c.burn}p.hold=it;c.item=null;c.prog=0;c.burn=0;return}
+  if(!h&&it){if(heatT(c.t)&&(c.prog>0||c.burn>0)){it.cookP=c.prog;it.cookB=c.burn}p.hold=it;if(it.kind==='cw'&&it.type==='bowl')bowlReturn(p,it);c.item=null;c.prog=0;c.burn=0;return}
   if(h&&it&&emptyPlate(h)&&emptyPlate(it)){say(p,'台には1枚だけ（重ねるのは皿置き場）');return}
   if(h&&it&&h.kind==='dirty'&&it.kind==='dirty'){it.cnt=(it.cnt||1)+(h.cnt||1);p.hold=null;return}   // dirty plates stack (and are carried as a pile)
   if(h&&it&&(h.kind==='dirty'||it.kind==='dirty')){say(p,h.kind==='dirty'?'汚れた皿はシンクへ':'汚れた皿がある');return}

@@ -4832,7 +4832,7 @@ function drawTile(c,x,y){
     arr.forEach((o,k)=>{   // two per row, a new row after two
       const row=Math.floor(k/2),inRow=Math.min(2,arr.length-row*2),rows=Math.ceil(arr.length/2);
       const x=b.cx+((k%2)-(inRow-1)/2)*13,y=b.cy+1+(row-(rows-1)/2)*(rows>1?9:0);
-      emoji(ingEmoji(o.it),x,y,rows>1?T*0.25:T*0.3);if(o.n>1)text(String(o.n),x+5,y+6,8,'#fff',800)})}
+      emoji(ingEmoji(o.it),x,y,rows>1?T*0.25:T*0.3)})}   // (counts only show in the opened list)
   if(t==='blender'&&c.cw)mixerWhisk(b,c.item&&c.prog>0?S.t*18:0);
   if(t==='sprinkler'&&(c.prog||0)>0){   // spray: drops fly out of the head while it runs, and a faint ring shows the reach in layout/near
     for(let k=0;k<10;k++){const a=k/10*Math.PI*2+S.t*2,ph=(S.t*1.6+k*0.37)%1,rad=6+ph*20;ctx.globalAlpha=(1-ph)*0.8;ctx.fillStyle='#8fd8ff';ctx.beginPath();ctx.arc(b.cx+Math.cos(a)*rad,b.cy-12+Math.sin(a)*rad*0.45+ph*8,1.6,0,7);ctx.fill()}

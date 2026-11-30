@@ -1012,8 +1012,7 @@ function finishLayout(){
   bringInside();
   if(MODE==='score'&&!S.tut){scoreBegin();sfx('ready')}   // スコアアタック: the layout has no time limit; straight to the fixed town
   else if(MODE==='quick'&&!S.tut){if(S.qDay)arrive();else{S.qDay=false;openPersonal()};sfx('ready')}   // quick: the first layout → shopping; the day layout → straight to the town (no driving)
-  else if(S.stop===0&&!S.tut){showChoose();sfx('ready')}   // first layout of the run → pick the first town
-  else startDrive();             // between towns the town was already chosen
+  else startDrive();             // the town was already chosen (the first layout now comes after the first town choice too)
 }
 // スコアアタック: the fixed town, no service-time bonus from the layout
 function scoreBegin(){
@@ -3529,7 +3528,7 @@ function ovAction(a,v){
   if(a==='dall'||a==='dnone'){const cat=layoutCatalog(1+TSET.bot);TSET.items=a==='dall'?null:Object.fromEntries(cat.map(g=>[g.key,0]));showItemPicker();return}
   if(a==='ditem'){const [i,d]=String(v).split('|').map(Number),cat=layoutCatalog(1+TSET.bot),g=cat[i];if(g){TSET.items=TSET.items||Object.fromEntries(cat.map(q=>[q.key,lyCount(q)]));TSET.items[g.key]=Math.max(0,Math.min(g.max,lyCount(g)+d))}showItemPicker(ovButtons().findIndex(b=>b.dataset.act==='ditem'&&b.dataset.v===String(v)));return}
   if(a==='tstart'){newRun(1+TSET.bot,TSET.kit,TSET.bot>0)}   // player 1 + the chosen number of bots
-  else if(a==='town'){S.next=chooseOpts[+v];confirmSeats();if(MODE==='quick'){S.qDay=true;const f=!!S.qFirst;S.qFirst=false;startDayLayout(f)}else if(S.stop===0)startDrive();else startDayLayout()}
+  else if(a==='town'){S.next=chooseOpts[+v];confirmSeats();if(MODE==='quick'){S.qDay=true;const f=!!S.qFirst;S.qFirst=false;startDayLayout(f)}else if(S.stop===0){if(S.startMode==='layout'&&!S.tut)startDayLayout(true);else startDrive()}else startDayLayout()}
   else if(a==='eqbuy'){
     if((S.eqBuys||0)>=3)return;
     const o=S.eqOffers[+v];if(!o||o.sold)return;const pr=eqPrice(o);o.sold=1;   /* bought: sold out, no second copy of the same card */
@@ -3674,7 +3673,7 @@ function showChoose(){
     <p>メニューは町で決まっています。今の在庫で回せそうな町を選びましょう。</p>${moneyBig()}
     ${regDish()?`<p>常連：${dishOv(regDish())} ${RECIPES[regDish()].n}</p>`:''}
     ${S.bonus?`<p class="good">レイアウトボーナス：次の町の営業時間 +${S.bonus}秒</p>`:''}
-    ${MODE==='quick'?`<p class="mut">町を選んだら、配置（${S.qFirst?LAYOUT_TIME:DAY_LAYOUT_TIME}秒）→ 営業 → ボス客 の順に進みます。</p>`:S.stop>0?`<p class="mut">町を選んだら、配置（${DAY_LAYOUT_TIME}秒）→ 走行 の順に進みます。</p>`:''}
+    ${MODE==='quick'?`<p class="mut">町を選んだら、配置（${S.qFirst?LAYOUT_TIME:DAY_LAYOUT_TIME}秒）→ 営業 → ボス客 の順に進みます。</p>`:S.stop>0||S.startMode==='layout'?`<p class="mut">町を選んだら、配置（${S.stop>0?DAY_LAYOUT_TIME:LAYOUT_TIME}秒）→ 走行 の順に進みます。</p>`:''}
     <div class="cards">${cards}</div>
     <p class="mut">${isTouch?'カードを長押しで決定':`←→（または <kbd>1</kbd>〜<kbd>${n}</kbd>）で選んで <b>${OVK()}</b> で決定`}</p></div>`);
 }
@@ -5804,7 +5803,7 @@ function finishSelect(){
   sfx('confirm');
   if(S.tut){startTutorial();return}
   if(MODE==='quick'){S.qDay=false;S.qFirst=S.startMode==='layout';openPersonal()}   // quick: shop → pick the town → then the layout (self-made start: the first layout is done after the town is known)
-  else if(S.startMode==='layout')setupLayout();else showChoose();
+  else if(S.startMode==='layout'&&MODE==='score')setupLayout();else showChoose();   // casual / tour: pick the first town, then the first layout, then drive
 }
 // layout of the screen (canvas units)
 const SELG={x0:GW*T/2-SEL_COLS*136/2,y0:62,cw:136,ch:126,icon:88};   // 16 chefs: 8 x 2   // the grid is centred on the screen

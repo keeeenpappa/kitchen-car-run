@@ -2047,10 +2047,23 @@ function plateFits(items){
   return Object.keys(RECIPES).some(r=>{const have={};for(const x of RECIPES[r].ings){const k=rid(x)+':'+rstep(x)+(rhow(x)?':'+rhow(x):'');have[k]=(have[k]||0)+1}
     return Object.keys(need).every(k=>(have[k]||0)>=need[k])});
 }
+function scoopBowl(p,holder){   // holder: the mixer tile or the bowl itself; its .item is the finished sauce (2 portions)
+  const it=holder.item,h=p.hold;
+  if(!it||it.kind!=='ing'||it.burnt||!isDone(it)||!(it.id==='whitesauce'||it.id==='tomatosauce'))return false;
+  if(h.items.length>=3){say(p,'のせきれない');return true}
+  const one=Object.assign({},it);delete one.q;h.items.push(one);
+  if(it.q>1)it.q--;else{holder.item=null;if(holder.t==='blender'){holder.prog=0;holder.burn=0}else{holder.cookP=0;holder.cookB=0}}
+  sfx('put');return true;
+}
 function placeOrTake(p,c){
   const h=p.hold,it=c.item;
   if((c.t==='stove'||c.t==='blender'||c.t==='oven')&&c.cw&&!h){p.hold={kind:'cw',type:c.cw,item:it||null,cookP:c.prog,cookB:c.burn};c.cw=null;c.item=null;c.prog=0;c.burn=0;c.fast=false;c.herd=false;sfx('pick');return}
   if(h&&h.kind==='cw'){cwUse(p,c);return}
+  // a plate takes one portion of a finished sauce out of the bowl (on the mixer, or set down on a counter / board)
+  if(h&&h.kind==='plate'&&!h.bare&&it){
+    if(c.t==='blender'&&c.cw==='bowl'&&scoopBowl(p,c))return;
+    if((c.t==='counter'||c.t==='board')&&it.kind==='cw'&&it.type==='bowl'&&scoopBowl(p,it))return;
+  }
   // ★増やすカウンター: raw ingredients of one kind pile up (max 15), grow by themselves, and come off one at a time
   if(c.t==='counter'&&c.pro===5){
     const n=it?(it.cnt||1):0;

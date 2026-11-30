@@ -2077,9 +2077,9 @@ function placeOrTake(p,c){
     if(!ok(it)){say(p,it.burnt?badW(it):'まだ下ごしらえ中');return}
     if(h.kind==='plate'&&it.kind==='plate'&&!h.bare&&!it.bare){   // plate to plate: the food moves over (hand empty: counter -> hand; otherwise hand -> counter) if it makes a dish or part of one
       const all=it.items.concat(h.items);
-      if(!h.items.length&&!it.items.length){say(p,'どちらも空');return}
-      if(all.length>3){say(p,'のせきれない');return}
-      if(!plateFits(all)){say(p,'この組み合わせにはならない');return}
+      if(!h.items.length&&!it.items.length)return;
+      if(all.length>3)return;
+      if(!plateFits(all))return;
       if(!h.items.length){h.items=all;it.items=[]}else{it.items=all;h.items=[]}
       sfx('put');return}
     const all=items(it).concat(items(h));

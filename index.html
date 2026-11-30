@@ -145,6 +145,8 @@ body.touch #pauseBtn{display:none}
 .pupmode .ovbtn.sel:not(.pupnext){border-color:var(--line)}
 .ovbtn.sel,.ovbtn:focus-visible{border-color:var(--truck);outline:none;background:#36545f}
 .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}
+.box.big.wide{max-width:none}
+.box.big.wide .cards{grid-template-columns:repeat(var(--nc,5),minmax(0,1fr))}
 .town{text-align:left;display:flex;flex-direction:column;gap:6px;line-height:1.5}
 .town .tn{font-family:var(--display);font-weight:400;font-size:21px;display:block;white-space:nowrap;max-width:100%;overflow:hidden}
 .town .menu{font-size:17px}
@@ -3377,7 +3379,20 @@ function paintOv(html){const wasPup=!!ov.querySelector('.pupnext');ov.innerHTML=
 function fitOv(){
   const b=ov.querySelector('.box.big');if(!b)return;
   b.style.setProperty('--ovz',1);
-  const r=b.getBoundingClientRect(),W=ov.clientWidth,H=ov.clientHeight;
+  const W=ov.clientWidth,H=ov.clientHeight;
+  if(b.classList.contains('wide')){   // many town cards on a wide screen: one row, the box as wide as the screen allows
+    if(W<1100){b.classList.remove('wide')}
+    else{
+      const nc=b.querySelectorAll('.cards>*').length||1;b.style.setProperty('--nc',nc);
+      let z=Math.max(1,Math.min(1.5,1.5*W/1815));
+      for(;z>0.6;z-=0.05){
+        b.style.setProperty('--ovz',1);b.style.maxWidth=((W-24)/z)+'px';
+        const q=b.getBoundingClientRect();
+        if(q.height*z<=H-24&&q.width/nc>=170)break;
+      }
+      z=Math.max(0.6,z);b.style.setProperty('--ovz',z.toFixed(3));return}
+  }
+  const r=b.getBoundingClientRect();
   let z=Math.max(1,Math.min(1.5,1.5*W/1815));
   if(r.height>0)z=Math.min(z,(H-24)/r.height);
   b.style.setProperty('--ovz',Math.max(0.6,z).toFixed(3));
@@ -3653,7 +3668,7 @@ function showChoose(){
       <span class="menu">${t.menu.map(r=>dishOv(r)+' '+RECIPES[r].n).join('<br>')}</span>
       <span class="needs">${townNeeds(t).map(id=>needLine(id,t)).join('')}</span>
       <span class="pay">${MOOD[Math.round((t.pay-1)*100)]||""}<br>${payLabel(t.pay,true).replace(/^[^（]*/,"")}</span></button>`).join('');
-  showOv(`<div class="box big"><h2>${MODE==='quick'?'遊ぶ町を選ぶ（1つの町だけ）':S.stop+1+'つ目の町を選ぶ（全'+stopsN()+'町）'}</h2>
+  showOv(`<div class="box big${chooseOpts.length>=5?' wide':''}"><h2>${MODE==='quick'?'遊ぶ町を選ぶ（1つの町だけ）':S.stop+1+'つ目の町を選ぶ（全'+stopsN()+'町）'}</h2>
     <p>メニューは町で決まっています。今の在庫で回せそうな町を選びましょう。</p>${moneyBig()}
     ${regDish()?`<p>常連：${dishOv(regDish())} ${RECIPES[regDish()].n}</p>`:''}
     ${S.bonus?`<p class="good">レイアウトボーナス：次の町の営業時間 +${S.bonus}秒</p>`:''}

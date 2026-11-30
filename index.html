@@ -3846,7 +3846,7 @@ function overlayInput(){
 // ---------- fridge / seed box menu ----------
 const MENU={
   vault:{title:'保管ボックス',cols:3,list:p=>{const c=p&&p.menu?tile(p.menu.tx,p.menu.ty):null;return c&&c.vs?c.vs:[]},count:()=>1,key:'lastV'},
-  warmer:{title:'ウォーマー',cols:4,list:p=>{const c=p&&p.menu?tile(p.menu.tx,p.menu.ty):null;return c&&c.vs?c.vs:[]},count:()=>1,key:'lastW'},
+  warmer:{title:'ウォーマー',cols:5,list:p=>{const c=p&&p.menu?tile(p.menu.tx,p.menu.ty):null,seen=new Set(),o=[];for(const it of (c&&c.vs)||[]){const k=it.id+':'+it.step;if(!seen.has(k)){seen.add(k);o.push(it)}}return o},count:()=>1,key:'lastW'},   // one entry per kind (like the fridge), with its count
   fridge:{title:'冷蔵庫',cols:5,list:()=>stockList(),count:id=>S.stock[id]||0,key:'lastF'},
   seedbox:{title:'種箱',cols:4,list:()=>seedList(),count:id=>S.seeds[id]||0,key:'lastS'},
 };
@@ -3890,7 +3890,7 @@ function menuInput(p,inp,dt){
   const actEdge=inp.act&&!p.prevAct;
   if(inp.pick){
     if(p.menu.kind==='vault'){const vc=tile(p.menu.tx,p.menu.ty);if(vc&&vc.t==='vault')vaultTake(p,vc,p.menu.sel);p.menu=null;return}
-    if(p.menu.kind==='warmer'){const vc=tile(p.menu.tx,p.menu.ty);if(vc&&vc.t==='warmer')warmTake(p,vc,p.menu.sel);p.menu=null;return}
+    if(p.menu.kind==='warmer'){const vc=tile(p.menu.tx,p.menu.ty);if(vc&&vc.t==='warmer')warmTake(p,vc,(vc.vs||[]).indexOf(list[p.menu.sel]));p.menu=null;return}
     const id=list[p.menu.sel];
     if(M.count(id)<=0){say(p,ING[id].n+(p.menu.kind==='seedbox'?'の種':'')+'がない');return}
     if(p.menu.kind==='fridge'){S.stock[id]--;p.hold=newIng(id)}
@@ -6692,6 +6692,7 @@ function drawMenus(){
       const cx=x+8+(k%cols)*cw+cw/2,cy=y+30+Math.floor(k/cols)*cw+cw/2;
       if(p.menu.kind==='vault'||p.menu.kind==='warmer'){   // a stored food / dish: the picture, the chosen one framed with its name
         drawItem(id,cx,cy-2,cw*0.78);
+        if(p.menu.kind==='warmer'){const wc=tile(p.menu.tx,p.menu.ty),n=wc&&wc.vs?wc.vs.filter(q=>q.id===id.id&&q.step===id.step).length:1;text(String(n),cx+13,cy+13,11,'#ffe08a',800)}
         if(k===p.menu.sel){ctx.strokeStyle=PCOL[p.i];ctx.lineWidth=3;rr(cx-cw/2+2,cy-cw/2+2,cw-4,cw-4,8);ctx.stroke();text(vaultName(id),cx,cy-cw/2-1,10,'#fff',800)}
         return}
       const n=M.count(id);

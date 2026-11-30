@@ -1062,12 +1062,14 @@ function showEquipShop(){
     <div class="cards" style="min-height:36vh">${cards}</div>
     <div class="row eqrow">${S.eqRerolled||(S.eqBuys||0)>0?'':`<button class="ovbtn" data-act="eqreroll">品ぞろえを引き直す（${S.rerollCost}G・1回だけ）</button>`}<button class="ovbtn hold${(S.eqBuys||0)>0?' autofocus':''}" data-act="eqdone">${(S.eqBuys||0)>0?'町選びへ進む':'買わずに町選びへ進む'}（${OVK()}）</button></div></div>`);
 }
-function startDayLayout(){
+function startDayLayout(first){   // first: quick mode's very first layout, done after the town is chosen: everything is handed out (like the self-made start)
   unseatAll();
   const objs=S.stored.concat(S.pendingEquip.flatMap(o=>{if(o.power)return [{kind:'power',up:o.power}];if(o.id==='warpc'){const w=(S.wpSeq=(S.wpSeq||0)+1);return [{kind:'station',st:'counter',pro:6,wp:w},{kind:'station',st:'counter',pro:6,wp:w}]}return [makeEquip(o.id,o.pro)]}),S.supply||[]);
   S.stored=[];S.pendingEquip=[];S.supply=[];S.eqOffers=null;S.eqBought=null;S.eqBuys=0;S.eqRerolled=false;S.extraOffer=false;
+  if(first)setupLayout();   // hands out the furniture, sets the full layout time
   toolsOnCounters(objs);
   putOutside(objs);
+  if(first){rebuildStations();return}
   S.phase='layout';S.view='layout';S.timer=DAY_LAYOUT_TIME;S.layMax=30;S.layLock=3;
   hideOv();
 }
@@ -3527,7 +3529,7 @@ function ovAction(a,v){
   if(a==='dall'||a==='dnone'){const cat=layoutCatalog(1+TSET.bot);TSET.items=a==='dall'?null:Object.fromEntries(cat.map(g=>[g.key,0]));showItemPicker();return}
   if(a==='ditem'){const [i,d]=String(v).split('|').map(Number),cat=layoutCatalog(1+TSET.bot),g=cat[i];if(g){TSET.items=TSET.items||Object.fromEntries(cat.map(q=>[q.key,lyCount(q)]));TSET.items[g.key]=Math.max(0,Math.min(g.max,lyCount(g)+d))}showItemPicker(ovButtons().findIndex(b=>b.dataset.act==='ditem'&&b.dataset.v===String(v)));return}
   if(a==='tstart'){newRun(1+TSET.bot,TSET.kit,TSET.bot>0)}   // player 1 + the chosen number of bots
-  else if(a==='town'){S.next=chooseOpts[+v];confirmSeats();if(MODE==='quick'){S.qDay=true;startDayLayout()}else if(S.stop===0)startDrive();else startDayLayout()}
+  else if(a==='town'){S.next=chooseOpts[+v];confirmSeats();if(MODE==='quick'){S.qDay=true;const f=!!S.qFirst;S.qFirst=false;startDayLayout(f)}else if(S.stop===0)startDrive();else startDayLayout()}
   else if(a==='eqbuy'){
     if((S.eqBuys||0)>=3)return;
     const o=S.eqOffers[+v];if(!o||o.sold)return;const pr=eqPrice(o);o.sold=1;   /* bought: sold out, no second copy of the same card */
@@ -3672,7 +3674,7 @@ function showChoose(){
     <p>メニューは町で決まっています。今の在庫で回せそうな町を選びましょう。</p>${moneyBig()}
     ${regDish()?`<p>常連：${dishOv(regDish())} ${RECIPES[regDish()].n}</p>`:''}
     ${S.bonus?`<p class="good">レイアウトボーナス：次の町の営業時間 +${S.bonus}秒</p>`:''}
-    ${MODE==='quick'?`<p class="mut">町を選んだら、配置（${DAY_LAYOUT_TIME}秒）→ 営業 → ボス客 の順に進みます。</p>`:S.stop>0?`<p class="mut">町を選んだら、配置（${DAY_LAYOUT_TIME}秒）→ 走行 の順に進みます。</p>`:''}
+    ${MODE==='quick'?`<p class="mut">町を選んだら、配置（${S.qFirst?LAYOUT_TIME:DAY_LAYOUT_TIME}秒）→ 営業 → ボス客 の順に進みます。</p>`:S.stop>0?`<p class="mut">町を選んだら、配置（${DAY_LAYOUT_TIME}秒）→ 走行 の順に進みます。</p>`:''}
     <div class="cards">${cards}</div>
     <p class="mut">${isTouch?'カードを長押しで決定':`←→（または <kbd>1</kbd>〜<kbd>${n}</kbd>）で選んで <b>${OVK()}</b> で決定`}</p></div>`);
 }
@@ -5801,7 +5803,8 @@ function finishSelect(){
   for(const p of S.players){p.sel=null;p.skCD=0;p.skT=0}
   sfx('confirm');
   if(S.tut){startTutorial();return}
-  if(S.startMode==='layout')setupLayout();else if(MODE==='quick'){S.qDay=false;openPersonal()}else showChoose();   // quick: shop first, then pick the town
+  if(MODE==='quick'){S.qDay=false;S.qFirst=S.startMode==='layout';openPersonal()}   // quick: shop → pick the town → then the layout (self-made start: the first layout is done after the town is known)
+  else if(S.startMode==='layout')setupLayout();else showChoose();
 }
 // layout of the screen (canvas units)
 const SELG={x0:GW*T/2-SEL_COLS*136/2,y0:62,cw:136,ch:126,icon:88};   // 16 chefs: 8 x 2   // the grid is centred on the screen

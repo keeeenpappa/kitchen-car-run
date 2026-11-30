@@ -1042,7 +1042,7 @@ const eqPrice=o=>Math.round(o.price*[1,1.5,2][Math.min(2,S.eqBuys||0)]);
 // what a piece of equipment does (the shop card and the side panel while it is in hand)
 function equipDesc(id,pro){
   const o={id,pro},E=EQUIP[id]||{};
-  return o.pro?proInfo(o.id,o.pro).d:o.id==='sprinkler'?'水の入ったじょうろを置くと、まわり3マス以内の菜園に自動で水やり（水1回分で10秒）。じょうろはいつでも取れる':o.id==='drinks'?'持つで飲むと15秒間、移動 +15%・作業時間 -10%。補充は全員で共通の20秒':o.id==='warpc'?'2個1組のカウンター。上に置いた物が、1秒後にもう1つの方へ移る（どちらからでも）':o.id==='fridge'?'食材を出し入れする':o.id==='seedbox'?'種を出し入れする':o.id==='can'?'水を汲んで、菜園に水やりをする':o.id==='basket'?'採った食材を入れて、冷蔵庫へ運ぶ':o.id==='bowl'?'ミキサーにセットして、材料を入れて混ぜる（入れた材料は取り出せない）。水はシンクの前で入る。混ぜ終わったソースは、皿に乗せたり、ウォーマーに入れたりできる（2個分）。生地はオーブンで焼く':o.id==='oven'?'パン生地・スポンジ生地のボウルを入れて焼く。えびと切ったりんごは、そのまま入れて焼ける。焼けた物は皿で1個ずつ取る。入れたままにすると焦げる':o.id==='warmer'?'パン・スポンジ・ホワイトソース・トマトソースを入れておける（数の上限なし）。皿やボウルを持って押すと入る。手を空けて押すと一覧から取れて、皿を持っていれば皿に乗る':o.id==='bench'?'外の広場に横2マスで置く。座ると（2人まで）スキルの待ち時間が3倍の速さで減る（町にいる間だけ／1回の旅で1個）':o.id==='vault'?'調理済みの物・完成品を3個まで入れておける。皿に乗った料理は料理だけが入る。町をこえて持ち越せる。トラックの床に置く（1回の旅で1個）':o.id==='teapot'?'外の広場に置く。まわり3マス以内の席に座っているお客さんの我慢ゲージがゆっくり減る（×0.85／1回の旅で1個）':o.id==='sign'?'外の広場に置く。列で待っているお客さんの我慢ゲージがゆっくり減る（×0.85／1回の旅で1個）':o.id==='lucky'?'生の食材を入れると、ランダムで別の食材に変わって冷蔵庫へ自動で入る（今の町の食材が出やすい・はずれは何も出ない／1回の旅で1個）':o.id==='warp'?'トラックの床に置く。町に止まっている間、乗るとお客さんの列の下へ一方通行でワープ（1回の旅で1個）':(o.id==='pan'?'フライパン。コンロに乗せて「焼く」料理を作る。持ち上げて皿に盛れる（もう1つあると、同時に焼ける）':o.id==='pot'?'鍋。コンロに乗せて、米・じゃがいも・にんじんなどを煮る・炊く。持ち上げて皿に盛れる（もう1つあると、同時に煮られる）':E.tool?'道具（台の上に置く）':E.outside?'お客さんの席（外の広場に置く）':'器具（床に置く）');
+  return o.pro?proInfo(o.id,o.pro).d:o.id==='sprinkler'?'水の入ったじょうろを置くと、まわり3マス以内の菜園に自動で水やり（水1回分で10秒）。じょうろはいつでも取れる':o.id==='drinks'?'持つで飲むと15秒間、移動 +15%・作業時間 -10%。補充は全員で共通の20秒':o.id==='warpc'?'2個1組のカウンター。上に置いた物が、1秒後にもう1つの方へ移る（どちらからでも）':o.id==='fridge'?'食材を出し入れする':o.id==='seedbox'?'種を出し入れする':o.id==='can'?'水を汲んで、菜園に水やりをする':o.id==='basket'?'採った食材を入れて、冷蔵庫へ運ぶ':o.id==='bowl'?'材料を入れて、ミキサーに持っていくと混ぜ始める（入れた材料は取り出せない）。台に置いてある生の材料の上にボウルを置くと、その材料がボウルに入る。水はシンクの前で入る。混ぜ終わったソースは、皿に乗せたり、ウォーマーに入れたりできる（2個分）。生地はオーブンで焼く':o.id==='oven'?'パン生地・スポンジ生地のボウルを入れて焼く。えびと切ったりんごは、そのまま入れて焼ける。焼けた物は皿で1個ずつ取る。入れたままにすると焦げる':o.id==='warmer'?'パン・スポンジ・ホワイトソース・トマトソースを入れておける（数の上限なし）。皿やボウルを持って押すと入る。手を空けて押すと一覧から取れて、皿を持っていれば皿に乗る':o.id==='bench'?'外の広場に横2マスで置く。座ると（2人まで）スキルの待ち時間が3倍の速さで減る（町にいる間だけ／1回の旅で1個）':o.id==='vault'?'調理済みの物・完成品を3個まで入れておける。皿に乗った料理は料理だけが入る。町をこえて持ち越せる。トラックの床に置く（1回の旅で1個）':o.id==='teapot'?'外の広場に置く。まわり3マス以内の席に座っているお客さんの我慢ゲージがゆっくり減る（×0.85／1回の旅で1個）':o.id==='sign'?'外の広場に置く。列で待っているお客さんの我慢ゲージがゆっくり減る（×0.85／1回の旅で1個）':o.id==='lucky'?'生の食材を入れると、ランダムで別の食材に変わって冷蔵庫へ自動で入る（今の町の食材が出やすい・はずれは何も出ない／1回の旅で1個）':o.id==='warp'?'トラックの床に置く。町に止まっている間、乗るとお客さんの列の下へ一方通行でワープ（1回の旅で1個）':(o.id==='pan'?'フライパン。コンロに乗せて「焼く」料理を作る。持ち上げて皿に盛れる（もう1つあると、同時に焼ける）':o.id==='pot'?'鍋。コンロに乗せて、米・じゃがいも・にんじんなどを煮る・炊く。持ち上げて皿に盛れる（もう1つあると、同時に煮られる）':E.tool?'道具（台の上に置く）':E.outside?'お客さんの席（外の広場に置く）':'器具（床に置く）');
 }
 // the line shown at the top of the side panel while this device's chef carries a piece of equipment
 function holdInfo(){
@@ -2018,6 +2018,14 @@ function bowlUse(p,c){
     c.item=it;c.prog=0;c.burn=0;c.owner=p.i;h.item=null;h.cookP=0;h.cookB=0;
     c.fast=(p.skT||0)>0&&p.skill==='fire';c.herd=herdOn(p);sfx('put');act(p,'cook');return}
   if(c.t==='counter'||c.t==='board'){
+    {const t=c.item;
+     if(t&&t.kind==='ing'&&!ING[t.id].mix&&t.step===0&&!t.burnt&&c.pro!==5){   // a raw ingredient lying there goes into the bowl (the bowl stays on the counter)
+       const m=h.item;
+       if(m&&m.kind!=='mix'){say(p,'もう入れられない');return}
+       if(!mixCan(m?m.items:[],t.id,'mixer')){say(p,'この組み合わせは混ぜられない');return}
+       if(m)m.items.push(t.id);else h.item={kind:'mix',items:[t.id]};
+       const out=mixDone(h.item.items,'mixer');if(out)h.item=mixOut(out);   // complete: ready to mix on the mixer
+       c.item=h;c.prog=0;c.burn=0;p.hold=null;sfx('put');return}}
     if(c.item&&sauceIn(h)){   // sauce from the bowl in hand onto a plate / a stack / a ready ingredient on the counter
       const t=c.item;
       if(t.kind==='plate'&&t.items.length<3){t.items.push(takeOne(h));sfx('put');return}
@@ -2062,15 +2070,9 @@ function scoopBowl(p,holder){   // the plate in hand takes one portion of the sa
   const h=p.hold;if(h.items.length>=3){say(p,'のせきれない');return true}
   h.items.push(takeOne(holder));sfx('put');return true;
 }
-// picking up a bowl that holds only one raw ingredient (mixing not finished): the ingredient goes back to the fridge, the bowl comes up empty (water just goes)
-function bowlReturn(p,bowl){
-  const it=bowl.item;if(!it||it.kind!=='mix'||it.items.length!==1)return;
-  const id=it.items[0];if(id!=='water'){S.stock[id]=(S.stock[id]||0)+1;float(p.tx+.5,p.ty,'↩ '+ING[id].n+'を冷蔵庫へ','#bff2c6')}
-  bowl.item=null;
-}
 function placeOrTake(p,c){
   const h=p.hold,it=c.item;
-  if((c.t==='stove'||c.t==='blender'||c.t==='oven')&&c.cw&&!h){p.hold={kind:'cw',type:c.cw,item:it||null,cookP:c.prog,cookB:c.burn};if(c.cw==='bowl')bowlReturn(p,p.hold);c.cw=null;c.item=null;c.prog=0;c.burn=0;c.fast=false;c.herd=false;sfx('pick');return}
+  if((c.t==='stove'||c.t==='blender'||c.t==='oven')&&c.cw&&!h){p.hold={kind:'cw',type:c.cw,item:it||null,cookP:c.prog,cookB:c.burn};c.cw=null;c.item=null;c.prog=0;c.burn=0;c.fast=false;c.herd=false;sfx('pick');return}
   if(h&&h.kind==='cw'){cwUse(p,c);return}
   // a plate takes one portion of a finished sauce out of the bowl (on the mixer, or set down on a counter / board)
   if(h&&h.kind==='plate'&&!h.bare&&it){
@@ -2094,7 +2096,7 @@ function placeOrTake(p,c){
     if(h&&h.kind==='ing'&&!ING[h.id].mix&&h.step===0&&!h.burnt&&mixCan(it.items,h.id,mixM(c))){it.items.push(h.id);p.hold=null;c.owner=p.i;mixStart(c);act(p,'blend');c.herd=herdOn(p);return}
     say(p,'この組み合わせは混ぜられない');return}
   // a counter holds one plate: empty plates only stack on the plate stand
-  if(!h&&it){if(heatT(c.t)&&(c.prog>0||c.burn>0)){it.cookP=c.prog;it.cookB=c.burn}p.hold=it;if(it.kind==='cw'&&it.type==='bowl')bowlReturn(p,it);c.item=null;c.prog=0;c.burn=0;return}
+  if(!h&&it){if(heatT(c.t)&&(c.prog>0||c.burn>0)){it.cookP=c.prog;it.cookB=c.burn}p.hold=it;c.item=null;c.prog=0;c.burn=0;return}
   if(h&&it&&emptyPlate(h)&&emptyPlate(it)){say(p,'台には1枚だけ（重ねるのは皿置き場）');return}
   if(h&&it&&h.kind==='dirty'&&it.kind==='dirty'){it.cnt=(it.cnt||1)+(h.cnt||1);p.hold=null;return}   // dirty plates stack (and are carried as a pile)
   if(h&&it&&(h.kind==='dirty'||it.kind==='dirty')){say(p,h.kind==='dirty'?'汚れた皿はシンクへ':'汚れた皿がある');return}

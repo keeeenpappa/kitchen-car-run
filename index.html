@@ -4125,24 +4125,24 @@ function plateDisk(cx,cy,s,dirty){
 }
 // ---- the pan, pot, bowl, mixer and juicer are drawn here (soft shapes, the same box style as the other units) ----
 const cwEll=(cx,cy,rx,ry)=>{ctx.beginPath();ctx.ellipse(cx,cy,rx,ry,0,0,Math.PI*2)};
-function artPan(cx,cy,s){   // a black frying pan, the handle one straight rod to the lower right; s = the width of the pan
+function artPan(cx,cy,s){   // a cream ceramic frying pan with a dark brown inside and a pink handle (one straight rod) to the lower right; s = the width of the pan
   const rx=s*0.5,ry=s*0.36,h=s*0.1;
   ctx.save();
   ctx.fillStyle='rgba(0,0,0,.28)';cwEll(cx+1,cy+h+1.5,rx*1.02,ry*1.02);ctx.fill();
   {const phi=0.34,dx=Math.cos(phi),dy=Math.sin(phi)*0.85,k=1/Math.sqrt((dx/rx)**2+(dy/ry)**2),ang=Math.atan2(dy,dx),w=s*0.12,len=s*0.5;
    ctx.save();ctx.translate(cx+dx*(k-3),cy+h*0.5+dy*(k-3));ctx.rotate(ang);
-   const hg=ctx.createLinearGradient(0,-w/2,0,w/2);hg.addColorStop(0,'#62656d');hg.addColorStop(0.5,'#2c2e33');hg.addColorStop(1,'#15161a');
+   const hg=ctx.createLinearGradient(0,-w/2,0,w/2);hg.addColorStop(0,'#ff9fb5');hg.addColorStop(0.5,'#e8738e');hg.addColorStop(1,'#c24a68');
    ctx.fillStyle=hg;rr(0,-w/2,len+3,w,w*0.5);ctx.fill();
    ctx.fillStyle='rgba(255,255,255,.3)';ctx.fillRect(4,-w*0.36,len-6,w*0.14);
-   ctx.fillStyle='#0c0d0f';ctx.beginPath();ctx.arc(len-1.2,0,w*0.2,0,7);ctx.fill();
+   ctx.fillStyle='rgba(90,30,50,.6)';ctx.beginPath();ctx.arc(len-1.2,0,w*0.2,0,7);ctx.fill();
    ctx.restore()}
-  let g=ctx.createLinearGradient(0,cy,0,cy+h+ry);g.addColorStop(0,'#3d4047');g.addColorStop(1,'#15161a');
+  let g=ctx.createLinearGradient(0,cy,0,cy+h+ry);g.addColorStop(0,'#d4bfa2');g.addColorStop(1,'#d4bfa2');
   ctx.fillStyle=g;cwEll(cx,cy+h,rx,ry);ctx.fill();
-  ctx.fillStyle='#202227';ctx.beginPath();ctx.moveTo(cx-rx,cy);ctx.lineTo(cx-rx,cy+h);ctx.lineTo(cx+rx,cy+h);ctx.lineTo(cx+rx,cy);ctx.closePath();ctx.fill();
-  g=ctx.createLinearGradient(cx-rx,cy-ry,cx+rx,cy+ry);g.addColorStop(0,'#6b6f78');g.addColorStop(0.5,'#3a3d44');g.addColorStop(1,'#2a2c31');
+  ctx.fillStyle='#d4bfa2';ctx.beginPath();ctx.moveTo(cx-rx,cy);ctx.lineTo(cx-rx,cy+h);ctx.lineTo(cx+rx,cy+h);ctx.lineTo(cx+rx,cy);ctx.closePath();ctx.fill();
+  g=ctx.createLinearGradient(cx-rx,cy-ry,cx+rx,cy+ry);g.addColorStop(0,'#fff4e4');g.addColorStop(1,'#ead7bd');
   ctx.fillStyle=g;cwEll(cx,cy,rx,ry);ctx.fill();
-  g=ctx.createRadialGradient(cx-rx*0.25,cy-ry*0.3,1,cx,cy,rx*0.9);g.addColorStop(0,'#4a4e56');g.addColorStop(1,'#1d1f23');
-  ctx.fillStyle=g;cwEll(cx,cy+0.5,rx*0.84,ry*0.8);ctx.fill();
+  g=ctx.createRadialGradient(cx-rx*0.2,cy-ry*0.3,1,cx,cy,rx*0.8);g.addColorStop(0,'#5a4d42');g.addColorStop(1,'#40362e');
+  ctx.fillStyle=g;cwEll(cx,cy+0.5,rx*0.82,ry*0.78);ctx.fill();
   ctx.strokeStyle='rgba(255,255,255,.5)';ctx.lineWidth=1.1;ctx.beginPath();ctx.ellipse(cx,cy,rx*0.97,ry*0.97,0,Math.PI*1.05,Math.PI*1.55);ctx.stroke();
   ctx.fillStyle='rgba(255,255,255,.12)';ctx.beginPath();ctx.ellipse(cx-rx*0.3,cy-ry*0.35,rx*0.28,ry*0.12,-0.35,0,7);ctx.fill();
   ctx.restore();

@@ -4567,13 +4567,14 @@ function unitBase(c,X,Y,loose){
       ctx.strokeStyle='#1f2125';ctx.lineWidth=2;ctx.beginPath();for(let k=0;k<4;k++){const a=k*Math.PI/2+Math.PI/4;ctx.moveTo(b.cx+Math.cos(a)*5,b.cy+Math.sin(a)*5);ctx.lineTo(b.cx+Math.cos(a)*13,b.cy+Math.sin(a)*13)}ctx.stroke();
       break}
     case 'oven':{   // the oven: a cream box with a dark door, a glowing window (orange while something bakes) and three knobs
-      b=box3d(X,Y,'#f0dcc0','#9a6a45');
-      for(const kx of [-12,0,12]){ctx.fillStyle='#8a5a38';ctx.beginPath();ctx.arc(b.cx+kx,b.fy+b.fh/2,2.6,0,7);ctx.fill()}
-      ctx.fillStyle='#4a3428';rr(b.cx-15,b.cy-9,30,19,5);ctx.fill();
-      {const on=!!c.item,gg=ctx.createLinearGradient(0,b.cy-7,0,b.cy+8);gg.addColorStop(0,on?'#ffc15a':'#7d6250');gg.addColorStop(1,on?'#ff8a30':'#54402f');
-       ctx.fillStyle=gg;rr(b.cx-12,b.cy-6.5,24,14,3.5);ctx.fill();
-       if(on){ctx.fillStyle='rgba(255,230,150,.35)';ctx.beginPath();ctx.ellipse(b.cx,b.cy+0.5,9,4.5,0,0,7);ctx.fill()}}
-      ctx.fillStyle='#d9dde2';rr(b.cx-9,b.cy-11.5,18,2.4,1.2);ctx.fill();
+      b=box3d(X,Y,'#dfe4e8','#7d8791');   // steel oven: a dark frame, a big window with rack lines, a handle bar, a red lamp that lights while it bakes
+      {const on=!!c.item;
+       ctx.fillStyle='#3a4046';rr(b.cx-17,b.cy-12,34,26,4);ctx.fill();
+       const gg=ctx.createLinearGradient(0,b.cy-9,0,b.cy+10);gg.addColorStop(0,on?'#ffd27a':'#6c747c');gg.addColorStop(1,on?'#ff9a3a':'#444b52');ctx.fillStyle=gg;rr(b.cx-14,b.cy-9,28,20,3);ctx.fill();
+       ctx.strokeStyle=on?'rgba(120,50,0,.6)':'rgba(0,0,0,.45)';ctx.lineWidth=1.3;for(const dy of [-2,3.5]){ctx.beginPath();ctx.moveTo(b.cx-13,b.cy+dy);ctx.lineTo(b.cx+13,b.cy+dy);ctx.stroke()}
+       ctx.fillStyle='#f4f6f8';rr(b.cx-13,b.cy-14.5,26,2.6,1.3);ctx.fill();
+       ctx.fillStyle=on?'#ff4a3a':'#8a3a36';ctx.beginPath();ctx.arc(b.cx+13,b.fy+b.fh/2,2.6,0,7);ctx.fill();
+       ctx.fillStyle='#cfd5da';for(const kx of [-13,-7]){ctx.beginPath();ctx.arc(b.cx+kx,b.fy+b.fh/2,2.4,0,7);ctx.fill()}}
       break}
     case 'warmer':{   // the warmer: an orange cabinet with a heat lamp over a warm tray (what it keeps shows on the tray)
       b=box3d(X,Y,'#ffe6bd','#d98c47');

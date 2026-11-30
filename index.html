@@ -3357,12 +3357,12 @@ function scoreResult(title,lead,sc,bk,old,rec){
 }
 function gameOver(){
   ticketGameEnd();
-  S.phase='over';sfx('over');
+  S.phase='over';sfx('over');ovKeyGuard=true;
   resultScreen('評判がなくなった…',`${S.stop+1}つ目の町でお店をたたむことになりました。`,false);
 }
 function showEnd(){
   ticketGameEnd();
-  S.phase='end';sfx('finish');
+  S.phase='end';sfx('finish');ovKeyGuard=true;
   resultScreen(MODE==='score'?'スコアアタック終了':'旅の終わり',MODE==='score'?'営業おつかれさま！':`${stopsN()}つの町を回りきりました。`,true);
 }
 
@@ -3444,7 +3444,7 @@ function ovDots(arr){
 }
 ov.addEventListener('click',e=>{const b=e.target.closest('.ovbtn');if(b&&guestLocked()){GSEL=Math.max(0,ovButtons().indexOf(b));return}if(b&&!b.classList.contains('hold'))doOv(b.dataset.act,b.dataset.v)});
 const HOLD=0.6, READY_HOLD=0.8;
-let ovHold={btn:null,t:0,src:null},ovHoldLock=false;
+let ovHold={btn:null,t:0,src:null},ovHoldLock=false,ovKeyGuard=false;
 const setP=(b,f)=>{if(b)b.style.setProperty('--p',Math.round(Math.min(1,f)*100)+'%')};
 const holdReset=()=>{setP(ovHold.btn,0);ovHold={btn:null,t:0,src:null}};
 // online: town / upgrade / shop / result screens are the host's to choose. Guests see the host's cursor and can't move it
@@ -3691,7 +3691,9 @@ function overlayInput(){
   const sx=p0?p0.ax:0,sd=sx>0.6?1:sx<-0.6?-1:0,st=sd&&sd!==OVSTICK?sd:0;if(Math.abs(sx)<0.3)OVSTICK=0;else if(sd)OVSTICK=sd;
   if(pressed.has('ArrowRight')||pressed.has('KeyD')||(p0&&p0.edge('r'))||st===1)mv=1;
   if(pressed.has('ArrowLeft')||pressed.has('KeyA')||(p0&&p0.edge('l'))||st===-1)mv=-1;
-  if(pressed.has('Space')||pressed.has('Enter')||pressed.has('KeyF')||pressed.has('Period')||(p0&&(p0.edge('a')||p0.edge('x'))))ok=true;
+  const kHeld=pressed.has('Space')||pressed.has('Enter')||pressed.has('KeyF')||pressed.has('Period');
+  if(!kHeld)ovKeyGuard=false;   // a result screen that appears while a key is held ignores it until it is let go
+  if((kHeld&&!ovKeyGuard)||(p0&&(p0.edge('a')||p0.edge('x'))))ok=true;
   if(p0&&(p0.edge('a')||p0.edge('l')||p0.edge('r')||st))LASTIN[0]='pad';else if(mv||ok)LASTIN[0]='kb';
   const pupNow=!!S&&S.phase==='pup';
   if(pupNow){   // everyone picks at once: move along the shared cards; once you have picked, the cursor rests on 次へ

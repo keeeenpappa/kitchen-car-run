@@ -4986,18 +4986,24 @@ function drawCakeDeco(E,X,Y,W,H){
     }
   }
 }
-// under the giant cake: one badge per chef in their own colour. Bright "P#" = has not put a strawberry on yet; greyed with 🍓 = done
+// under the giant cake: one round badge per chef (their colour ring and their animal's face, like the mission board). Bright = has not put a strawberry on yet; faded with 🍓 = done
+const HEADIMG={};
+function headImg(i){
+  const p=S&&S.players&&S.players[i],an=artAn(SKILL_ANIMAL[p&&p.skill]||'beaver');
+  if(HEADIMG[an]===undefined){const src=typeof CHEF_IMG_SRC==='object'?CHEF_IMG_SRC[an+'_head_front']:null;if(src){const im=new Image();im.src=src;HEADIMG[an]=im}else HEADIMG[an]=null}
+  const im=HEADIMG[an];return im&&im.complete&&im.naturalWidth?im:null}
 function drawCakeWho(E,X,Y,W,H){
   const n=E.need||0;if(!n||E.st!=='on')return;
-  const by=E.by||[],gap=Math.min(30,Math.max(24,W/n)),cx=X+W/2,cy=Y+H+15;
+  const by=E.by||[],gap=Math.min(32,Math.max(26,W/n)),cx=X+W/2,cy=Y+H+17,r=13;
   ctx.save();
   for(let i=0;i<n;i++){
-    const x=cx+(i-(n-1)/2)*gap,done=by.includes(i),col=PCOL[i%PCOL.length];
-    ctx.globalAlpha=done?0.55:1;
-    ctx.fillStyle='rgba(16,26,30,.85)';ctx.beginPath();ctx.arc(x,cy,12.5,0,7);ctx.fill();
-    ctx.fillStyle=done?'#8a9690':col;ctx.beginPath();ctx.arc(x,cy,10.5,0,7);ctx.fill();
+    const x=cx+(i-(n-1)/2)*gap,done=by.includes(i),col=PCOL[i%PCOL.length],im=headImg(i);
+    ctx.globalAlpha=done?0.45:1;
+    ctx.fillStyle='#f4efe4';ctx.beginPath();ctx.arc(x,cy,r,0,7);ctx.fill();
+    if(im){ctx.save();ctx.beginPath();ctx.arc(x,cy,r-1,0,7);ctx.clip();ctx.drawImage(im,x-r,cy-r,r*2,r*2);ctx.restore()}
+    ctx.strokeStyle=done?'#8a9690':col;ctx.lineWidth=3.5;ctx.beginPath();ctx.arc(x,cy,r,0,7);ctx.stroke();
     ctx.globalAlpha=1;
-    if(done)emoji('🍓',x,cy,16);else text('P'+(i+1),x,cy+0.5,11,'#fff',800);
+    if(done)emoji('🍓',x,cy,17);
   }
   ctx.restore();
 }

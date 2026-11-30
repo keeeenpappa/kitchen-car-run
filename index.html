@@ -2004,6 +2004,13 @@ function cwUse(p,c){
     say(p,'台がふさがっている');return}
   say(p,h.type==='pot'?'鍋は使えない':'フライパンは使えない');
 }
+// can these items (on one plate) still become some recipe? (every item is used by a recipe, and none is more than the recipe needs)
+function plateFits(items){
+  const key=i=>(i.id==='gmushroom'?'mushroom':i.id==='gcarrot'?'carrot':i.id)+':'+i.step+(ihow(i)?':'+ihow(i):'');
+  const need={};for(const i of items){const k=key(i);need[k]=(need[k]||0)+1}
+  return Object.keys(RECIPES).some(r=>{const have={};for(const x of RECIPES[r].ings){const k=rid(x)+':'+rstep(x)+(rhow(x)?':'+rhow(x):'');have[k]=(have[k]||0)+1}
+    return Object.keys(need).every(k=>(have[k]||0)>=need[k])});
+}
 function placeOrTake(p,c){
   const h=p.hold,it=c.item;
   if((c.t==='stove'||c.t==='blender')&&c.cw&&!h){p.hold={kind:'cw',type:c.cw,item:it||null,cookP:c.prog,cookB:c.burn};c.cw=null;c.item=null;c.prog=0;c.burn=0;c.fast=false;c.herd=false;sfx('pick');return}
@@ -2068,7 +2075,13 @@ function placeOrTake(p,c){
       c.item=null;c.prog=0;c.burn=0;return}
     if(!ok(h)){say(p,h.burnt?badW(h):'先に'+STEPN[nextStep(h)]);return}
     if(!ok(it)){say(p,it.burnt?badW(it):'まだ下ごしらえ中');return}
-    if(h.kind==='plate'&&it.kind==='plate'&&!h.bare&&!it.bare){say(p,'皿どうしは重ねられない');return}
+    if(h.kind==='plate'&&it.kind==='plate'&&!h.bare&&!it.bare){   // plate to plate: the food moves over (hand empty: counter -> hand; otherwise hand -> counter) if it makes a dish or part of one
+      const all=it.items.concat(h.items);
+      if(!h.items.length&&!it.items.length){say(p,'どちらも空');return}
+      if(all.length>3){say(p,'のせきれない');return}
+      if(!plateFits(all)){say(p,'この組み合わせにはならない');return}
+      if(!h.items.length){h.items=all;it.items=[]}else{it.items=all;h.items=[]}
+      sfx('put');return}
     const all=items(it).concat(items(h));
     if(all.length>3){say(p,'のせきれない');return}
     const onPlate=(h.kind==='plate'&&!h.bare)||(it.kind==='plate'&&!it.bare);

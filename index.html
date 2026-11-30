@@ -1672,7 +1672,7 @@ const SKILLS={knife:{n:'ビーバー',e:'🦫',d:'自分の切る速さ×2倍',d
   wash:{n:'カワウソ',e:'🦦',d:'自分の皿洗い速度×2倍',dur:12,cd:40},
   smile:{n:'まねきネコ',e:'🐱',d:'並んでいるお客の近くで使うと、我慢ゲージを満タンにする＋ゲージの減る速さ×0.8倍',dur:10,cd:45,now:true},
   forage:{n:'リス',e:'🐿️',d:'採取1回で採れる量×2倍',dur:15,cd:45},
-  haggle:{n:'キツネ',e:'🦊',d:'走行中：窓口のお店の品数＋1、購入金額3割引き。町：市場での購入金額3割引き',dur:17,cd:45},
+  haggle:{n:'キツネ',e:'🦊',d:'走行中：窓口のお店の品数＋1、購入金額3割引き。町：市場での購入金額3割引き。買うときの長押しが3倍速い',dur:17,cd:45},
   tray:{n:'ゴリラ',e:'🦍',d:'料理が完成した皿を投げて提供する',dur:9,cd:40},
   fire:{n:'ちびドラゴン',e:'🐲',d:'コンロ・ミキサーの速度×2倍',dur:12,cd:45},
   boost:{n:'ウマ',e:'🐎',d:'走行中：「急ぐ」より少し速く走る＋燃料を消費しない',dur:10,cd:40,now:true},
@@ -2285,13 +2285,16 @@ function shopAtWindow(tx){const wc=tx+0.5;return S.shops.find(s=>wc>=s.x-WMARGIN
 // 値切り上手: road-shop prices 30% off for the one who has the skill working
 // キツネ: on the road it marks one shop (+1 item, 30% off for everyone there); in town everyone buys 30% off while it works
 const haggling=p=>!!p&&(p.skT||0)>0&&p.skill==='haggle';
+// food and seed prices in the road shops and the market grow with the trip: x1 at the first town, x2 at the next, ... (same in every mode)
+const stopMul=()=>1+Math.max(0,S.stop|0);
+const foodUp=i=>{if(i&&(i.type==='pack'||i.type==='seed'))i.price=Math.round(i.price*stopMul());return i};
 const priceFor=(p,it,shop)=>(shop?shop.fox:S.phase==='stop'&&skillOn('haggle'))?Math.max(1,Math.round(it.price*0.7)):it.price;
 // the shop at a window, or else the next one still to come (never the gas station, never one already marked)
 const foxTarget=()=>S.shops.filter(s=>!s.type.gas&&!s.fox&&!s.fade&&s.x+2+WMARGIN>3.5).sort((a,b)=>a.x-b.x)[0]||null;
 function foxShop(p,s){
   let add=null;for(let k=0;k<12&&!add;k++)add=s.type.gen().find(m=>m.type==='mystery'||!s.items.some(i=>i.type===m.type&&i.id===m.id));
   if(!add&&s.items.length){const b=s.items[rnd(s.items.length)];add=Object.assign({},b,{sold:false})}   // nothing new in this shop: one more of what it sells
-  if(add){add.price=Math.max(2,Math.round(add.price*S.up.shopDisc));s.items.push(add)}
+  if(add){add.price=Math.max(2,Math.round(add.price*S.up.shopDisc));foodUp(add);s.items.push(add)}
   s.fox=true;float(p.x,p.y-0.9,'🦊 '+s.type.n+'：品ぞろえ＋1・3割引き','#ffe08a');
 }
 function buy(list,p,shop,tx,ty){
@@ -2369,7 +2372,7 @@ function doAct(p,c,tx,ty,dt){
     return}
   if(c.t==='window'&&S.phase==='drive'){
     const sh=shopAtWindow(tx); if(!sh)return;
-    p.actT+=dt; if(p.actT>=BUY){p.actT=0;p.lock=true;buy(sh.items,p,sh,tx,ty)} return}
+    p.actT+=dt*(haggling(p)?3:1); if(p.actT>=BUY){p.actT=0;p.lock=true;buy(sh.items,p,sh,tx,ty)} return}
 }
 function startGather(p,c,tx,ty){
   if(S.phase!=='stop')return;
@@ -2642,18 +2645,18 @@ function genShopItems(ty){
       items.push(pool[rnd(pool.length)]);
     }
   }
-  items.forEach(i=>i.price=Math.max(2,Math.round(i.price*S.up.shopDisc)));
+  items.forEach(i=>{i.price=Math.max(2,Math.round(i.price*S.up.shopDisc));foodUp(i)});
   return items;
 }
 function genMarket(town){
   const out=[],needs=townNeeds(town);
   for(const id of needs){
     if(GATHERABLE.has(id)||ING[id].grow)continue;
-    out.push({type:'pack',id,qty:2,price:Math.max(2,Math.round(ING[id].price*1.5*S.up.shopDisc))});
+    out.push(foodUp({type:'pack',id,qty:2,price:Math.max(2,Math.round(ING[id].price*1.5*S.up.shopDisc))}));
   }
   // the market always sells every seed (needed ones first)
   const seeds=Object.keys(ING).filter(id=>ING[id].grow).sort((a,b)=>needs.includes(b)-needs.includes(a));
-  for(const id of seeds)out.push({type:'seed',id,qty:2,price:Math.max(2,Math.round(ING[id].seed*1.5*S.up.shopDisc))});
+  for(const id of seeds)out.push(foodUp({type:'seed',id,qty:2,price:Math.max(2,Math.round(ING[id].seed*1.5*S.up.shopDisc))}));
   return out;
 }
 // 全員ミッション: one per town, "everyone does X once" (alone: X three times). It nudges people out of fixed roles.
@@ -3753,7 +3756,7 @@ function marketInput(p,inp,dt){
   if(move){p.cur=p.cur+dx;p.actT=0}
   // buying is a long press of 作業, like the road shops
   if(!inp.act){p.lock=false;p.actT=0}
-  else if(!p.lock&&!move){p.actT+=dt;if(p.actT>=BUY){p.actT=0;p.lock=true;buy(S.market,p,null,p.tx,p.ty)}}
+  else if(!p.lock&&!move){p.actT+=dt*(haggling(p)?3:1);if(p.actT>=BUY){p.actT=0;p.lock=true;buy(S.market,p,null,p.tx,p.ty)}}
   p.prevAct=inp.act;
 }
 const MENU_REP1=0.55, MENU_REP2=0.32, MENU_CD=0.22;   // fridge / seed bag / vault cursor: after a step, the next stick tilt is ignored for MENU_CD s (one tilt = one step); held, it repeats after MENU_REP1 then every MENU_REP2

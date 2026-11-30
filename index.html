@@ -3652,7 +3652,7 @@ function showChoose(){
       <span class="tn">${t.e} ${t.n}</span>
       <span class="menu">${t.menu.map(r=>dishOv(r)+' '+RECIPES[r].n).join('<br>')}</span>
       <span class="needs">${townNeeds(t).map(id=>needLine(id,t)).join('')}</span>
-      <span class="pay">${MOOD[Math.round((t.pay-1)*100)]||""}<br>${payLabel(t.pay,true).replace(/^[^（]*/,"")}</span>${t.lively?'<span class="sub">駅前なので、にぎわいやすい</span>':''}</button>`).join('');
+      <span class="pay">${MOOD[Math.round((t.pay-1)*100)]||""}<br>${payLabel(t.pay,true).replace(/^[^（]*/,"")}</span></button>`).join('');
   showOv(`<div class="box big"><h2>${MODE==='quick'?'遊ぶ町を選ぶ（1つの町だけ）':S.stop+1+'つ目の町を選ぶ（全'+stopsN()+'町）'}</h2>
     <p>メニューは町で決まっています。今の在庫で回せそうな町を選びましょう。</p>${moneyBig()}
     ${regDish()?`<p>常連：${dishOv(regDish())} ${RECIPES[regDish()].n}</p>`:''}

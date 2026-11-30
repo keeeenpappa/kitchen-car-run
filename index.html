@@ -4577,14 +4577,12 @@ function unitBase(c,X,Y,loose){
        ctx.fillStyle='#cfd5da';for(const kx of [-13,-7]){ctx.beginPath();ctx.arc(b.cx+kx,b.fy+b.fh/2,2.4,0,7);ctx.fill()}}
       break}
     case 'warmer':{   // the warmer: an orange cabinet with a heat lamp over a warm tray (what it keeps shows on the tray)
-      b=box3d(X,Y,'#ffe9c8','#b9733a');   // a warm display case: a dark frame with a tall glowing window, the heat-lamp bar on top, three yellow knobs
-      ctx.fillStyle='#46505a';rr(b.cx-17,b.cy-13,34,27,4);ctx.fill();
-      {const gg=ctx.createLinearGradient(0,b.cy-12,0,b.cy+11);gg.addColorStop(0,'rgba(255,238,190,.97)');gg.addColorStop(1,'rgba(255,196,110,.97)');ctx.fillStyle=gg;rr(b.cx-14.5,b.cy-11.5,29,23,3);ctx.fill();}
-      ctx.strokeStyle='rgba(255,255,255,.75)';ctx.lineWidth=1.6;ctx.beginPath();ctx.moveTo(b.cx-11,b.cy-8.5);ctx.lineTo(b.cx-5,b.cy-8.5);ctx.moveTo(b.cx-11,b.cy-5.5);ctx.lineTo(b.cx-8,b.cy-5.5);ctx.stroke();
-      ctx.fillStyle='#8a7a68';rr(b.cx-14.5,b.cy+5,29,2.2,1);ctx.fill();
-      ctx.fillStyle='#5a5e66';rr(b.cx-9,b.cy-17,18,4,2);ctx.fill();
-      ctx.fillStyle='#ffd04a';ctx.beginPath();ctx.arc(b.cx-4,b.cy-15,1.8,0,7);ctx.arc(b.cx+4,b.cy-15,1.8,0,7);ctx.fill();
-      for(const kx of [-8,0,8]){ctx.fillStyle='#ffd04a';ctx.beginPath();ctx.arc(b.cx+kx,b.fy+b.fh/2,2.2,0,7);ctx.fill()}
+      b=box3d(X,Y,'#ffe6bd','#d98c47');
+      ctx.fillStyle='rgba(255,150,40,.38)';ctx.beginPath();ctx.ellipse(b.cx,b.cy+1,16,8.5,0,0,7);ctx.fill();
+      ctx.strokeStyle='rgba(130,70,20,.75)';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(b.cx,b.cy+1,16,8.5,0,0,7);ctx.stroke();
+      ctx.fillStyle='#5a5e66';rr(b.cx-9,b.cy-15,18,4,2);ctx.fill();
+      ctx.fillStyle='#ffd04a';ctx.beginPath();ctx.arc(b.cx-4,b.cy-10.5,1.8,0,7);ctx.arc(b.cx+4,b.cy-10.5,1.8,0,7);ctx.fill();
+      for(const kx of [-8,0,8]){ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(b.cx+kx,b.fy+b.fh/2,2.2,0,7);ctx.fill()}
       break}
     case 'blender':{   // the mixer: one cream machine on a mint top; its bowl and whisk are drawn on top of it
       b=box3d(X,Y,'#a9e0cf','#4f9a86');mixerBody(b);
@@ -4831,7 +4829,10 @@ function drawTile(c,x,y){
   if(t==='warmer'){   // what the warmer keeps: up to 4 kinds on the tray, with counts
     const grp={};for(const it of c.vs||[]){const k=it.id+':'+it.step;(grp[k]=grp[k]||{it,n:0}).n++}
     const arr=Object.values(grp).slice(0,4);
-    arr.forEach((o,k)=>{const x=b.cx+(k-(arr.length-1)/2)*12;emoji(ingEmoji(o.it),x,b.cy-1,T*0.3);if(o.n>1)text(String(o.n),x+5,b.cy+7,9,'#fff',800)})}
+    arr.forEach((o,k)=>{   // two per row, a new row after two
+      const row=Math.floor(k/2),inRow=Math.min(2,arr.length-row*2),rows=Math.ceil(arr.length/2);
+      const x=b.cx+((k%2)-(inRow-1)/2)*13,y=b.cy+1+(row-(rows-1)/2)*(rows>1?9:0);
+      emoji(ingEmoji(o.it),x,y,rows>1?T*0.25:T*0.3);if(o.n>1)text(String(o.n),x+5,y+6,8,'#fff',800)})}
   if(t==='blender'&&c.cw)mixerWhisk(b,c.item&&c.prog>0?S.t*18:0);
   if(t==='sprinkler'&&(c.prog||0)>0){   // spray: drops fly out of the head while it runs, and a faint ring shows the reach in layout/near
     for(let k=0;k<10;k++){const a=k/10*Math.PI*2+S.t*2,ph=(S.t*1.6+k*0.37)%1,rad=6+ph*20;ctx.globalAlpha=(1-ph)*0.8;ctx.fillStyle='#8fd8ff';ctx.beginPath();ctx.arc(b.cx+Math.cos(a)*rad,b.cy-12+Math.sin(a)*rad*0.45+ph*8,1.6,0,7);ctx.fill()}

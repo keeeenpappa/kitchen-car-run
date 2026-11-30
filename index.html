@@ -4994,10 +4994,11 @@ function headImg(i){
   const im=HEADIMG[an];return im&&im.complete&&im.naturalWidth?im:null}
 function drawCakeWho(E,X,Y,W,H){
   const n=E.need||0;if(!n||E.st!=='on')return;
-  const by=E.by||[],gap=Math.min(32,Math.max(26,W/n)),cx=X+W/2,cy=Y+H+17,r=13;
+  const by=E.by||[],gap=30,cx=X+W/2,r=13,PER=4;
   ctx.save();
   for(let i=0;i<n;i++){
-    const x=cx+(i-(n-1)/2)*gap,done=by.includes(i),col=PCOL[i%PCOL.length],im=headImg(i);
+    const row=Math.floor(i/PER),cnt=Math.min(PER,n-row*PER),x=cx+((i%PER)-(cnt-1)/2)*gap,cy=Y+H+17+row*30;
+    const done=by.includes(i),col=PCOL[i%PCOL.length],im=headImg(i);
     ctx.globalAlpha=done?0.45:1;
     ctx.fillStyle='#f4efe4';ctx.beginPath();ctx.arc(x,cy,r,0,7);ctx.fill();
     if(im){ctx.save();ctx.beginPath();ctx.arc(x,cy,r-1,0,7);ctx.clip();ctx.drawImage(im,x-r,cy-r,r*2,r*2);ctx.restore()}

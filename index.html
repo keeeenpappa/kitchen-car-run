@@ -2018,6 +2018,10 @@ function bowlUse(p,c){
     c.item=it;c.prog=0;c.burn=0;c.owner=p.i;h.item=null;h.cookP=0;h.cookB=0;
     c.fast=(p.skT||0)>0&&p.skill==='fire';c.herd=herdOn(p);sfx('put');act(p,'cook');return}
   if(c.t==='counter'||c.t==='board'){
+    if(c.item&&sauceIn(h)){   // sauce from the bowl in hand onto a plate / a stack / a ready ingredient on the counter
+      const t=c.item;
+      if(t.kind==='plate'&&t.items.length<3){t.items.push(takeOne(h));sfx('put');return}
+      if(t.kind==='ing'&&plateOk(t)&&!t.burnt){c.item={kind:'plate',bare:true,items:[t,takeOne(h)]};sfx('put');return}}
     if(c.item){say(p,'台がふさがっている');return}
     c.item=h;p.hold=null;sfx('put');return}
   say(p,'ボウルは使えない');
@@ -2047,13 +2051,16 @@ function plateFits(items){
   return Object.keys(RECIPES).some(r=>{const have={};for(const x of RECIPES[r].ings){const k=rid(x)+':'+rstep(x)+(rhow(x)?':'+rhow(x):'');have[k]=(have[k]||0)+1}
     return Object.keys(need).every(k=>(have[k]||0)>=need[k])});
 }
-function scoopBowl(p,holder){   // holder: the mixer tile or the bowl itself; its .item is the finished sauce (2 portions)
-  const it=holder.item,h=p.hold;
-  if(!it||it.kind!=='ing'||it.burnt||!isDone(it)||!(it.id==='whitesauce'||it.id==='tomatosauce'))return false;
-  if(h.items.length>=3){say(p,'のせきれない');return true}
-  const one=Object.assign({},it);delete one.q;h.items.push(one);
+const sauceIn=h=>{const it=h&&h.item;return it&&it.kind==='ing'&&!it.burnt&&isDone(it)&&(it.id==='whitesauce'||it.id==='tomatosauce')?it:null};   // a finished sauce in a bowl (or on the mixer)
+function takeOne(holder){   // one portion out of the bowl / mixer (the bowl stays)
+  const it=holder.item,one=Object.assign({},it);delete one.q;
   if(it.q>1)it.q--;else{holder.item=null;if(holder.t==='blender'){holder.prog=0;holder.burn=0}else{holder.cookP=0;holder.cookB=0}}
-  sfx('put');return true;
+  return one;
+}
+function scoopBowl(p,holder){   // the plate in hand takes one portion of the sauce
+  if(!sauceIn(holder))return false;
+  const h=p.hold;if(h.items.length>=3){say(p,'のせきれない');return true}
+  h.items.push(takeOne(holder));sfx('put');return true;
 }
 function placeOrTake(p,c){
   const h=p.hold,it=c.item;
@@ -4238,7 +4245,7 @@ function drawItem(it,cx,cy,s,inHand){
   if(it.kind==='cow'){const im=fimg('ev_cow_held');if(im){ctx.drawImage(im,cx-s*0.55,cy-s*0.55,s*1.1,s*1.1);return}emoji('🐄',cx,cy,s*0.95);return}
   if(it.kind==='bucket'){const im=fimg('ev_bucket');if(im){ctx.drawImage(im,cx-s*0.5,cy-s*0.5,s,s);return}emoji('🪣',cx,cy,s*0.9);return}
   if(it.kind==='luggage'){const im=fimg('ev_luggage');if(im){ctx.drawImage(im,cx-s*0.6,cy-s*0.6,s*1.2,s*1.2);return}emoji('🧳',cx,cy,s*1.0);return}
-  if(it.kind==='cw'){drawCw(it.type,cx,cy,s);if(it.item)drawItem(it.item,cx,cy-s*(it.type==='bowl'?0.03:0.06),s*(it.type==='bowl'?0.34:0.8),inHand);
+  if(it.kind==='cw'){drawCw(it.type,cx,cy,s);if(it.item)drawItem(it.item,cx,cy-s*(it.type==='bowl'?0.03:0.06),s*(it.type==='bowl'?0.34:0.8),inHand);if(it.item&&(it.item.q||0)>1)text('×'+it.item.q,cx+s*0.3,cy+s*0.26,Math.max(11,s*0.3),'#fff',800);
     if(it.type==='bowl'&&it.item&&it.item.kind==='mix')drawMixBadge(it.item.items,cx,cy-s*0.7,Math.max(18,s*0.4));return}
   if(it.kind==='dirty'||(emptyPlate(it)&&(it.cnt||1)>1)){
     const n=Math.min(6,it.cnt||1);
@@ -4785,7 +4792,7 @@ function drawTile(c,x,y){
     ctx.fillStyle='#ffd84a';rr(X+1,Y+T-15,22,13,6);ctx.fill();text('↑'+nu,X+12,Y+T-8.5,10,'#7a4b00',800)}
   if(c.pro){ctx.strokeStyle='#ff4fa3';ctx.lineWidth=2;rr(X+(nu?6:3),Y+(nu?6:3),T-(nu?12:6),T-(nu?12:6),5);ctx.stroke();text('★',X+T-9,Y+9,12,'#ff4fa3',800)}
   if(c.item){
-    if(c.t==='blender'&&c.cw){const m=mixerGeom(b);drawItem(c.item,m.bx,m.bowlCy+0.8,T*0.27);if(c.item.kind==='mix')drawMixBadge(c.item.items,m.bx,Y+T*1.1,T*0.44)}   // inside the bowl (+ big icons above)
+    if(c.t==='blender'&&c.cw){const m=mixerGeom(b);drawItem(c.item,m.bx,m.bowlCy+0.8,T*0.27);if((c.item.q||0)>1)text('×'+c.item.q,m.bx+13,m.bowlCy-8,11,'#fff',800);if(c.item.kind==='mix')drawMixBadge(c.item.items,m.bx,Y+T*1.1,T*0.44)}   // inside the bowl (+ big icons above)
     else if(c.t==='juicer'){drawItem(c.item,b.cx,b.cy-6,T*0.3);if(c.item.kind==='mix')drawMixBadge(c.item.items,b.cx,Y+T*1.1,T*0.44)}   // inside the jar (+ big icons)
     else if(c.t==='sprinkler')drawItem(c.item,b.cx,b.cy-13,T*0.5);   // the watering can on top
     else if(c.t==='oven'){drawItem(c.item,b.cx,b.cy+0.5,T*0.5);if((c.item.q||0)>1)text('×'+c.item.q,b.cx+13,b.cy-9,12,'#fff',800)}   // in the window (×portions)

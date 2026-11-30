@@ -2589,9 +2589,9 @@ const TUT=[
   {t:p=>'まな板に向かって '+BL(p,'pick')+'（りんごを置く）',tg:()=>tileOf('board'),ok:p=>{const i=tileItem('board');return !!i&&i.id==='apple'}},
   {t:p=>AL(p,'act','作業',1)+'を長押しして、りんごを切ろう',legend:1,tg:()=>tileOf('board'),ok:p=>{const i=tileItem('board');return !!i&&i.id==='apple'&&i.step>=1}},
   {t:p=>'切れたら '+BL(p,'pick')+'（りんごを持つ）',tg:()=>tileOf('board'),ok:p=>!!p.hold&&p.hold.kind==='ing'&&p.hold.id==='apple'&&p.hold.step>=1},
-  {t:p=>'コンロのフライパンに向かって '+BL(p,'pick')+'（入れて焼く）',legend:1,tg:()=>tileOf('stove'),ok:p=>{const i=tileItem('stove');return !!i&&i.id==='apple'}},
+  {t:p=>'オーブンに向かって '+BL(p,'pick')+'（りんごを入れて焼く。フライパンや鍋は、コンロに乗せて同じように使う）',legend:1,tg:()=>tileOf('oven'),ok:p=>{const i=tileItem('oven');return !!i&&i.id==='apple'}},
   {t:p=>'焼けるまでの間に、シンクで '+BL(p,'pick')+'（きれいな皿を1枚取る）',tg:()=>tileOf('sink'),ok:p=>!!p.hold&&p.hold.kind==='plate'},
-  {t:p=>'皿を持ったまま、コンロで '+BL(p,'pick')+'（焼けたら皿にすくう。焼けるまで待つ）',legend:1,tg:()=>tileOf('stove'),ok:p=>isDish(p.hold)},
+  {t:p=>'皿を持ったまま、オーブンで '+BL(p,'pick')+'（焼けたら皿にすくう。焼けるまで待つ）',legend:1,tg:()=>tileOf('oven'),ok:p=>isDish(p.hold)},
   {t:p=>'お客さんが来た！ 列の先頭で '+BL(p,'pick')+'（席へ案内する）',tg:()=>[Math.floor(qCX(0)),QY],enter:()=>{S.cust.push({type:'normal',order:'bakedapple',pat:999,max:999,hue:rnd(360),an:pickAnimal(),st:'wait',by:-1,tx:0,ty:0,t:0});sfx('bell')},
     ok:p=>{const c=tutCust();return !!c&&c.st!=='wait'}},
   {t:p=>'空いているテーブルで '+BL(p,'pick')+'（お客さんを座らせる）',tg:()=>tablesList()[0]||null,ok:p=>{const c=tutCust();return !!c&&(c.st==='seat'||c.st==='eat'||c.st==='leave')}},
@@ -2599,6 +2599,17 @@ const TUT=[
   {t:p=>'食べ終わると皿が汚れて残る。テーブルで '+BL(p,'pick')+'（皿を持つ）→ シンクで '+AL(p,'act','洗う',1),
     tg:()=>{const p=S.players[0];if(p.hold&&p.hold.kind==='dirty')return tileOf('sink');const t=tablesList().find(([x,y])=>S.map[y][x].item&&S.map[y][x].item.kind==='dirty');return t||tileOf('sink')},
     ok:p=>((S.acts&&S.acts[0]&&S.acts[0].wash)||0)>=1},
+  // ---- prep: bowl → water → mixer (flour) → oven → warmer ----
+  {t:p=>'次は「下拵え」（パンを作る）。ミキサーに向かって '+BL(p,'pick')+'（セットしてあるボウルを持つ）',tg:()=>tileOf('blender'),ok:p=>!!p.hold&&p.hold.kind==='cw'&&p.hold.type==='bowl'},
+  {t:p=>'ボウルを持ったまま、シンクで '+BL(p,'pick')+'（水が入る）',tg:()=>tileOf('sink'),ok:p=>!!p.hold&&p.hold.kind==='cw'&&!!p.hold.item&&p.hold.item.kind==='mix'&&p.hold.item.items.includes('water')},
+  {t:p=>'ミキサーに向かって '+BL(p,'pick')+'（ボウルを戻す）',tg:()=>tileOf('blender'),ok:p=>{const g=tileOf('blender');return !!g&&S.map[g[1]][g[0]].cw==='bowl'&&!p.hold}},
+  {t:p=>'冷蔵庫に向かって '+BL(p,'pick')+' → 「小麦粉」を選んで決定',tg:()=>tileOf('fridge'),ok:p=>!!p.hold&&p.hold.kind==='ing'&&p.hold.id==='flour'},
+  {t:p=>'ミキサーに向かって '+BL(p,'pick')+'（小麦粉を入れる。水＋小麦粉でパン生地になる）',tg:()=>tileOf('blender'),ok:p=>{const i=tileItem('blender');return !!i&&i.id==='dough'}},
+  {t:p=>'混ざるまで待って、ミキサーに向かって '+BL(p,'pick')+'（ボウルを持つ。「×2」は2個分）',tg:()=>tileOf('blender'),ok:p=>!!p.hold&&p.hold.kind==='cw'&&!!p.hold.item&&p.hold.item.id==='dough'&&p.hold.item.step>=1},
+  {t:p=>'ボウルを持ったまま、オーブンに向かって '+BL(p,'pick')+'（ボウルごと入れて焼く）',tg:()=>tileOf('oven'),ok:p=>{const g=tileOf('oven');return !!g&&S.map[g[1]][g[0]].cw==='bowl'&&!!S.map[g[1]][g[0]].item}},
+  {t:p=>'焼けるまでの間に、シンクで '+BL(p,'pick')+'（きれいな皿を1枚取る）',tg:()=>tileOf('sink'),ok:p=>!!p.hold&&p.hold.kind==='plate'},
+  {t:p=>'皿を持ったまま、オーブンで '+BL(p,'pick')+'（焼けたパンを1個、皿に乗せる。もう1個は残る。入れっぱなしだと焦げる）',tg:()=>tileOf('oven'),ok:p=>!!p.hold&&p.hold.kind==='plate'&&p.hold.items.some(x=>x.id==='bread')},
+  {t:p=>'ウォーマーに向かって '+BL(p,'pick')+'（皿の上のパンが入る。ウォーマーに入れておけば、あとで一覧から取り出せる）',tg:()=>tileOf('warmer'),ok:p=>{const g=tileOf('warmer');return !!g&&(S.map[g[1]][g[0]].vs||[]).length>0}},
   // ---- garden: seed → plant → water → (grows fast here) → harvest ----
   {t:p=>'次は「菜園」。種袋に向かって '+BL(p,'pick')+' → 「レタスの種」を選んで決定',tg:()=>tileOf('seedbox'),ok:p=>!!p.hold&&p.hold.kind==='seed'},
   {t:p=>'菜園に向かって '+BL(p,'pick')+'（種を植える）',tg:()=>tutPlanterAny(),ok:p=>!!tutPlanted()},
@@ -2652,11 +2663,11 @@ function startTutorial(){
   S.next=Object.assign({},TOWNS.sweets,{id:'sweets',pay:1,rate:1,menu:['bakedapple']});
   arrive();hideOv();
   S.sub='service';S.timer=999;S.spawnT=1e9;S.msn=null;S.grp=null;S.tkPlan=null;S.tkGot=true;
-  S.stock={apple:12};S.seeds={lettuce:1};S.tut={i:0,en:false,done:false};
+  S.stock={apple:12,flour:3};S.seeds={lettuce:1};S.tut={i:0,en:false,done:false};
 }
 function tutUpdate(dt){
   const T0=S.tut;if(!T0||T0.done)return;const p=S.players[0];if(!p)return;
-  for(const r of S.map)for(const c of r)if(c.t==='stove')c.burn=0;
+  for(const r of S.map)for(const c of r)if(c.t==='stove'||c.t==='oven')c.burn=0;
   for(const c of S.cust){c.pat=c.max;if(c.st==='eat'&&c.t>3)c.t=3}
   if(S.phase==='drive'&&!S.shops.length){const ty=SHOPTYPES[0];S.shops.push({x:FIRST_SHOP_X,type:ty,items:genShopItems(ty)})}   // missed them all: another one comes
   const st=TUT[T0.i];
@@ -2669,7 +2680,7 @@ function tutUpdate(dt){
 function tutFinish(){
   sfx('mystery');
   showOv(`<div class="box"><h2>チュートリアルおわり！</h2>
-    <p>これで基本の流れ（取る → 切る → 焼く → 皿にのせる → 出す → 洗う）と、菜園、配置、運転席（スピード切替）、走行中の買い物、市場での買い物、採取ができました。</p>
+    <p>これで基本の流れ（取る → 切る → オーブンで焼く → 皿にのせる → 出す → 洗う）と、下拵え（水・ミキサー・オーブン・ウォーマー）、菜園、配置、運転席（スピード切替）、走行中の買い物、市場での買い物、採取ができました。</p>
     <p class="mut">本番では、メニューがいくつもあり、ミキサーや菜園、採取、団体さんやボス客も出てきます。走っている間に窓口で買い物をして、町から町へ進みます。</p>
     <div class="row"><button class="ovbtn autofocus" data-act="tutgo">1人で本編を始める</button><button class="ovbtn" data-act="title">タイトルへ</button></div></div>`);
 }

@@ -860,6 +860,10 @@ const blankTile=y=>({t:emptyT(y),item:null,prog:0,burn:0,plant:null,pro:false});
 // row 7 is reached from the walkway under it), then further out. Kept off the table plaza (rows 8-10, x1-17) and the waiting line
 const TABLE_SPOT=[19,11];   // the table pile waits below the queue
 const TESTGEAR=(()=>{try{return new URLSearchParams(location.search).has('testgear')}catch(_){return false}})();
+// the link to hand out hides the debug menu and the quick / score-attack modes; ?dev=1 shows them again
+const DEV=(()=>{try{return new URLSearchParams(location.search).has('dev')}catch(_){return false}})();
+// the day and time the public test ends, shown big on the title screen (empty = not shown)
+const PUBLIC_UNTIL='';
 const GROUND_SPOTS=[[19,9],[5,7],[7,7],[5,9],[7,9],[9,7],[3,9],[9,9],[11,7],[11,9],[13,7],[13,9],[1,9],[15,7],[15,9],[17,9],[5,11],[7,11],[3,11],[9,11],[1,11],[11,11],[13,11],[15,11],[17,11],[19,11],[21,11],[21,9],[19,10],[21,10]];
 const storable=it=>!!it&&['station','can','basket','cw','power','ext','dirty','plate','luggage'].includes(it.kind);
 // put objects on free spots outside; same-kind counters/planters join one pile
@@ -3497,7 +3501,7 @@ function ovAction(a,v){
   if(netAction(a,v))return;
   if(a==='np'){const [n,m]=String(v).split('|');newRun(+n,m||'preset')}
   if(a==='tcyc'){   // title settings: each is a plain button (stick/keys can reach it), pressing it steps to the next value
-    if(v==='mode')MODE=MODE==='casual'?'tour':MODE==='tour'?'quick':MODE==='quick'?'score':'casual';else if(v==='kit')TSET.kit=TSET.kit==='layout'?'preset':'layout';else if(v==='bot'){const L=[0,2,3,4,5,6,7];TSET.bot=L[(L.indexOf(TSET.bot)+1)%L.length]}
+    if(v==='mode')MODE=MODE==='casual'?'tour':MODE==='tour'?(DEV?'quick':'casual'):MODE==='quick'?'score':'casual';else if(v==='kit')TSET.kit=TSET.kit==='layout'?'preset':'layout';else if(v==='bot'){const L=[0,2,3,4,5,6,7];TSET.bot=L[(L.indexOf(TSET.bot)+1)%L.length]}
     showTitle();const i=ovButtons().findIndex(b=>b.dataset.act==='tcyc'&&b.dataset.v===v);ovSel=Math.max(0,i);markSel();play('confirm');return}
   if(a==='botpick'){   // the bot count list: 上下 to move, the button to choose
     showOv(`<div class="box tbox"><h2>bot人数</h2>${[0,1,2,3,4,5,6,7].map(n=>`<div class="row"><button class="ovbtn" data-act="botset" data-v="${n}" style="min-width:9em">${n}人${n===TSET.bot?'　✓':''}</button></div>`).join('')}</div>`);
@@ -3597,12 +3601,13 @@ function showTitle(){
   S=null;
   // the title truck is drawn behind: keep this box low and short so it stays in view
   showOv(`<div class="box tbox">
+    ${PUBLIC_UNTIL?`<p style="text-align:center;font-size:1.7em;font-weight:800;color:#ffd84a;margin:0 0 8px">🕒 ${PUBLIC_UNTIL} まで遊べます</p>`:''}
     <div class="row"><span style="align-self:center;min-width:6em">キャラ</span><button class="ovbtn" data-act="tchar">${(()=>{const k=SKILLS[PSKILL[0]]?PSKILL[0]:'knife',an=SKILL_ANIMAL[k],src=typeof CHEF_IMG_SRC==='object'?CHEF_IMG_SRC[an+'_icon']:null;return (src?`<img src="${src}" alt="" style="width:26px;height:26px;vertical-align:middle"> `:SKILLS[k].e+' ')+SKILLS[k].n})()}（変える）</button></div>
     <div class="row"><span style="align-self:center;min-width:6em">モード</span><button class="ovbtn" data-act="tcyc" data-v="mode">${MODE==='tour'?'グランドツアー（全'+Object.keys(TOWNS).length+'町）':MODE==='quick'?'クイック（1町だけ）':MODE==='score'?'スコアアタック（固定の1町）':'カジュアル（4町）'}</button></div>
     <div class="row"><span style="align-self:center;min-width:6em">キッチン</span><button class="ovbtn" data-act="tcyc" data-v="kit">${MODE==='score'?'自分で並べる（固定）':TSET.kit==='layout'?'自分で並べる':'初期配置済み'}</button>
       <button class="ovbtn" data-act="botpick">bot人数：${TSET.bot}人 ▾</button>
       <button class="ovbtn" data-act="tstart" style="min-width:150px">はじめる</button></div>
-    <div class="row"><button class="ovbtn" data-act="ditems">🛠 デバッグ(${TSET.dbg?'ON':'OFF'})</button></div>
+    ${DEV?`<div class="row"><button class="ovbtn" data-act="ditems">🛠 デバッグ(${TSET.dbg?'ON':'OFF'})</button></div>`:''}
     <div class="row"><button class="ovbtn" data-act="ghelp" style="width:180px">遊び方・設定</button><button class="ovbtn" data-act="gacha">🎫 ガチャ・スキン（チケット ${SV.t}枚）</button>${/[?&]lang=1/.test(location.search)?`<button class="ovbtn" data-act="lang">🌐 ${langName()}</button>`:''}</div>
     <div class="row"><button class="ovbtn" data-act="tut">📘 チュートリアル（1人・約5分）</button></div>
     ${GIFT_MSG?`<p class="good">${GIFT_MSG}</p>`:''}
@@ -6009,6 +6014,7 @@ function gachaHtml(){
   return `<div class="box big"><h2>🎫 ガチャ</h2>
     <p class="gcount">チケット <b>${SV.t}</b>枚　　かけら <b>${SV.sh}</b>/${SHARDS_PER}</p>
     <p class="mut">持っているスキンがまた出ると、かけらになります（どのスキンでも共通）。かけら${SHARDS_PER}つでチケット1枚。</p>
+    <p class="mut"><b>チケットの入手方法</b><br>・遊ぶと、営業中にお客さんのそばでチケットが落ちます（2回に1回くらい。3回続けて出なかったら、次は必ず出ます）<br>・ボス客に料理を出すと、ときどきもらえます<br>・かけらを${SHARDS_PER}つ集める<br>・配られたリンクを開いて、もらえることがあります</p>
     <div class="row"><button class="ovbtn${SV.t?' autofocus':''}" data-act="gpull">${SV.t?'ガチャを回す（チケット1枚）':'チケットがない'}</button><button class="ovbtn" data-act="title">もどる</button></div>
     <p class="mut">${isTouch?'タップで決定':`<b>←→↑↓</b> で選んで <b>${OVP()}</b> で決定`}（ガチャを回す・もどる・キャラ選択はすべて同じ操作）</p>
     <p class="mut">着せ替え：キャラを選んでください（手に入れたスキン ${SV.own.length}/${SKIN_K.length}）</p>
@@ -6905,7 +6911,7 @@ function showRoomSetup(){
     ${NET.pwOn?'<div class="row"><input id="roomPw" class="pwin" maxlength="8" placeholder="パスワード" autocomplete="off" spellcheck="false" aria-label="パスワード"></div><p class="ng" id="pwErr"></p>':''}
     <div class="row"><span style="align-self:center;min-width:6em">最大人数</span>${[4,6,8].map(n=>`<button class="ovbtn${(NET.cap||8)===n?' autofocus':''}" data-act="cap" data-v="${n}">${(NET.cap||8)===n?'✔ ':''}${n}人</button>`).join('')}</div>
     <div class="row"><span style="align-self:center;min-width:6em">bot人数</span><button class="ovbtn" data-act="rbot">${NET.bots||0}人 ▾</button></div>
-    <div class="row"><span style="align-self:center;min-width:6em">モード</span><button class="ovbtn${(NET.mode||'casual')==='casual'?' autofocus':''}" data-act="rmode" data-v="casual">${(NET.mode||'casual')==='casual'?'✔ ':''}カジュアル</button><button class="ovbtn${NET.mode==='tour'?' autofocus':''}" data-act="rmode" data-v="tour">${NET.mode==='tour'?'✔ ':''}グランドツアー</button><button class="ovbtn${NET.mode==='quick'?' autofocus':''}" data-act="rmode" data-v="quick">${NET.mode==='quick'?'✔ ':''}クイック</button><button class="ovbtn${NET.mode==='score'?' autofocus':''}" data-act="rmode" data-v="score">${NET.mode==='score'?'✔ ':''}スコアアタック</button></div>
+    <div class="row"><span style="align-self:center;min-width:6em">モード</span><button class="ovbtn${(NET.mode||'casual')==='casual'?' autofocus':''}" data-act="rmode" data-v="casual">${(NET.mode||'casual')==='casual'?'✔ ':''}カジュアル</button><button class="ovbtn${NET.mode==='tour'?' autofocus':''}" data-act="rmode" data-v="tour">${NET.mode==='tour'?'✔ ':''}グランドツアー</button>${DEV?`<button class="ovbtn${NET.mode==='quick'?' autofocus':''}" data-act="rmode" data-v="quick">${NET.mode==='quick'?'✔ ':''}クイック</button><button class="ovbtn${NET.mode==='score'?' autofocus':''}" data-act="rmode" data-v="score">${NET.mode==='score'?'✔ ':''}スコアアタック</button>`:''}</div>
     <div class="row"><span style="align-self:center;min-width:6em">キッチン</span><button class="ovbtn${NET.kit==='layout'?'':' autofocus'}" data-act="rkit" data-v="preset">${NET.kit==='layout'?'':'✔ '}初期配置済み</button><button class="ovbtn${NET.kit==='layout'?' autofocus':''}" data-act="rkit" data-v="layout">${NET.kit==='layout'?'✔ ':''}自分で並べる</button></div>
     <div class="row"><button class="ovbtn" data-act="host">この設定で部屋を作る</button><button class="ovbtn" data-act="title">やめる</button></div></div>`);
 }

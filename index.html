@@ -1521,8 +1521,8 @@ function botMenu(p,b,out){
 function botGather(p,b,out,dt){
   const g=p.g,O=GOBJ[g.obj],tap=on=>on&&!p.prevAct;
   if(g.st===2){if(b.pulse<=0){out.pick=true;b.pulse=0.45}return out}   // keep the random catch
-  if(O.act==='mash'){out.act=tap(blink(b,0.12,dt));return out}
-  if(O.act==='fish'){if(g.st===1)out.act=tap(blink(b,0.1,dt));return out}
+  if(O.act==='mash'){out.act=tap(blink(b,0.22,dt));return out}   // about 2.3 taps a second (was 4): a bot gathers slower than a person mashing
+  if(O.act==='fish'){if(g.st===1)out.act=tap(blink(b,0.2,dt));return out}
   if(O.act==='timing'){out.act=tap(Math.abs(g.v-0.5)<=timingZone()*0.5);return out}
   if(O.act==='pull'){const z0=(g.seq[0]||0)/100;out.act=g.v<z0+pullW()*0.5;return out}
   if(O.act==='arrows'){const d=ARW[g.seq[g.v]];if(b.tog&&d){out.mx=d[0];out.my=d[1]}return out}

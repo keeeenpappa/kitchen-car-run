@@ -5662,7 +5662,12 @@ function drawVaultTile(c,X,Y){
   frontLabel(b,'保管ボックス');
 }
 function drawTeapot(X,Y){
-  if(fimg('tool_teapot')){softShadow(X,Y+T*0.34,T*0.3,5,.35);toolImg('tool_teapot',X,Y-T*0.04,T,1.05);return}   /* a little teapot with steam (placeholder until the picture comes) */
+  if(fimg('tool_teapot')){   // the pot as it was, now standing on a round plate (white, with a pink rim)
+    roundShadow(X,Y+T*0.38,T*0.4,6.5,.45);
+    {const rx=T*0.42,py=Y+T*0.3;ctx.fillStyle='#e6dcc8';ctx.beginPath();ctx.ellipse(X,py+T*0.03,rx,rx*0.36,0,0,7);ctx.fill();
+     const gg=ctx.createLinearGradient(0,py-T*0.08,0,py+T*0.08);gg.addColorStop(0,'#ffffff');gg.addColorStop(1,'#e6dcc8');ctx.fillStyle=gg;ctx.beginPath();ctx.ellipse(X,py,rx,rx*0.34,0,0,7);ctx.fill();
+     ctx.strokeStyle='#ee86a2';ctx.lineWidth=1.4;ctx.beginPath();ctx.ellipse(X,py,rx*0.84,rx*0.26,0,0,7);ctx.stroke();ctx.fillStyle='rgba(0,0,0,.08)';ctx.beginPath();ctx.ellipse(X,py+1,rx*0.5,rx*0.15,0,0,7);ctx.fill()}
+    toolImg('tool_teapot',X,Y-T*0.01,T,1.05);return}   /* a little teapot with steam (placeholder until the picture comes) */
   softShadow(X,Y+T*0.3,T*0.3,5,.35);
   ctx.fillStyle='#f4e9d8';ctx.strokeStyle='#b8834f';ctx.lineWidth=2;
   ctx.beginPath();ctx.ellipse(X,Y+T*0.08,T*0.28,T*0.22,0,0,7);ctx.fill();ctx.stroke();

@@ -4592,10 +4592,11 @@ function unitBase(c,X,Y,loose){
       ctx.fillStyle=g;rr(b.cx-15,b.y+4,30,b.th-8,4);ctx.fill();ctx.restore();
       ctx.strokeStyle='rgba(110,70,30,.25)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(b.cx-11,b.cy-3);ctx.lineTo(b.cx+11,b.cy-4);ctx.moveTo(b.cx-11,b.cy+4);ctx.lineTo(b.cx+11,b.cy+3);ctx.stroke();
       if(!c.item){
-        ctx.save();ctx.translate(b.cx,b.cy);ctx.rotate(-0.5);
-        const kg=ctx.createLinearGradient(0,-4,0,3);kg.addColorStop(0,'#f4f7f9');kg.addColorStop(1,'#a9b4bc');
-        ctx.fillStyle=kg;ctx.beginPath();ctx.moveTo(-14,-1);ctx.quadraticCurveTo(-6,-5,4,-3);ctx.lineTo(4,2);ctx.lineTo(-12,2);ctx.closePath();ctx.fill();
-        ctx.fillStyle='#3b2a20';rr(4,-2.5,11,5,2);ctx.fill();ctx.restore()}
+        ctx.save();ctx.translate(b.cx,b.cy);ctx.rotate(-0.5);ctx.scale(1,-1);   // a chef's knife with a sharp tip (the blade flipped upside down: the edge faces up)
+        const kg=ctx.createLinearGradient(0,-5,0,4);kg.addColorStop(0,'#f7fafc');kg.addColorStop(1,'#9aa6ae');
+        ctx.fillStyle=kg;ctx.beginPath();ctx.moveTo(-15.5,1.6);ctx.quadraticCurveTo(-8,-5.2,3,-4);ctx.lineTo(4,3.4);ctx.quadraticCurveTo(-8,3.6,-15.5,1.6);ctx.closePath();ctx.fill();
+        ctx.strokeStyle='rgba(255,255,255,.8)';ctx.lineWidth=.8;ctx.beginPath();ctx.moveTo(-12,0);ctx.quadraticCurveTo(-6,-3.2,2,-2.6);ctx.stroke();
+        ctx.fillStyle='#b8c0c6';rr(3.5,-4,2.2,7.6,1);ctx.fill();ctx.fillStyle='#3b2a20';rr(5.5,-2.6,10.5,5.2,2.4);ctx.fill();ctx.fillStyle='#d9c9a8';for(const x of [8,12]){ctx.beginPath();ctx.arc(x,0,.9,0,7);ctx.fill()}ctx.restore()}
       break}
     case 'stove':{
       b=box3d(X,Y,'#6c7078','#30333a');

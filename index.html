@@ -6616,7 +6616,9 @@ function drawMission(x,y,zm){
   if(S._msnPopFor!==S.stop){S._msnPopFor=S.stop;S._msnPopAt=performance.now()/1000}
   const pt=performance.now()/1000-S._msnPopAt,HOLD=2.5,MOVE=1.2,KS=2;let kk=1,blink=0,ox=x,oy=y;
   if(pt<HOLD+MOVE){const u=pt<HOLD?0:(pt-HOLD)/MOVE,e=u*u*(3-2*u);kk=KS-(KS-1)*e;if(pt<HOLD)blink=0.5+0.5*Math.sin(pt*Math.PI*5)
-    const sx=GW*T/2-w0*zm*KS/2,sy=T*1.05+52;ox=sx+(x-sx)*e;oy=sy+(y-sy)*e}   // first big, in the middle below the toast messages; then it shrinks up to its place at the top left
+    const bw=w0*zm*KS;let sx=GW*T/2-bw/2;
+    if(!phoneView()){sx=Math.min(sx,16.6*T-bw);sx=Math.max(8,sx)}   // on a PC the right info panel starts at about 17 tiles: the big box stays left of it
+    const sy=T*1.05+52;ox=sx+(x-sx)*e;oy=sy+(y-sy)*e}   // first big, in the middle below the toast messages; then it shrinks up to its place at the top left
   ctx.save();ctx.translate(ox,oy);ctx.scale(zm*kk,zm*kk);
   ctx.font=`800 12px ${FNT}`;const lw=ctx.measureText(lab).width,w=lw+24+S.players.length*20;
   if(blink>0){ctx.shadowColor='rgba(255,216,74,'+(0.5+0.5*blink)+')';ctx.shadowBlur=18*blink+4}

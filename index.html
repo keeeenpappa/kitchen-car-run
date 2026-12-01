@@ -407,9 +407,9 @@ const FOOD={img:{}};
 (function(){
   const mk=(key,draw)=>{if(FOOD.img[key])return;const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d');g.translate(32,32);g.fillStyle='#fff';g.strokeStyle='#fff';g.lineCap='round';g.lineJoin='round';draw(g);
     const im=new Image();im.src=c.toDataURL('image/png');FOOD.img[key]=im};
-  mk('stp_chop',g=>{g.rotate(-0.72);g.scale(0.92,0.92);
-    g.beginPath();g.moveTo(-33,3);g.lineTo(-14,-11);g.lineTo(12,-11);g.lineTo(12,10);g.lineTo(-8,10);g.quadraticCurveTo(-26,10,-33,3);g.closePath();g.fill();   // a pointed chef's knife
-    g.beginPath();g.roundRect(10,-6,21,12,6);g.fill()});
+  mk('stp_chop',g=>{g.rotate(-0.72);g.scale(1.9,-1.9);   // the same pointed chef's knife as on the board (blade flipped like there)
+    g.beginPath();g.moveTo(-15.5,1.6);g.quadraticCurveTo(-8,-5.2,3,-4);g.lineTo(4,3.4);g.quadraticCurveTo(-8,3.6,-15.5,1.6);g.closePath();g.fill();
+    g.beginPath();g.roundRect(5.3,-2.9,10.8,5.8,2.6);g.fill()});
   mk('stp_pan',g=>{   // a frying pan seen from above: a solid round pan, the long handle pointing to the lower right
     g.translate(-2,-3);g.rotate(Math.PI/4);
     g.beginPath();g.arc(-8,0,19,0,7);g.fill();

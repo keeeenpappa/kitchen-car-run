@@ -1063,9 +1063,10 @@ function showEquipShop(){
   // 3 random items per visit (a rare ★ pro version may appear); only one can be bought
   // 3 plain items; about every other visit one of them is a rare, picked evenly from ALL rare versions (each ★ is as likely as any other)
   if(!S.eqOffers){
-    S.eqOffers=pickN(Object.keys(EQUIP).filter(k=>!EQUIP[k].noShop&&!EQUIP[k].rareOnly&&!(EQUIP[k].minNp&&S.np<EQUIP[k].minNp)),3+(S.extraOffer?1:0)).map((id,i)=>{const o=equipOffer(id,1,PRO_ONLY.includes(id)?1:0);return i===3&&S.extraOffer?Object.assign(o,{bonus:1}):o});
-    if(Math.random()<RARE_P){const R=[];for(const id of Object.keys(EQUIP))if(!EQUIP[id].noShop)proList(id).forEach((p0,i)=>{if(!p0.gone)R.push([id,i+1])});
-      const [id,pro]=R[rnd(R.length)];S.eqOffers[rnd(3)]=Object.assign({type:'equip',id,pro,qty:1,price:Math.round(EQUIP[id].price*1.8)},eqCw(id))}
+    S.eqOffers=pickN(Object.keys(EQUIP).filter(k=>!EQUIP[k].noShop&&!EQUIP[k].rareOnly&&!(EQUIP[k].minNp&&S.np<EQUIP[k].minNp)).flatMap(k=>k==='stove'?['stove:pan','stove:pot']:[k]),3+(S.extraOffer?1:0)).map((id0,i)=>{const [id,cw0]=id0.split(':'),o=equipOffer(id,1,PRO_ONLY.includes(id)?1:0);if(cw0)o.cw=cw0;   /* the (strong-fire) stove has two patterns: with a frying pan / with a pot */
+      return i===3&&S.extraOffer?Object.assign(o,{bonus:1}):o});
+    if(Math.random()<RARE_P){const R=[];for(const id of Object.keys(EQUIP))if(!EQUIP[id].noShop)proList(id).forEach((p0,i)=>{if(!p0.gone)(id==='stove'?['pan','pot']:[null]).forEach(cw=>R.push([id,i+1,cw]))});
+      const [id,pro,cw1]=R[rnd(R.length)];S.eqOffers[rnd(3)]=Object.assign({type:'equip',id,pro,qty:1,price:Math.round(EQUIP[id].price*1.8)},cw1?{cw:cw1}:{})}
   }
   const addSpecial=o=>{const cap=3+(S.extraOffer?1:0);if(S.eqOffers.length>=cap)S.eqOffers.splice(S.eqOffers.length-1,1,o);else S.eqOffers.push(o)};
     if(!S.eqOffers.warpRolled){S.eqOffers.warpRolled=1;if(!hasWarp()&&Math.random()<WARP_P)addSpecial(equipOffer('warp',1,0));if(!hasSt('lucky')&&Math.random()<LUCKY_P)addSpecial(equipOffer('lucky',1,0));if(!hasSt('sign')&&Math.random()<SIGN_P)addSpecial(equipOffer('sign',1,0));if(!hasSt('teapot')&&Math.random()<TEA_P)addSpecial(equipOffer('teapot',1,0));if(!hasSt('bench')&&Math.random()<BENCH_P)addSpecial(equipOffer('bench',1,0));if(!hasSt('vault')&&Math.random()<VAULT_P)addSpecial(equipOffer('vault',1,0))}   /* the warp gate: its own chance, one per run */   /* one of each is enough: the mixer and sink only come as rare ★ versions */

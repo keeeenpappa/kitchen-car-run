@@ -633,7 +633,8 @@ const GEAR_RANGE=3, SPRK_T=10, DRINK_T=15, DRINK_CD=20;   // sprinkler: reach (t
 const PRO_MUL={board:0.6,stove:0.6,oven:0.6,blender:0.5,juicer:0.5,sink:0.4};
 const DAY_LAYOUT_TIME=60, UP_TIME=40, EQ_TIME=50, PUP_TIME=30; // seconds to pick an upgrade / shop; nothing is chosen when time runs out
 const eqCw=id=>id==='stove'?{cw:Math.random()<0.5?'pan':'pot'}:{};   // a stove is sold as a set with a frying pan or a pot
-const eqLabel=o=>equipName(o.id,o.pro)+(o.cw?'（'+(o.cw==='pot'?'鍋':'フライパン')+'付き）':'');
+const XL_DESC='★特大のフライパン／鍋。材料を2個まで一緒に調理できる（同じ料理に使う組み合わせだけ）。2個目を入れるとゲージが少し戻り、焦げかけでも仕切り直せる。できたら2個まとめて皿に乗せられる';
+const eqLabel=o=>o.xl?'コンロ（★特大'+(o.cw==='pot'?'鍋':'フライパン')+'付き）':equipName(o.id,o.pro)+(o.cw?'（'+(o.cw==='pot'?'鍋':'フライパン')+'付き）':'');
 function equipOffer(id,priceMul,proChance){
   const L=proList(id),pro=L.length&&Math.random()<proChance?1+rnd(L.length):0;
   return Object.assign({type:'equip',id,pro,qty:1,price:Math.round(EQUIP[id].price*priceMul*(pro?1.8:1))},eqCw(id));
@@ -642,11 +643,11 @@ function equipOffer(id,priceMul,proChance){
 const proList=id=>EQUIP[id]?(EQUIP[id].pros||(EQUIP[id].pro?[EQUIP[id].pro]:[])):[];
 const proInfo=(id,pro)=>proList(id)[(pro||1)-1]||{n:'',d:''};
 const equipName=(id,pro)=>pro?'★'+proInfo(id,pro).n:EQUIP[id].n;
-function makeEquip(id,pro,cw){
+function makeEquip(id,pro,cw,xl){
   if(id==='can')return {kind:'can',bonus:pro?2:0,water:S.up.canCap+(pro?2:0)};
   if(id==='basket')return {kind:'basket',bonus:pro?2:0,items:[]};
   if(id==='warpc')return {kind:'station',st:'counter',pro:6,wp:0};
-  if(id==='stove')return {kind:'station',st:'stove',pro:pro||0,cw:cw||'pan'};   /* a stove comes with its frying pan or pot */
+  if(id==='stove')return {kind:'station',st:'stove',pro:pro||0,cw:cw||'pan',xl:xl?1:0};   /* a stove comes with its frying pan or pot */
   if(id==='blender')return {kind:'station',st:'blender',pro:pro||0,cw:'bowl'};   /* a mixer comes with its bowl */
   if(id==='pan'||id==='pot')return {kind:'cw',type:id,item:null};
   return {kind:'station',st:id,pro:pro||0};
@@ -929,7 +930,7 @@ function layoutObjs(map,np,mut){
   if(big){stv('pot');objs.push({kind:'basket',items:[]});objs.push({kind:'station',st:'table',n:1})}   // 2nd basket, 4th table
   for(let y=2;y<=6;y++)for(let x=2;x<=IX1;x++){
     const c=map[y][x];
-    if(MOVABLE.includes(c.t))objs.push({kind:'station',st:c.t,pro:c.pro||0,ups:c.ups||null,dirty:c.dirty||0,clean:c.clean||0,vs:c.vs||null,vsel:c.vsel||0,cw:c.cw||null,wp:c.wp||0,top:c.item||null});
+    if(MOVABLE.includes(c.t))objs.push({kind:'station',st:c.t,pro:c.pro||0,ups:c.ups||null,dirty:c.dirty||0,clean:c.clean||0,vs:c.vs||null,vsel:c.vsel||0,cw:c.cw||null,xl:c.xl||0,wp:c.wp||0,top:c.item||null});
     if(c.item&&(c.item.kind==='can'||c.item.kind==='basket'||c.item.kind==='cw'||c.item.kind==='ext'))objs.push(c.item);
     if(c.t==='extst')objs.push({kind:'ext'});
     if(mut&&!FIXED.has(c.t))map[y][x]=blankTile(y);
@@ -1066,16 +1067,17 @@ function showEquipShop(){
     S.eqOffers=pickN(Object.keys(EQUIP).filter(k=>!EQUIP[k].noShop&&!EQUIP[k].rareOnly&&!(EQUIP[k].minNp&&S.np<EQUIP[k].minNp)).flatMap(k=>k==='stove'?['stove:pan','stove:pot']:[k]),3+(S.extraOffer?1:0)).map((id0,i)=>{const [id,cw0]=id0.split(':'),o=equipOffer(id,1,PRO_ONLY.includes(id)?1:0);if(cw0)o.cw=cw0;   /* the (strong-fire) stove has two patterns: with a frying pan / with a pot */
       return i===3&&S.extraOffer?Object.assign(o,{bonus:1}):o});
     if(Math.random()<RARE_P){const R=[];for(const id of Object.keys(EQUIP))if(!EQUIP[id].noShop)proList(id).forEach((p0,i)=>{if(!p0.gone)(id==='stove'?['pan','pot']:[null]).forEach(cw=>R.push([id,i+1,cw]))});
-      const [id,pro,cw1]=R[rnd(R.length)];S.eqOffers[rnd(3)]=Object.assign({type:'equip',id,pro,qty:1,price:Math.round(EQUIP[id].price*1.8)},cw1?{cw:cw1}:{})}
+      R.push(['stove',0,'pan',1],['stove',0,'pot',1]);   /* the ★特大 pan / pot: a plain stove sold as a set with it */
+      const [id,pro,cw1,xl1]=R[rnd(R.length)];S.eqOffers[rnd(3)]=Object.assign({type:'equip',id,pro,qty:1,price:Math.round(EQUIP[id].price*1.8)},cw1?{cw:cw1}:{},xl1?{xl:1}:{})}
   }
   const addSpecial=o=>{const cap=3+(S.extraOffer?1:0);if(S.eqOffers.length>=cap)S.eqOffers.splice(S.eqOffers.length-1,1,o);else S.eqOffers.push(o)};
     if(!S.eqOffers.warpRolled){S.eqOffers.warpRolled=1;if(!hasWarp()&&Math.random()<WARP_P)addSpecial(equipOffer('warp',1,0));if(!hasSt('lucky')&&Math.random()<LUCKY_P)addSpecial(equipOffer('lucky',1,0));if(!hasSt('sign')&&Math.random()<SIGN_P)addSpecial(equipOffer('sign',1,0));if(!hasSt('teapot')&&Math.random()<TEA_P)addSpecial(equipOffer('teapot',1,0));if(!hasSt('bench')&&Math.random()<BENCH_P)addSpecial(equipOffer('bench',1,0));if(!hasSt('vault')&&Math.random()<VAULT_P)addSpecial(equipOffer('vault',1,0))}   /* the warp gate: its own chance, one per run */   /* one of each is enough: the mixer and sink only come as rare ★ versions */
   const cards=S.eqOffers.map((o,i)=>{const E=EQUIP[o.id],done=(S.eqBuys||0)>=3||!!o.sold,pr=eqPrice(o);
-    const desc=equipDesc(o.id,o.pro);
+    const desc=o.xl?XL_DESC:equipDesc(o.id,o.pro);
     return `<button class="ovbtn town hold${done?' dim':''}" data-act="eqbuy" data-v="${i}">
-      ${o.pro||o.bonus?`<span class="badges">${o.pro?'<span class="rarebadge">★ 特殊</span>':''}${o.bonus?'<span class="rarebadge bonusbadge">🎯 ミッションボーナス</span>':''}</span>`:''}
+      ${o.pro||o.xl||o.bonus?`<span class="badges">${o.pro||o.xl?'<span class="rarebadge">★ 特殊</span>':''}${o.bonus?'<span class="rarebadge bonusbadge">🎯 ミッションボーナス</span>':''}</span>`:''}
       <span class="tn">${E.e} ${eqLabel(o)}</span><span class="tn">${pr}G</span>${o.sold||done||S.money<pr?`<span class="sub">${o.sold?'売り切れ':done?'これ以上買えません':'お金が足りない'}</span>`:''}
-      <span class="needs"><span class="${o.pro?'pay':'sub'}">${desc}</span></span></button>`}).join('');
+      <span class="needs"><span class="${o.pro||o.xl?'pay':'sub'}">${desc}</span></span></button>`}).join('');
   showOv(`<div class="box big"><h2>器具屋</h2><p class="ovtp">残り <span class="ovtime${Math.ceil(S.ovT||0)<=10?' low':''}">${Math.max(0,Math.ceil(S.ovT||0))}</span> 秒 <span class="mut">（時間切れはそのまま町選びへ）</span></p>
     ${(()=>{const n=Math.min(3,S.eqBuys||0),left=3-n,dot=i=>`<span style="display:inline-block;width:24px;height:24px;border-radius:50%;margin:0 4px;vertical-align:middle;box-sizing:border-box;border:3px solid #ffd84a;background:${i<n?'#ffd84a':'transparent'}"></span>`;
       return `<div style="display:inline-block;margin:4px 0 6px;padding:8px 18px;border-radius:14px;background:${left?'rgba(255,216,74,.16)':'rgba(255,120,120,.18)'};border:2px solid ${left?'#ffd84a':'#ff9c9c'}"><b style="font-size:1.15em">買えるのは3つまで</b>　${dot(0)}${dot(1)}${dot(2)}　<b style="font-size:1.15em;color:${left?'#ffd84a':'#ff9c9c'}">${left?'あと'+left+'つ':'上限です'}</b></div>`})()}
@@ -1085,7 +1087,7 @@ function showEquipShop(){
 }
 function startDayLayout(first){   // first: quick mode's very first layout, done after the town is chosen: everything is handed out (like the self-made start)
   unseatAll();
-  const objs=S.stored.concat(S.pendingEquip.flatMap(o=>{if(o.power)return [{kind:'power',up:o.power}];if(o.id==='warpc'){const w=(S.wpSeq=(S.wpSeq||0)+1);return [{kind:'station',st:'counter',pro:6,wp:w},{kind:'station',st:'counter',pro:6,wp:w}]}return [makeEquip(o.id,o.pro,o.cw)]}),S.supply||[]);
+  const objs=S.stored.concat(S.pendingEquip.flatMap(o=>{if(o.power)return [{kind:'power',up:o.power}];if(o.id==='warpc'){const w=(S.wpSeq=(S.wpSeq||0)+1);return [{kind:'station',st:'counter',pro:6,wp:w},{kind:'station',st:'counter',pro:6,wp:w}]}return [makeEquip(o.id,o.pro,o.cw,o.xl)]}),S.supply||[]);
   S.stored=[];S.pendingEquip=[];S.supply=[];S.eqOffers=null;S.eqBought=null;S.eqBuys=0;S.eqRerolled=false;S.extraOffer=false;
   if(first)setupLayout();   // hands out the furniture, sets the full layout time
   toolsOnCounters(objs);
@@ -1163,20 +1165,20 @@ function furnPick(p,c,tx,ty){
   if(holdsFurn(p)&&h.st!=='table'&&(c.t==='floor'||c.t==='gap')&&inTruck(tx,ty)){
     if(tx===DOOR_FRONT[0]&&ty===DOOR_FRONT[1]){say(p,'ドアの前はあけておく');return true}
     if(tx===LEVER_FRONT[0]&&ty===LEVER_FRONT[1]){say(p,'運転席の前はあけておく');return true}
-    S.map[ty][tx]={t:h.st,item:h.top||null,prog:0,burn:0,plant:h.plant||null,pro:h.pro||0,ups:h.ups||null,dirty:h.dirty||0,clean:h.clean||0,vs:h.vs||null,vsel:h.vsel||0,cw:h.cw||null,wp:h.wp||0};p.hold=null;rebuildStations();return true;
+    S.map[ty][tx]={t:h.st,item:h.top||null,prog:0,burn:0,plant:h.plant||null,pro:h.pro||0,ups:h.ups||null,dirty:h.dirty||0,clean:h.clean||0,vs:h.vs||null,vsel:h.vsel||0,cw:h.cw||null,xl:h.xl||0,wp:h.wp||0};p.hold=null;rebuildStations();return true;
   }
   // holding equipment and pressing equipment that is already placed: put it there and take the old one back
   // (in layout anything; otherwise cooking equipment for cooking equipment). Tools on counters are never swapped.
   if(holdsFurn(p)&&h.st!=='table'&&FURN.includes(c.t)&&inTruck(tx,ty)&&(lay||(MOVABLE.includes(h.st)&&MOVABLE.includes(c.t)))){
     if(c.item&&!lay){say(p,'上の物をどけてから');return true}
     // a sink takes its plates (dirty and washed) along; in layout whatever is on a unit moves with it
-    const old={kind:'station',st:c.t,pro:c.pro||0,plant:c.plant||null,ups:c.ups||null,dirty:c.dirty||0,clean:c.clean||0,vs:c.vs||null,vsel:c.vsel||0,cw:c.cw||null,wp:c.wp||0,top:c.item||null};
-    S.map[ty][tx]={t:h.st,item:h.top||null,prog:0,burn:0,plant:h.plant||null,pro:h.pro||0,ups:h.ups||null,dirty:h.dirty||0,clean:h.clean||0,vs:h.vs||null,vsel:h.vsel||0,cw:h.cw||null,wp:h.wp||0};
+    const old={kind:'station',st:c.t,pro:c.pro||0,plant:c.plant||null,ups:c.ups||null,dirty:c.dirty||0,clean:c.clean||0,vs:c.vs||null,vsel:c.vsel||0,cw:c.cw||null,xl:c.xl||0,wp:c.wp||0,top:c.item||null};
+    S.map[ty][tx]={t:h.st,item:h.top||null,prog:0,burn:0,plant:h.plant||null,pro:h.pro||0,ups:h.ups||null,dirty:h.dirty||0,clean:h.clean||0,vs:h.vs||null,vsel:h.vsel||0,cw:h.cw||null,xl:h.xl||0,wp:h.wp||0};
     p.hold=old;rebuildStations();return true;
   }
   // layout: pick up furniture from the truck; whatever sits on it (tools, plates...) moves along with it, a planter takes its crop
   if(lay&&!h&&FURN.includes(c.t)&&inTruck(tx,ty)){
-    p.hold={kind:'station',st:c.t,pro:c.pro||0,plant:c.plant||null,ups:c.ups||null,dirty:c.dirty||0,clean:c.clean||0,vs:c.vs||null,vsel:c.vsel||0,cw:c.cw||null,wp:c.wp||0,top:c.item||null};
+    p.hold={kind:'station',st:c.t,pro:c.pro||0,plant:c.plant||null,ups:c.ups||null,dirty:c.dirty||0,clean:c.clean||0,vs:c.vs||null,vsel:c.vsel||0,cw:c.cw||null,xl:c.xl||0,wp:c.wp||0,top:c.item||null};
     S.map[ty][tx]=blankTile(ty);rebuildStations();return true;
   }
   // outside (layout, or the town stop): equipment and tools can be set down and picked up
@@ -1337,7 +1339,7 @@ const bCutWaiting=()=>bCells(c=>(c.t==='counter'||c.t==='board')&&c.item&&c.item
 // the gathering spot for the most needed item (lowest stock first, the first one listed on a tie)
 // where cut food goes next: an empty pan / pot (if it needs cooking) or a plate it fits; null if nowhere
 function bCutDest(h){
-  const pan=bCells(c=>c.t==='stove'&&c.cw&&!c.item);
+  const pan=bCells(c=>c.t==='stove'&&c.cw&&!c.xl&&!c.item);
   if(ING[h.id].steps[h.step]==='cook'&&pan.length)return pan;
   if(plateOk(h)){const pl=bCells(c=>c.t==='counter'&&c.item&&c.item.kind==='plate'&&!matchRecipe(c.item.items||[])&&(bNeedKeys(c.item.items)||[]).includes(bKey(h)));if(pl.length)return pl}
   return null}
@@ -1484,7 +1486,7 @@ function botTask(i,p){
     if(!b.mk)return null;
     return bTo(p,bCells(c=>c.t==='market'),'pick')}
   if(job==='調理'){
-    const stoves=bCells(c=>c.t==='stove'&&c.cw),empty=stoves.filter(([x,y])=>!tile(x,y).item),done=stoves.filter(([x,y])=>{const it=tile(x,y).item;return !!it&&it.kind==='ing'&&isDone(it)});
+    const stoves=bCells(c=>c.t==='stove'&&c.cw&&!c.xl),empty=stoves.filter(([x,y])=>!tile(x,y).item),done=stoves.filter(([x,y])=>{const it=tile(x,y).item;return !!it&&it.kind==='ing'&&isDone(it)});
     const cook=it=>!!it&&it.kind==='ing'&&!it.burnt&&ING[it.id].steps[it.step]==='cook';
     if(h&&h.kind==='ing'){
       if(cook(h))return bTo(p,empty,'pick');
@@ -2047,7 +2049,7 @@ function cwUse(p,c){
   if(h.type==='bowl'){bowlUse(p,c);return}
   if(c.t==='stove'){
     if(c.cw){say(p,'もう乗っている');return}
-    c.cw=h.type;c.item=h.item||null;c.prog=h.cookP||0;c.burn=h.cookB||0;c.owner=p.i;
+    c.cw=h.type;c.xl=h.xl||0;c.item2=h.item2||null;c.item=h.item||null;c.prog=h.cookP||0;c.burn=h.cookB||0;c.owner=p.i;
     c.fast=(p.skT||0)>0&&p.skill==='fire';c.herd=herdOn(p);p.hold=null;sfx('put');
     if(c.item&&nextStep(c.item)==='cook')act(p,'cook');return}
   if(c.t==='counter'||c.t==='board'){
@@ -2078,9 +2080,24 @@ function scoopBowl(p,holder){   // the plate in hand takes one portion of the sa
   const h=p.hold;if(h.items.length>=3){say(p,'のせきれない');return true}
   h.items.push(takeOne(holder));sfx('put');return true;
 }
+// ★特大 pan / pot: can these two ingredients cook together? (one recipe uses both, cooked in this kind of cookware)
+function xlPair(a,b,how){
+  return Object.keys(RECIPES).some(r=>{const E=RECIPES[r].ings,i=E.findIndex(x=>rid(x)===a.id&&rhow(x)===how);
+    return i>=0&&E.some((x,k)=>k!==i&&rid(x)===b.id&&rhow(x)===how)});
+}
+// the second ingredient goes in: the shared gauge goes back a little (a done first one is cooked again from the start, its burn clock too)
+function xlAdd(p,c){
+  const h=p.hold,it=c.item;
+  if(c.item2||it.kind!=='ing'||it.burnt||h.burnt||!xlPair(it,h,c.cw))return false;
+  if(nextStep(it)==='cook')c.prog=Math.max(0,c.prog-XL_BACK*cookT(c));
+  else if(isDone(it)&&ING[it.id].steps[it.step-1]==='cook'){it.step--;c.prog=0;c.burn=0}
+  else return false;
+  c.item2=h;p.hold=null;c.owner=p.i;sfx('put');act(p,'cook');return true;
+}
+const XL_BACK=0.15;   // how much of the cook time the gauge goes back when the 2nd ingredient is put in
 function placeOrTake(p,c){
   const h=p.hold,it=c.item;
-  if((c.t==='stove'||c.t==='blender'||c.t==='oven')&&c.cw&&!h){p.hold={kind:'cw',type:c.cw,item:it||null,cookP:c.prog,cookB:c.burn};c.cw=null;c.item=null;c.prog=0;c.burn=0;c.fast=false;c.herd=false;sfx('pick');return}
+  if((c.t==='stove'||c.t==='blender'||c.t==='oven')&&c.cw&&!h){p.hold={kind:'cw',type:c.cw,item:it||null,cookP:c.prog,cookB:c.burn,xl:c.xl||0,item2:c.item2||null};c.cw=null;c.xl=0;c.item2=null;c.item=null;c.prog=0;c.burn=0;c.fast=false;c.herd=false;sfx('pick');return}
   if(h&&h.kind==='cw'){cwUse(p,c);return}
   // a plate takes one portion of a finished sauce out of the bowl (on the mixer, or set down on a counter / board)
   if(h&&h.kind==='plate'&&!h.bare&&it){
@@ -2103,6 +2120,7 @@ function placeOrTake(p,c){
     if(!h&&c.t==='juicer'){p.hold=newIng(it.items.pop());if(!it.items.length)c.item=null;return}   // (food put into a mixer's bowl cannot be taken out again)
     if(h&&h.kind==='ing'&&!ING[h.id].mix&&h.step===0&&!h.burnt&&mixCan(it.items,h.id,mixM(c))){it.items.push(h.id);p.hold=null;c.owner=p.i;mixStart(c);act(p,'blend');c.herd=herdOn(p);return}
     say(p,'この組み合わせは混ぜられない');return}
+  if(c.t==='stove'&&c.xl&&c.cw&&it&&h&&h.kind==='ing'&&nextStep(h)==='cook'&&xlAdd(p,c))return;   // ★特大: a second ingredient joins the first one
   // a counter holds one plate: empty plates only stack on the plate stand
   if(!h&&it){if(heatT(c.t)&&(c.prog>0||c.burn>0)){it.cookP=c.prog;it.cookB=c.burn}p.hold=it;c.item=null;c.prog=0;c.burn=0;return}
   if(h&&it&&emptyPlate(h)&&emptyPlate(it)){say(p,'台には1枚だけ（重ねるのは皿置き場）');return}
@@ -2130,7 +2148,9 @@ function placeOrTake(p,c){
     if(!(x.kind==='ing'&&plateOk(x))){say(p,'まだ調理中');return}
     if(x.burnt){say(p,badW(x));return}
     if(h.items.length>=3){say(p,'のせきれない');return}
-    h.items.push(x);it.item=null;it.cookP=0;it.cookB=0;sfx('put');return}
+    h.items.push(x);it.item=null;
+    {const y=it.xl&&it.item2;if(y){if(y.kind==='ing'&&plateOk(y)&&!y.burnt&&h.items.length<3){h.items.push(y);it.item2=null}else{it.item=y;it.item2=null}}}
+    if(!it.item){it.cookP=0;it.cookB=0}sfx('put');return}
   if(h&&it){
     // Combining always leaves the result on the counter; the hand ends up empty.
     if(['can','seed','basket','cw'].includes(h.kind)||['can','seed','basket','cw'].includes(it.kind)){say(p,'ここには置けない');return}
@@ -2145,8 +2165,10 @@ function placeOrTake(p,c){
       const one=(it.q>1)?(()=>{const o=Object.assign({},it);delete o.q;return o})():it;
       const all=items(h).concat([one]);
       if(all.length>3){say(p,'のせきれない');return}
+      const i2=c.xl&&c.item2&&c.item2.kind==='ing'&&plateOk(c.item2)&&!c.item2.burnt?c.item2:null;   // ★特大: the second one comes along if there is room
+      if(i2&&all.length<3){all.push(i2);c.item2=null}
       p.hold={kind:'plate',bare:!(h.kind==='plate'&&!h.bare),items:all};
-      if(it.q>1)it.q--;else{c.item=null;c.prog=0;c.burn=0}
+      if(it.q>1)it.q--;else{c.item=null;if(c.item2){c.item=c.item2;c.item2=null}else{c.prog=0;c.burn=0}}   // (what is left in a ★特大 one keeps the gauge)
       return}
     if(!ok(h)){say(p,h.burnt?badW(h):'先に'+STEPN[nextStep(h)]);return}
     if(!ok(it)){say(p,it.burnt?badW(it):'まだ下ごしらえ中');return}
@@ -2216,7 +2238,7 @@ function doPick(p,c,tx,ty){
       return}
     case 'trash':
       if(p.hold){
-        if(p.hold.kind==='cw'){if(!p.hold.item){say(p,'からっぽ');return}recycleGain(p,c,p.hold.item);p.hold.item=null;p.hold.cookP=0;p.hold.cookB=0;sfx('trash');return}
+        if(p.hold.kind==='cw'){if(!p.hold.item){say(p,'からっぽ');return}recycleGain(p,c,p.hold.item);p.hold.item=null;p.hold.item2=null;p.hold.cookP=0;p.hold.cookB=0;sfx('trash');return}
         if(p.hold.kind==='can'){say(p,'じょうろは捨てられない');return}
         if(p.hold.kind==='ext'){say(p,'消火器は捨てられない');return}
         if(emptyPlate(p.hold)||p.hold.kind==='dirty'){say(p,'皿は捨てられない');return}
@@ -2411,7 +2433,7 @@ function buy(list,p,shop,tx,ty){
     if(S.fuel>=FUEL_MAX){say(p,'もう満タン');return}
     S.money-=pr;S.fuel=Math.min(FUEL_MAX,S.fuel+it.qty);float(tx+.5,ty,'⛽ +'+it.qty+(S.fuel>=FUEL_MAX?'（満タン）':''),'#ffd0c0');return}
   S.money-=pr;if(pr<it.price)float(tx+.5,ty-0.5,'💰 値切った！ -'+(it.price-pr)+'G','#bff2c6');
-  if(it.type==='equip'){p.hold=makeEquip(it.id,it.pro,it.cw);float(tx+.5,ty,EQUIP[it.id].e+eqLabel(it)+'を買った','#ffe08a');if(shop)it.sold=true;return}
+  if(it.type==='equip'){p.hold=makeEquip(it.id,it.pro,it.cw,it.xl);float(tx+.5,ty,EQUIP[it.id].e+eqLabel(it)+'を買った','#ffe08a');if(shop)it.sold=true;return}
   if(it.type==='pack'){S.stock[it.id]=(S.stock[it.id]||0)+it.qty;float(tx+.5,ty,'+'+it.qty+' '+ING[it.id].e)}
   else if(it.type==='seed'){S.seeds[it.id]=(S.seeds[it.id]||0)+it.qty;float(tx+.5,ty,'種+'+it.qty+' '+ING[it.id].e)}
   else{const ids=pickN(BUYABLE(),2);for(const id of ids)S.stock[id]=(S.stock[id]||0)+2;
@@ -3264,6 +3286,7 @@ function clearKitchen(){
   const TOOL={can:1,basket:1,ext:1};
   let lost=0;
   for(const r of S.map)for(const c of r){
+    if(c.item2)c.item2=null;
     if(!c.item)continue;
     if(TOOL[c.item.kind]){if(c.item.kind==='basket'){lost+=c.item.items.length;c.item.items=[]}continue}
     if(c.item.kind==='station')continue; // bought equipment not installed yet is kept
@@ -3667,7 +3690,7 @@ function ovAction(a,v){
     if((S.eqBuys||0)>=3)return;
     const o=S.eqOffers[+v];if(!o||o.sold)return;const pr=eqPrice(o);o.sold=1;   /* bought: sold out, no second copy of the same card */
     if(S.money<pr){o.sold=0;const b=ov.querySelector(`[data-v="${v}"] .menu`);if(b)b.textContent=pr+'G（お金が足りない）';return}
-    S.money-=pr;S.pendingEquip.push({id:o.id,pro:o.pro,cw:o.cw});S.eqBuys=(S.eqBuys||0)+1;const left=S.ovT;sfx('coin');showEquipShop();S.ovT=left;
+    S.money-=pr;S.pendingEquip.push({id:o.id,pro:o.pro,cw:o.cw,xl:o.xl});S.eqBuys=(S.eqBuys||0)+1;const left=S.ovT;sfx('coin');showEquipShop();S.ovT=left;
   }
   else if(a==='eqreroll'){
     if(S.eqRerolled||(S.eqBuys||0)>0)return;
@@ -3956,8 +3979,8 @@ function update(dt){
     if((c.t==='stove'||c.t==='oven')&&it.kind==='ing'&&it.burnt){if(!((c.nbT||0)>0)&&!((c.wet||0)>0))c.smoke=(c.smoke||0)+dt;if(c.smoke>=FIRE_T)igniteTile(c);continue}
     if(it.kind!=='ing'||it.burnt)continue;
     if(c.t==='stove'){
-      if(nextStep(it)==='cook'){c.prog+=dt*pupSp(S.players[c.owner],'ckb',0.08)*Math.max(c.fast?2:1,c.herd?HERD:1);if(c.prog>=cookT(c)){it.step++;it.how=c.cw||'pan';c.prog=0;c.burn=0}}
-      else if(isDone(it)&&ING[it.id].steps.at(-1)==='cook'){if(!((c.nbT||0)>0))c.burn+=dt;if(c.burn>=burnT(c))it.burnt=true}
+      if(nextStep(it)==='cook'){c.prog+=dt*pupSp(S.players[c.owner],'ckb',0.08)*Math.max(c.fast?2:1,c.herd?HERD:1);if(c.prog>=cookT(c)){it.step++;it.how=c.cw||'pan';{const i2=c.item2;if(i2&&nextStep(i2)==='cook'){i2.step++;i2.how=c.cw||'pan'}}c.prog=0;c.burn=0}}
+      else if(isDone(it)&&ING[it.id].steps.at(-1)==='cook'){if(!((c.nbT||0)>0))c.burn+=dt;if(c.burn>=burnT(c)){it.burnt=true;if(c.item2)c.item2.burnt=true}}
     } else if(c.t==='oven'){
       if(nextStep(it)==='cook'){c.prog+=dt*pupSp(S.players[c.owner],'ckb',0.08)*Math.max(c.fast?2:1,c.herd?HERD:1);if(c.prog>=cookT(c)){it.step++;it.how='oven';c.prog=0;c.burn=0;if(it.id==='dough'){const q=it.q;c.item=Object.assign(newIng('bread'),{how:'oven'});if(q>1)c.item.q=q}}}
       else if(it.how==='oven'&&isDone(it)){if(!((c.nbT||0)>0))c.burn+=dt;if(c.burn>=burnT(c))it.burnt=true}   // baked and left in: it burns
@@ -4255,10 +4278,12 @@ function goldSpark(x,y,s){const t=S?S.t:0,r=s*0.2,a=0.75+0.25*Math.sin(t*5);ctx.
   const star=(cx,cy,R)=>{ctx.beginPath();for(let k=0;k<8;k++){const ang=k*Math.PI/4-Math.PI/2,rr0=k%2?R*0.28:R;ctx.lineTo(cx+Math.cos(ang)*rr0,cy+Math.sin(ang)*rr0)}ctx.closePath()};
   ctx.fillStyle='#fff3a8';ctx.strokeStyle='#e0a800';ctx.lineWidth=1.6;star(0,0,r);ctx.fill();ctx.stroke();
   ctx.fillStyle='#ffe066';star(r*0.8,r*0.7,r*0.5);ctx.fill();ctx.stroke();ctx.restore()}
-function drawCw(type,cx,cy,s){   // s: the size an item is drawn at (the pan is about 0.76 of it wide)
+function drawCw(type,cx,cy,s,xl){   // s: the size an item is drawn at (the pan is about 0.76 of it wide); xl: the ★特大 one (a bit bigger, with a pink ★)
+  if(xl)s*=1.2;
   if(type==='bowl')artBowl(cx,cy-s*0.06,s*0.72);
   else if(type==='pot')artPot(cx,cy-s*0.1,s*0.74);
   else artPan(cx-s*0.02,cy,s*0.76);
+  if(xl)text('★',cx-s*0.3,cy-s*0.3,Math.max(11,s*0.26),'#ff4fa3',800);
 }
 const MIXB=[];
 function drawMixBadge(ids,cx,cy,sz){MIXB.push([ids.slice(),cx,cy,sz])}
@@ -4272,7 +4297,7 @@ function drawItem(it,cx,cy,s,inHand){
   if(it.kind==='cow'){const im=fimg('ev_cow_held');if(im){ctx.drawImage(im,cx-s*0.55,cy-s*0.55,s*1.1,s*1.1);return}emoji('🐄',cx,cy,s*0.95);return}
   if(it.kind==='bucket'){const im=fimg('ev_bucket');if(im){ctx.drawImage(im,cx-s*0.5,cy-s*0.5,s,s);return}emoji('🪣',cx,cy,s*0.9);return}
   if(it.kind==='luggage'){const im=fimg('ev_luggage');if(im){ctx.drawImage(im,cx-s*0.6,cy-s*0.6,s*1.2,s*1.2);return}emoji('🧳',cx,cy,s*1.0);return}
-  if(it.kind==='cw'){drawCw(it.type,cx,cy,s);if(it.item)drawItem(it.item,cx,cy-s*(it.type==='bowl'?0.03:0.06),s*(it.type==='bowl'?0.34:0.8),inHand);if(it.item&&(it.item.q||0)>1)text('×'+it.item.q,cx+s*0.3,cy+s*0.26,Math.max(11,s*0.3),'#fff',800);
+  if(it.kind==='cw'){drawCw(it.type,cx,cy,s,it.xl);if(it.xl&&it.item&&it.item2){drawItem(it.item,cx-s*0.2,cy-s*0.06,s*0.56,inHand);drawItem(it.item2,cx+s*0.2,cy-s*0.06,s*0.56,inHand)}else if(it.item)drawItem(it.item,cx,cy-s*(it.type==='bowl'?0.03:0.06),s*(it.type==='bowl'?0.34:0.8),inHand);if(it.item&&(it.item.q||0)>1)text('×'+it.item.q,cx+s*0.3,cy+s*0.26,Math.max(11,s*0.3),'#fff',800);
     if(it.type==='bowl'&&it.item&&it.item.kind==='mix')drawMixBadge(it.item.items,cx,cy-s*0.7,Math.max(18,s*0.4));return}
   if(it.kind==='dirty'||(emptyPlate(it)&&(it.cnt||1)>1)){
     const n=Math.min(6,it.cnt||1);
@@ -4309,7 +4334,7 @@ function drawItem(it,cx,cy,s,inHand){
     return}
   if(it.kind==='station'){
     ctx.save();ctx.translate(cx-s/2,cy-s/2);ctx.scale(s/T,s/T);
-    drawTile({t:it.st,pro:it.pro,ups:it.ups,item:null,prog:0,burn:0,plant:it.plant||null,cw:it.cw||null},0,0);
+    drawTile({t:it.st,pro:it.pro,ups:it.ups,item:null,prog:0,burn:0,plant:it.plant||null,cw:it.cw||null,xl:it.xl||0},0,0);
     ctx.restore();
     if(it.top)drawItem(it.top,cx,cy-s*0.22,s*0.62);
     {const mk=proMark(it.st,it.pro);if(mk)emoji(mk,cx-s*0.3,cy+s*0.3,Math.max(9,s*0.27))}   /* a ★ unit shows its mark wherever it is (in hand, outside) */
@@ -4787,7 +4812,7 @@ function drawTile(c,x,y){
   if(t==='counter'&&lay&&!c.item){ctx.strokeStyle='rgba(60,120,140,.55)';ctx.setLineDash([4,3]);ctx.lineWidth=2;rr(b.x+4,b.y+3,b.w-8,b.th-6,5);ctx.stroke();ctx.setLineDash([])}
   if(t==='stove'){
     if(c.item&&nextStep(c.item)==='cook'){const g=ctx.createRadialGradient(b.cx,b.cy,2,b.cx,b.cy,17);g.addColorStop(0,'rgba(255,170,60,.85)');g.addColorStop(1,'rgba(255,90,20,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(b.cx,b.cy,17,0,7);ctx.fill()}
-    if(c.cw)drawCw(c.cw,b.cx,b.cy+1,T*0.8);
+    if(c.cw)drawCw(c.cw,b.cx,b.cy+1,T*0.8,c.xl);
     else if(!c.item)for(let k=0;k<8;k++){const a=k*Math.PI/4+S.t*0.5,fl=2.5+Math.sin(S.t*12+k)*0.8;ctx.fillStyle='rgba(90,170,255,.85)';ctx.beginPath();ctx.ellipse(b.cx+Math.cos(a)*7,b.cy+Math.sin(a)*7,1.6,fl,a+Math.PI/2,0,7);ctx.fill()}
   }
   if(t==='blender'&&c.cw){const m=mixerGeom(b);artBowl(m.bx,m.bowlCy,T*0.44)}
@@ -4829,6 +4854,7 @@ function drawTile(c,x,y){
     else if(c.t==='juicer'){drawItem(c.item,b.cx,b.cy-6,T*0.3);if(c.item.kind==='mix')drawMixBadge(c.item.items,b.cx,Y+T*1.1,T*0.44)}   // inside the jar (+ big icons)
     else if(c.t==='sprinkler')drawItem(c.item,b.cx,b.cy-13,T*0.5);   // the watering can on top
     else if(c.t==='oven'){drawItem(c.item,b.cx,b.cy+0.5,T*0.5);if((c.item.q||0)>1)text('×'+c.item.q,b.cx+13,b.cy-9,12,'#fff',800)}   // in the window (×portions)
+    else if(c.t==='stove'&&c.cw&&c.xl&&c.item2){const yy=(b&&b.cy!=null?b.cy:Y+T/2)-T*0.02;drawItem(c.item,X+T/2-T*0.19,yy,T*0.56);drawItem(c.item2,X+T/2+T*0.19,yy,T*0.56)}   // ★特大 with two: side by side
     else if(c.t==='stove'&&c.cw)drawItem(c.item,X+T/2,(b&&b.cy!=null?b.cy:Y+T/2)-T*0.02,T*0.76);   // in the pan / pot: the usual size
     else drawItem(c.item,X+T/2,b&&b.cy!=null?b.cy:Y+T/2,T*0.76);
     if((c.t==='board'||c.t==='blender'||c.t==='juicer'||c.t==='stove'||c.t==='oven')&&c.prog>0){
@@ -5021,7 +5047,7 @@ function drawOffer(items,cx,y,shop,fx){
     ctx.globalAlpha=it.sold?0.35:1;
     if(it.type==='mystery'){emoji('🎁',cxx,y+16,20);text('?',cxx+12,y+6,11,'#e2c9ff',800)}
     else if(it.type==='fuel'){emoji('⛽',cxx,y+16,20)}
-    else if(it.type==='equip'){drawItem(makeEquip(it.id,it.pro,it.cw),cxx,y+16,30)}
+    else if(it.type==='equip'){drawItem(makeEquip(it.id,it.pro,it.cw,it.xl),cxx,y+16,30)}
     else{emoji(ingIc(it.id),cxx,y+16,20);if(it.type==='seed')text('種',cxx+13,y+6,10,'#bff2c6',800)}
     text(it.type==='mystery'?'×?':'×'+it.qty,cxx,y+34,10,'#cfe',700);
     {const pr=priceFor(localP(),it,shop);text(pr+'G',cxx,y+48,11,pr<it.price?'#7fe0a0':S.money>=pr?'#ffe08a':'#ff9c9c',800)}
@@ -6487,7 +6513,7 @@ function drawUpcomingPhone(){
     text(title,x+sw+4,y+11,12,'#fff',800,'left');
     items.forEach((it,i)=>{const cx=x+sw+2+i*iw+12,cy=y+33;const a0=ctx.globalAlpha;ctx.globalAlpha=a0*(it.sold?0.35:1);
       if(it.type==='mystery')emoji('🎁',cx,cy,16);else if(it.type==='fuel')emoji('⛽',cx,cy,16);
-      else if(it.type==='equip')drawItem(makeEquip(it.id,it.pro,it.cw),cx,cy,20);else{emoji(ingIc(it.id),cx,cy,16);if(it.type==='seed')text('種',cx+9,cy-8,9,'#bff2c6',800)}
+      else if(it.type==='equip')drawItem(makeEquip(it.id,it.pro,it.cw,it.xl),cx,cy,20);else{emoji(ingIc(it.id),cx,cy,16);if(it.type==='seed')text('種',cx+9,cy-8,9,'#bff2c6',800)}
       {const pr=priceFor(localP(),it,s);text(pr+'G',cx+12,cy+1,11,pr<it.price?'#7fe0a0':S.money>=pr?'#ffe08a':'#ff9c9c',800,'left')}ctx.globalAlpha=a0});
     ctx.globalAlpha=1;
     x+=w+8;
@@ -7370,7 +7396,7 @@ function encItem(it){
   if(!it)return 0;
   switch(it.kind){
     case 'ing':return [0,ING_K.indexOf(it.id),it.step,it.burnt?1:0,it.cnt||0,it.how==='pan'?1:it.how==='pot'?2:it.how==='oven'?3:0,Math.round((it.gt||0)*10),it.q||0];
-    case 'cw':return [10,Math.max(0,CW_K.indexOf(it.type)),it.item?encItem(it.item):0,Math.round((it.cookP||0)*10),Math.round((it.cookB||0)*10)];
+    case 'cw':return [10,Math.max(0,CW_K.indexOf(it.type)),it.item?encItem(it.item):0,Math.round((it.cookP||0)*10),Math.round((it.cookB||0)*10),it.xl?1:0,it.item2?encItem(it.item2):0];
     case 'plate':return [1,it.bare?1:0,it.items.map(x=>[ING_K.indexOf(x.id),x.step,x.burnt?1:0,x.how==='pan'?1:x.how==='pot'?2:x.how==='oven'?3:0]),it.cnt||1];
     case 'dirty':return [7,it.cnt||1];
     case 'cow':return [11];
@@ -7382,7 +7408,7 @@ function encItem(it){
     case 'basket':return [3,it.bonus||0,it.items.map(id=>ING_K.indexOf(id)),encUps(it)];
     case 'power':return [6,UPK.indexOf(it.up)];
     case 'seed':return [4,ING_K.indexOf(it.id)];
-    case 'station':return [5,TILE_K.indexOf(it.st),it.pro||0,it.n||0,encPlant(it.plant),encUps(it),it.top?encItem(it.top):0,it.vs&&it.vs.length?it.vs.map(encItem):0,it.cw?CW_K.indexOf(it.cw)+1:0,it.wp||0];
+    case 'station':return [5,TILE_K.indexOf(it.st),it.pro||0,it.n||0,encPlant(it.plant),encUps(it),it.top?encItem(it.top):0,it.vs&&it.vs.length?it.vs.map(encItem):0,it.cw?CW_K.indexOf(it.cw)+1:0,it.wp||0,it.xl?1:0];
   }
   return 0;
 }
@@ -7393,7 +7419,7 @@ function sendSnap(){
   const tiles=[];
   for(let y=2;y<=6;y++)for(let x=2;x<=IX1;x++){
     const c=S.map[y][x],t=TILE_K.indexOf(c.t);
-    const a=[t,encItem(c.item),Math.round((c.prog||0)*10),Math.round((c.burn||0)*10),encPlant(c.plant),c.pro||0,encUps(c),c.t==='sink'&&(c.dirty||c.clean)?[c.dirty||0,c.clean||0]:0,(c.boostT||0)>0?1:0,c.fast?1:0,c.fire?1:0,Math.round((c.smoke||0)*10),(c.nbT||0)>0?1:0,c.lk&&c.lk.t>0?[ING_K.indexOf(c.lk.id),c.lk.code,Math.round(c.lk.t*10),c.lk.id2?ING_K.indexOf(c.lk.id2):-1]:0,(c.t==='vault'||c.t==='warmer')?[c.vsel||0,(c.vs||[]).map(encItem)]:0,c.cw?CW_K.indexOf(c.cw)+1:0,c.wp||0];
+    const a=[t,encItem(c.item),Math.round((c.prog||0)*10),Math.round((c.burn||0)*10),encPlant(c.plant),c.pro||0,encUps(c),c.t==='sink'&&(c.dirty||c.clean)?[c.dirty||0,c.clean||0]:0,(c.boostT||0)>0?1:0,c.fast?1:0,c.fire?1:0,Math.round((c.smoke||0)*10),(c.nbT||0)>0?1:0,c.lk&&c.lk.t>0?[ING_K.indexOf(c.lk.id),c.lk.code,Math.round(c.lk.t*10),c.lk.id2?ING_K.indexOf(c.lk.id2):-1]:0,(c.t==='vault'||c.t==='warmer')?[c.vsel||0,(c.vs||[]).map(encItem)]:0,c.cw?CW_K.indexOf(c.cw)+1:0,c.wp||0,c.xl?1:0,c.item2?encItem(c.item2):0];
     while(a.length>1&&!a[a.length-1])a.pop();
     tiles.push(a.length===1?t:a);
   }
@@ -7576,7 +7602,7 @@ function applySnap(d){
   let k=0;
   for(let y=2;y<=6;y++)for(let x=2;x<=IX1;x++){
     const a=(d.mp||[])[k++],e=Array.isArray(a)?a:[a];
-    S.map[y][x]={t:TILE_K[e[0]]||'floor',item:decItem(e[1]),prog:n(e[2])/10,burn:n(e[3])/10,plant:decPlant(e[4]),pro:+e[5]||0,ups:decUps(e[6]),dirty:Array.isArray(e[7])?n(e[7][0]):0,clean:Array.isArray(e[7])?n(e[7][1]):0,boostT:e[8]?1:0,fast:!!e[9],fire:e[10]?1:0,smoke:n(e[11])/10,nbT:e[12]?1:0,lk:Array.isArray(e[13])&&ING_K[e[13][0]]?{id:ING_K[e[13][0]],code:n(e[13][1]),t:n(e[13][2])/10,id2:e[13][3]>=0?ING_K[e[13][3]]||null:null}:null,vs:Array.isArray(e[14])?(e[14][1]||[]).map(decItem).filter(Boolean):null,vsel:Array.isArray(e[14])?n(e[14][0]):0,cw:CW_K[(+e[15]||0)-1]||null,wp:+e[16]||0};
+    S.map[y][x]={t:TILE_K[e[0]]||'floor',item:decItem(e[1]),prog:n(e[2])/10,burn:n(e[3])/10,plant:decPlant(e[4]),pro:+e[5]||0,ups:decUps(e[6]),dirty:Array.isArray(e[7])?n(e[7][0]):0,clean:Array.isArray(e[7])?n(e[7][1]):0,boostT:e[8]?1:0,fast:!!e[9],fire:e[10]?1:0,smoke:n(e[11])/10,nbT:e[12]?1:0,lk:Array.isArray(e[13])&&ING_K[e[13][0]]?{id:ING_K[e[13][0]],code:n(e[13][1]),t:n(e[13][2])/10,id2:e[13][3]>=0?ING_K[e[13][3]]||null:null}:null,vs:Array.isArray(e[14])?(e[14][1]||[]).map(decItem).filter(Boolean):null,vsel:Array.isArray(e[14])?n(e[14][0]):0,cw:CW_K[(+e[15]||0)-1]||null,wp:+e[16]||0,xl:+e[17]||0,item2:e[18]?decItem(e[18]):null};
   }  syncDoor();
 
   for(let y=7;y<GH;y++)for(let x=0;x<GW;x++){const c=S.map[y][x];if(c.t==='table'||c.t==='sign'||c.t==='teapot'||c.t==='bench')S.map[y][x]={t:'ground',item:null};else if(c.t==='ground')c.item=null}
@@ -7614,7 +7640,7 @@ function decItem(a){
   const ing=(i,s,b,w)=>{const o={kind:'ing',id:ING_K[i]||'bread',step:+s||0,burnt:!!b};if(w===1)o.how='pan';else if(w===2)o.how='pot';else if(w===3)o.how='oven';return o};
   switch(a[0]){
     case 0:{const o=ing(a[1],a[2],a[3],+a[5]);if(+a[4]>1)o.cnt=Math.min(15,+a[4]);if(+a[6]>0)o.gt=+a[6]/10;if(+a[7]>1)o.q=Math.min(9,+a[7]);return o}
-    case 10:{return {kind:'cw',type:CW_K[+a[1]]||'pan',item:a[2]?decItem(a[2]):null,cookP:n0(a[3])/10,cookB:n0(a[4])/10}}
+    case 10:{return {kind:'cw',type:CW_K[+a[1]]||'pan',item:a[2]?decItem(a[2]):null,cookP:n0(a[3])/10,cookB:n0(a[4])/10,xl:+a[5]||0,item2:a[6]?decItem(a[6]):null}}
     case 1:{const o={kind:'plate',bare:!!a[1],items:(Array.isArray(a[2])?a[2]:[]).slice(0,3).map(x=>ing(x[0],x[1],x[2],+x[3]))};if(+a[3]>1)o.cnt=Math.min(9,+a[3]);return o}
     case 7:return {kind:'dirty',cnt:Math.max(1,Math.min(9,+a[1]||1))};
     case 9:return {kind:'ext'};
@@ -7626,7 +7652,7 @@ function decItem(a){
     case 3:return {kind:'basket',bonus:+a[1]||0,items:(Array.isArray(a[2])?a[2]:[]).map(i=>ING_K[i]).filter(Boolean),ups:decUps(a[3])};
     case 6:return UPK[a[1]]?{kind:'power',up:UPK[a[1]]}:null;
     case 4:return {kind:'seed',id:ING_K[a[1]]||'lettuce'};
-    case 5:{const o={kind:'station',st:TILE_K[a[1]]||'counter',pro:+a[2]||0,plant:decPlant(a[4]),ups:decUps(a[5])};if(a[3])o.n=+a[3];if(a[6])o.top=decItem(a[6]);if(Array.isArray(a[7]))o.vs=a[7].map(decItem).filter(Boolean);if(a[8])o.cw=CW_K[+a[8]-1]||'pan';if(a[9])o.wp=+a[9];return o}
+    case 5:{const o={kind:'station',st:TILE_K[a[1]]||'counter',pro:+a[2]||0,plant:decPlant(a[4]),ups:decUps(a[5])};if(a[3])o.n=+a[3];if(a[6])o.top=decItem(a[6]);if(Array.isArray(a[7]))o.vs=a[7].map(decItem).filter(Boolean);if(a[8])o.cw=CW_K[+a[8]-1]||'pan';if(a[9])o.wp=+a[9];if(a[10])o.xl=1;return o}
   }
   return null;
 }

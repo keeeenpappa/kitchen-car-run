@@ -1685,7 +1685,12 @@ function bringInside(){
 }
 
 // ---------- feedback ----------
-function say(p,m){p.msg=m;p.msgT=1.6}
+// one-line "can't do that" remarks that are not shown any more (the action simply does not happen). Placement, skill, event and minigame hints and the how-to guides are kept.
+const QUIET=['生の食材だけ入る','もう入れられない','この組み合わせは混ぜられない','水は入らない','もうボウルがセットされている','オーブンが使用中','ボウルが空','混ぜ終わった生地だけ焼ける','フライパンが使用中','まだ混ぜ終わっていない','ボウルは使えない',
+  '台がふさがっている','もう乗っている','のせきれない','1台で1種類だけ','もう置けない','台には1枚だけ','ここには置けない','取り出せない','もう入っている','まだ調理中','先に切る','先に焼く','先にミキサー','皿にのらない','皿がいっぱい','切らなくていい','ジューサーに入れない','生の食材だけ置ける',
+  'じょうろは捨てられない','消火器は捨てられない','皿は捨てられない','入れられるのは','保管ボックスがいっぱい','手がふさがっている','保管ボックスは空','ウォーマーは空',
+  'もう満タン','もう実っている','もう水をあげた','もう1人案内している','このテーブルはうまっている','食事中','ここは使用中','運転席に人がいる','カゴがいっぱい','手を空けて消火器を持つ','手を空けて切る','手を空けて座る','水の入ったじょうろを置く','在庫がない','種がない','カゴは空','からっぽ'];
+function say(p,m){if(typeof m==='string'&&QUIET.some(q=>m.startsWith(q)))return;p.msg=m;p.msgT=1.6}
 // ---------- skills (test version: every chef is 包丁職人) ----------
 // skill names are animals (placeholders until the characters are designed)
 const SKILLS={knife:{n:'ビーバー',e:'🦫',d:'自分の切る速さ×2倍',dur:10,cd:40},

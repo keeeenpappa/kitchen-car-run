@@ -4405,11 +4405,8 @@ function drawItem(it,cx,cy,s,inHand){
   if(I.mix&&!it.step&&!it.burnt){const ins=mixOf(it.id).in,n=ins.length;
     ins.forEach((id,k)=>emoji(ingIc(id),cx+(k-(n-1)/2)*s*0.3,cy-s*0.05,n>1?s*0.36:s*0.5));return}
   if(it.burnt){{const im=fimg(badW(it)==='ダメになっている'?'fx_spoiled':'fx_burnt');if(im){const w=s*0.78;ctx.drawImage(im,cx-w/2,cy-w/2,w,w);return}}ctx.fillStyle='#222';ctx.beginPath();ctx.arc(cx,cy,s*0.36,0,7);ctx.fill();emoji('💨',cx,cy,s*0.42);return}
-  ctx.fillStyle='rgba(0,0,0,.16)';ctx.beginPath();ctx.ellipse(cx+1,cy+s*0.26,s*0.24,s*0.07,0,0,7);ctx.fill();
-  emoji(ingEmoji(it),cx,cy,s*0.62);
-  const st=I.steps;
-  st.forEach((k,i)=>{const px=cx-(st.length-1)*5+i*10,py=cy+s*0.38;ctx.fillStyle=i<it.step?'#7fd893':'rgba(0,0,0,.55)';ctx.beginPath();ctx.arc(px,py,4,0,7);ctx.fill()});
-  if(it.step>0){const k=st[it.step-1];text(k==='chop'?'切':k==='cook'?'焼':'混',cx+s*0.34,cy-s*0.32,11,'#fff',800)}
+  ctx.fillStyle='rgba(0,0,0,.16)';ctx.beginPath();ctx.ellipse(cx+1,cy+s*0.33,s*0.3,s*0.08,0,0,7);ctx.fill();
+  emoji(ingEmoji(it),cx,cy,s*0.8);   // (the step dots and the 切 / 焼 mark are gone: the picture is bigger instead)
 }
 const TCOL={sprinkler:'#cfe9f5',drinks:'#ffd6dc',sink:'#cfd8dc',counter:'#e6dcc4',board:'#e6dcc4',stove:'#5b5f66',blender:'#e6dcc4',juicer:'#e6dcc4',oven:'#f0dcc0',warmer:'#ffe6bd',fridge:'#cfe5ef',seedbox:'#c9a777',trash:'#8d969c',serve:'#f6d36a',window:'#9fd2e8',planter:'#7a5434'};
 // soft round shadow on the ground

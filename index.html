@@ -4647,13 +4647,13 @@ function unitBase(c,X,Y,loose){
       ctx.fillStyle=gg;rr(cx-HW,Y-6,HW*2,T+3,5);ctx.fill();
       ctx.fillStyle='#fff4e4';rr(cx-HW+2,Y-4,HW*2-4,6,2);ctx.fill();ctx.fillStyle='#e8738e';rr(cx-11,Y-2.4,22,2.8,1.4);ctx.fill();   // the sign: a plain pink bar (no text: it would be too small to read)
       // the window: 3 x 2 cans
-      ctx.fillStyle='#3a4046';rr(cx-HW+2,Y+4,26,20,3);ctx.fill();
-      gg=ctx.createLinearGradient(0,Y+5,0,Y+23);gg.addColorStop(0,'#cfeaff');gg.addColorStop(1,'#8fc4ee');ctx.fillStyle=gg;rr(cx-HW+3.5,Y+5.5,23,17,2);ctx.fill();
-      {const cw=(23-2)/3,ch=(17-2)/2;for(let r=0;r<2;r++)for(let c=0;c<3;c++){const px=cx-HW+3.5+1+c*cw+1,py=Y+5.5+1+r*ch+1;ctx.fillStyle=COLS[(r*3+c)%6];rr(px,py,cw-2,ch-2,1);ctx.fill()}}
+      ctx.fillStyle='#3a4046';rr(cx-HW+2,Y+4,26,24,3);ctx.fill();
+      gg=ctx.createLinearGradient(0,Y+5,0,Y+27);gg.addColorStop(0,'#cfeaff');gg.addColorStop(1,'#8fc4ee');ctx.fillStyle=gg;rr(cx-HW+3.5,Y+5.5,23,20.4,2);ctx.fill();
+      {const cw=(23-2)/3,ch=(20.4-2)/2;for(let r=0;r<2;r++)for(let c=0;c<3;c++){const px=cx-HW+3.5+1+c*cw+1,py=Y+5.5+1+r*ch+1;ctx.fillStyle=COLS[(r*3+c)%6];rr(px,py,cw-2,ch-2,1);ctx.fill()}}
       // the buttons on the right: a dark strip with three big round buttons
-      ctx.fillStyle='#2d3a46';rr(cx+HW-12,Y+4,10,20,2);ctx.fill();for(let k=0;k<3;k++){ctx.fillStyle=COLS[k];ctx.beginPath();ctx.arc(cx+HW-7,Y+9+k*5.5,2.2,0,7);ctx.fill()}
+      ctx.fillStyle='#2d3a46';rr(cx+HW-12,Y+4,10,24,2);ctx.fill();for(let k=0;k<3;k++){ctx.fillStyle=COLS[k];ctx.beginPath();ctx.arc(cx+HW-7,Y+9.5+k*6.6,2.2,0,7);ctx.fill()}
       // the drop-out slot
-      ctx.fillStyle='#252a2f';rr(cx-HW+3,Y+28,HW*2-6,9,2);ctx.fill();
+      ctx.fillStyle='#252a2f';rr(cx-HW+3,Y+33,HW*2-6,9,2);ctx.fill();   // (lowered by half its height)
       ctx.fillStyle='rgba(255,255,255,.3)';rr(cx-HW+1.5,Y-3,1.8,T-5,1);ctx.fill();
       break}
     case 'fridge':{

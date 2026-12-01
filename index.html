@@ -5637,15 +5637,19 @@ function drawRestFx(p,X,Y,front){   /* resting on the bench: a soft green glow u
   }
   ctx.globalAlpha=1;
 }
-function drawBenchTile(c,X,Y){
-  {const im=fimg(c.bs===1?'st_bench_r':'st_bench_l')||fimg('st_bench_l');if(im){softShadow(X+T/2,Y+T*0.92,T*0.5,5,.3);ctx.drawImage(im,X,Y,T,T);return}}   /* one half of the bench: a wooden seat with legs; the left / right half has the rounded end */
-  const L=c.bs!==1,R=c.bs!==0,x0=X+(L?4:0),x1=X+T-(R?4:0);
-  softShadow(X+T/2,Y+T*0.78,T*0.5,6,.3);
-  ctx.fillStyle='#7a4c28';ctx.fillRect(x0+(L?4:0),Y+T*0.58,6,T*0.26);ctx.fillRect(x1-(R?4:0)-6,Y+T*0.58,6,T*0.26);
-  const g=ctx.createLinearGradient(0,Y+T*0.32,0,Y+T*0.62);g.addColorStop(0,'#e0b073');g.addColorStop(1,'#b9854a');
-  ctx.fillStyle=g;rr(x0,Y+T*0.32,x1-x0,T*0.3,[L?8:0,R?8:0,R?8:0,L?8:0]);ctx.fill();
-  ctx.strokeStyle='rgba(90,55,20,.4)';ctx.lineWidth=1.5;ctx.stroke();
-  ctx.strokeStyle='rgba(255,255,255,.35)';ctx.beginPath();ctx.moveTo(x0+4,Y+T*0.36);ctx.lineTo(x1-4,Y+T*0.36);ctx.stroke();
+function drawBenchTile(c,X,Y){   /* one half of the park bench (2 tiles wide): the whole bench is drawn and clipped to this half; low two-slat back, wooden seat, dark iron legs and arms */
+  const right=c.bs===1,X0=right?X-T:X,W2=T*2;
+  ctx.save();ctx.beginPath();ctx.rect(X,Y-10,T,T+14);ctx.clip();roundShadow(X0+T,Y+T*0.9,T*0.95,6,.4);ctx.restore();   // (the shadow is clipped exactly to this half so the two halves do not overlap)
+  ctx.save();ctx.beginPath();ctx.rect(X-2,Y-10,T+4,T+14);ctx.clip();
+  const slat=(x,y,w,h)=>{const gg=ctx.createLinearGradient(0,y,0,y+h);gg.addColorStop(0,'#e0b073');gg.addColorStop(1,'#b9854a');ctx.fillStyle=gg;rr(x,y,w,h,Math.min(3,h/2));ctx.fill();ctx.strokeStyle='rgba(60,35,10,.3)';ctx.lineWidth=.8;ctx.stroke()};
+  const iron=(x,y,w,h)=>{ctx.fillStyle='#3a4046';rr(x,y,w,h,1.2);ctx.fill()};
+  const bt=Y+T*0.22;
+  for(let k=0;k<2;k++)slat(X0+6,bt+k*8,W2-12,6.5);   // the low back
+  iron(X0+10,bt,4,T*0.52);iron(X0+W2-14,bt,4,T*0.52);
+  slat(X0+2,Y+T*0.5,W2-4,T*0.16);   // the seat
+  for(const x of [X0+8,X0+W2-12]){iron(x,Y+T*0.62,4,T*0.28);iron(x-3,Y+T*0.84,10,3)}   // legs
+  ctx.strokeStyle='#3a4046';ctx.lineWidth=3;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(X0+8,Y+T*0.5);ctx.quadraticCurveTo(X0+2,Y+T*0.46,X0+4,Y+T*0.58);ctx.moveTo(X0+W2-8,Y+T*0.5);ctx.quadraticCurveTo(X0+W2-2,Y+T*0.46,X0+W2-4,Y+T*0.58);ctx.stroke();ctx.lineCap='butt';   // the arms
+  ctx.restore();
 }
 function drawVaultTile(c,X,Y){
   {const im=fimg('st_vault');if(im){ctx.drawImage(im,X,Y,T,T);const vs=c.vs||[];vs.forEach((it,k)=>{drawItem(it,X+T*(0.2+0.3*k),Y+T*0.4,T*0.3)});return}}   /* a small steel cabinet with 3 shelf slots; what is inside shows */

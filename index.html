@@ -2491,10 +2491,10 @@ function doAct(p,c,tx,ty,dt){
     else say(p,'燃えている！ 消火器で消す');
   }else if(p.hold&&p.hold.kind==='ext')p.actT+=dt;
   if(c.t==='board'&&c.item&&nextStep(c.item)==='chop'&&p.hold){say(p,'手を空けて切る');return}
-  if(c.t==='board'&&c.item&&nextStep(c.item)==='chop'){c.prog+=dt*pupSp(p,'chp',0.08)*Math.max((p.skT||0)>0&&skillOf(p)===SKILLS.knife?2:1,herdMul(p));if(c.prog>=chopT(c)){c.item.step++;c.prog=0;act(p,'chop')}return}
+  if(c.t==='board'&&c.item&&nextStep(c.item)==='chop'){p.wkNow=1;c.prog+=dt*pupSp(p,'chp',0.08)*Math.max((p.skT||0)>0&&skillOf(p)===SKILLS.knife?2:1,herdMul(p));if(c.prog>=chopT(c)){c.item.step++;c.prog=0;act(p,'chop')}return}
   if(c.t==='planter'&&c.plant&&c.plant.t>=ING[c.plant.id].grow){harvest(c,tx,ty,p);act(p,'harvest');p.lock=true;return}
   if(c.t==='sink'&&!p.hold&&(c.dirty||0)>0){   // washing: hold 作業, one plate every WASH s (keeps going while held)
-    p.actT+=dt*pupSp(p,'wsh',0.1)*Math.max((p.skT||0)>0&&p.skill==='wash'?2:1,herdMul(p));if(p.actT>=WASH*proMul(c)){p.actT=0;c.dirty--;act(p,'wash');c.clean=(c.clean||0)+1;sfx('washed');float(tx+.5,ty,'✨','#cdeeff')}
+    p.wkNow=2;p.actT+=dt*pupSp(p,'wsh',0.1)*Math.max((p.skT||0)>0&&p.skill==='wash'?2:1,herdMul(p));if(p.actT>=WASH*proMul(c)){p.actT=0;c.dirty--;act(p,'wash');c.clean=(c.clean||0)+1;sfx('washed');float(tx+.5,ty,'✨','#cdeeff')}
     return}
   if(c.t==='sink'&&p.hold&&p.hold.kind==='can'){
     if(p.hold.water>=canCap(p.hold)){say(p,'もう満タン');p.lock=true;return}
@@ -3997,7 +3997,7 @@ function update(dt){
   }
   // players
   S.players.forEach((p,i)=>{
-    NET.quietFx=NET.role==='host'&&i>0;
+    NET.quietFx=NET.role==='host'&&i>0;p.wkNow=0;   // (set to 1 / 2 below while the chef is chopping / washing)
     let inp=(S.phase==='stop'&&S.sub==='closing')?NOINP:readInput(i);   // closing time: everyone stands still
     if(S.phase==='layout'){if((S.layLock||0)>0)p.actWait=true;if(p.actWait){if(inp.act)inp={...inp,act:false};else if(!((S.layLock||0)>0))p.actWait=false}}   // a button held over from the last screen stays ignored until it is let go   // layout: 作業 ignored (持つ still works, so the bot menu can open) for 3 s after the last screen (movement still works)
     if((p.frz||0)>0){p.frz-=dt;inp=NOINP}
@@ -5969,12 +5969,14 @@ function chefTint(key,col){   // a *_tint layer multiplied by the player colour,
 }
 // what goes under the shoes (bee wings, a tail seen from the side) and over them (clothes, paws, head, hat), per animal / colour / direction
 const HAT_POS={"beaver":{"front":[0,10],"side":[-7,10],"back":[0,10]},"bee":{"front":[0,0],"side":[0,0],"back":[0,0]},"rabbit":{"front":[0,0],"side":[0,0],"back":[0,0]},"otter":{"front":[0,0],"side":[0,0],"back":[0,0]},"cat":{"front":[0,8],"side":[-5,8],"back":[0,8]},"squirrel":{"front":[0,0],"side":[4,0],"back":[0,0]},"fox":{"front":[0,16],"side":[-6,16],"back":[0,16]},"gorilla":{"front":[0,0],"side":[0,0],"back":[0,0]},"dragon":{"front":[0,0],"side":[0,0],"back":[0,0]},"horse":{"front":[0,14],"side":[-6,14],"back":[0,14]},"elephant":{"front":[0,12],"side":[-5,12],"back":[0,12]},"lion":{"front":[0,0],"side":[4,0],"back":[0,0]},"meerkat":{"front":[0,6],"side":[0,6],"back":[0,6]},"octopus":{"front":[0,0],"side":[0,0],"back":[0,0]},"hamster":{"front":[0,14],"side":[-5,14],"back":[0,14]},"canary":{"front":[0,12],"side":[-4,12],"back":[0,12]}};
-function chefLayers(an,col,dir,sk,puff,left){
-  an=artAn(an);sk=(sk||[]).filter(k=>SKINS[k]);puff=!!puff&&!!CHEF.img[an+'_head_'+dir+'_puff'];left=!!left&&dir==='side';
-  const ck='l|'+an+'|'+col+'|'+dir+'|'+sk.join(',')+(puff?'|p':'')+(left?'|L':'');let L=CHEF.cache.get(ck);if(L)return L;
+function chefLayers(an,col,dir,sk,puff,left,split){
+  an=artAn(an);if(split&&an==='octopus')return null;   // (split: body + paws + head as separate layers, for the working hands; the octopus keeps its one picture)
+  sk=(sk||[]).filter(k=>SKINS[k]);puff=!!puff&&!!CHEF.img[an+'_head_'+dir+'_puff'];left=!!left&&dir==='side';
+  const ck='l|'+an+'|'+col+'|'+dir+'|'+sk.join(',')+(puff?'|p':'')+(left?'|L':'')+(split?'|S':'');let L=CHEF.cache.get(ck);if(L)return L;
   const mk=()=>{const c=document.createElement('canvas');c.width=c.height=CSZ;const g=c.getContext('2d');g.scale(CSZ/256,CSZ/256);return [c,g]};
-  const [uc,ug]=mk(),[oc,og]=mk(),I=k=>CHEF.img[k],put=(g,k,dx,dy,flip)=>{const im=I(k);if(!im||!im.naturalWidth)return;
+  const [uc,ug]=mk(),[oc,og0]=mk(),I=k=>CHEF.img[k],put=(g,k,dx,dy,flip)=>{const im=I(k);if(!im||!im.naturalWidth)return;
     if(flip){g.save();g.translate(256,0);g.scale(-1,1);g.drawImage(im,-(dx||0),dy||0,256,256);g.restore()}else g.drawImage(im,dx||0,dy||0,256,256)};
+  let og=og0,pr=null,pl=null,ob=null,pg1=null,pg2=null,obg=null;if(split){[pr,pg1]=mk();[pl,pg2]=mk();[ob,obg]=mk()}
   const oct=an==='octopus',hp=(HAT_POS[an]&&HAT_POS[an][dir])||[0,0];   // the default chef hat's fit per chef / direction (chef-default-hat-fit-v2)   // per-animal rules from the corrections-v6 delivery
   const hideTail=sk.some(k=>SKINS[k].slot==='tail');
   if(an==='bee')put(ug,'bee_wings_'+dir);
@@ -5983,16 +5985,17 @@ function chefLayers(an,col,dir,sk,puff,left){
   // a 'front' skin is worn over the coat without its apron
   const bk='body_'+dir+(sk.some(k=>SKINS[k].slot==='front')&&I('body_'+dir+'_noapron_base')?'_noapron':'');
   const body=()=>{og.drawImage(chefTint(bk+'_tint',col),0,0,256,256);put(og,bk+'_base');for(const k of sk)put(og,'skin_'+k+'_strap_'+dir)};
-  const dy=dir==='back'?-2:0,paws=()=>{put(og,an+'_paw',0,dy);put(og,an+'_paw',0,dy,true)};
+  const dy=dir==='back'?-2:0,paws=()=>{if(split){put(pg1,an+'_paw',0,dy);put(pg2,an+'_paw',0,dy,true)}else{put(og,an+'_paw',0,dy);put(og,an+'_paw',0,dy,true)}};
   const rearTail=k=>dir==='back'&&SKINS[k].slot==='tail';
   for(const k of sk)if(SKINS[k].ph==='before_body'&&!rearTail(k))drawSkinPart(og,k,dir,left);
   if(oct&&dir!=='side'){paws();body()}   // octopus arms hang from under the sleeves
   else{body();
     if(dir==='back'&&!oct&&!hideTail)put(og,an+'_tail_back');
-    if(dir==='side'){put(og,I(an+'_paw_side')?an+'_paw_side':an+'_paw',-53,0);
+    if(dir==='side'){put(split?pg1:og,I(an+'_paw_side')?an+'_paw_side':an+'_paw',-53,0);
       if(oct){const k=CSZ/256,sl=[88*k,180*k,32*k,25*k];   // the sleeve cuff goes back over the arm
         og.drawImage(chefTint('body_side_tint',col),...sl,88,180,32,25);const bi=I('body_side_base');if(bi&&bi.naturalWidth)og.drawImage(bi,...sl,88,180,32,25)}}
     else paws()}
+  if(split)og=obg;   // from here on (head, hat, skins) goes to the third layer
   const early=k=>k==='hamster_scarf';   // the scarf goes under the head, so the chin (normal or puffed) covers its top
   for(const k of sk)if(early(k))drawSkinPart(og,k,dir,left);
   for(const k of sk)if(SKINS[k].ph==='after_paws_before_head')drawSkinPart(og,k,dir,left);
@@ -6000,8 +6003,14 @@ function chefLayers(an,col,dir,sk,puff,left){
   const hat=sk.find(k=>SKINS[k].slot==='hat');
   if(hat)drawSkinPart(og,hat,dir,left);else{og.drawImage(chefTint('hat_'+dir+'_tint',col),hp[0],hp[1],256,256);put(og,'hat_'+dir+'_base',hp[0],hp[1])}
   for(const k of sk)if(SKINS[k].slot!=='hat'&&!early(k)&&(rearTail(k)||!SKINS[k].ph||SKINS[k].ph==='after_head'||SKINS[k].ph==='after_hat'))drawSkinPart(og,k,dir,left);
-  L={under:uc,over:oc};CHEF.cache.set(ck,L);return L;
+  L=split?{under:uc,a:oc,b:ob,pr:pr,pl:dir==='side'?null:pl}:{under:uc,over:oc};CHEF.cache.set(ck,L);return L;
 }
+// where the (right) paw sits in the 256 picture: the centre of its opaque pixels (for the tool held in it)
+const PAWC={};
+function pawCenter(an,dir){const key=an+'|'+dir;if(PAWC[key])return PAWC[key];const k=(dir==='side'&&CHEF.img[an+'_paw_side'])?an+'_paw_side':an+'_paw',im=CHEF.img[k];if(!im||!im.naturalWidth)return null;
+  const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');g.drawImage(im,0,0,256,256);let d;try{d=g.getImageData(0,0,256,256).data}catch(e){return null}
+  let sx=0,sy=0,n=0;for(let y=0;y<256;y+=2)for(let x=0;x<256;x+=2)if(d[(y*256+x)*4+3]>128){sx+=x;sy+=y;n++}
+  return PAWC[key]=n?[sx/n,sy/n]:[128,160]}
 function drawChefSprite(p,X,Y){
   const an=SKILL_ANIMAL[(p&&p.skill)||'knife']||'beaver',col=PCOL[p.i];
   const side=p.dx!==0,dir=side?'side':p.dy===-1?'back':'front',flip=p.dx<0;
@@ -6011,11 +6020,33 @@ function drawChefSprite(p,X,Y){
    ctx.fillStyle=sg;ctx.beginPath();ctx.ellipse(X,Y+15,17,6,0,0,7);ctx.fill()}
   const L=chefLayers(an,col,dir,skinsOf(p),p.pouch&&p.pouch.length,flip),W=256*CHEF_K,ox=X-128*CHEF_K,oy=Y+16-240*CHEF_K;
   const img=(c,dx,dy)=>{if(flip){ctx.save();ctx.translate(X,0);ctx.scale(-1,1);ctx.drawImage(c,-W/2+(dx||0),oy+(dy||0),W,W);ctx.restore()}else ctx.drawImage(c,ox+(dx||0),oy+(dy||0),W,W)};
+  const wk=p.wkNow||0,LS=wk?chefLayers(an,col,dir,skinsOf(p),p.pouch&&p.pouch.length,flip,true):null;
   img(L.under,0,-bob);
   // the two shoes step while walking (the only part drawn every frame on its own)
   const shoe=chefTint(side?'shoe_side_tint':'shoe_front_tint',col);
   for(const s of [-1,1]){const dx=s*12*CHEF_K+(side?s*st:0),dy=side?0:s*st*0.6;img(shoe,dx,dy)}
-  img(L.over,0,-bob);
+  if(LS&&LS.a){   // chopping (wk 1) or washing (wk 2): the paws move on their own and a knife / sponge is in the hand
+    const K=CHEF_K,ph2=S.t*(wk===1?15:9)+p.i,sn=Math.sin(ph2);
+    let ox1=0,oy1=0,ox2=0,oy2=0;
+    if(wk===1){const u=Math.max(0,sn);oy1=-22*u*u;oy2=-6*Math.max(0,-sn)}   // chop: the knife hand lifts and comes down, the other hand steadies
+    else{ox1=sn*13;ox2=-sn*13;oy1=-Math.abs(sn)*3}   // wash: both hands scrub from side to side
+    img(LS.a,0,-bob);
+    if(LS.pl)img(LS.pl,ox2*K,oy2*K-bob);
+    if(LS.pr)img(LS.pr,ox1*K,oy1*K-bob);
+    const pc=pawCenter(an,dir);
+    if(pc){const sx=pc[0]+(dir==='side'?-53:0)+ox1,sy=pc[1]+oy1,wx=X+(flip?-1:1)*(sx-128)*K,wy=oy+sy*K-bob,fl=flip?-1:1;
+      ctx.save();ctx.translate(wx,wy);
+      if(wk===1){   // a pointed chef's knife held by its handle, the blade pointing down at the board
+        ctx.scale(fl*0.5,0.5);ctx.rotate(-Math.PI/2+(side?0.5:0));ctx.translate(-10,0);
+        const kg=ctx.createLinearGradient(0,-5,0,4);kg.addColorStop(0,'#f7fafc');kg.addColorStop(1,'#9aa6ae');ctx.fillStyle=kg;
+        ctx.beginPath();ctx.moveTo(-15.5,1.6);ctx.quadraticCurveTo(-8,-5.2,3,-4);ctx.lineTo(4,3.4);ctx.quadraticCurveTo(-8,3.6,-15.5,1.6);ctx.closePath();ctx.fill();
+        ctx.fillStyle='#b8c0c6';rr(3.5,-4,2.2,7.6,1);ctx.fill();ctx.fillStyle='#3b2a20';rr(5.5,-2.6,10.5,5.2,2.4);ctx.fill()}
+      else{   // a yellow sponge with a few soap bubbles rising
+        ctx.fillStyle='#ffd84a';rr(-5.5,-3.2,11,6.4,2.4);ctx.fill();ctx.fillStyle='#e8b820';ctx.fillRect(-5.5,1.4,11,1.8);
+        ctx.fillStyle='rgba(255,255,255,.85)';for(let k=0;k<3;k++){const a=(S.t*1.3+k*0.33+p.i*0.1)%1;ctx.globalAlpha=.9*(1-a);ctx.beginPath();ctx.arc(-3+k*3.4,-5-a*9,1.3+k*0.4,0,7);ctx.fill()}ctx.globalAlpha=1}
+      ctx.restore()}
+    img(LS.b,0,-bob);
+  }else img(L.over,0,-bob);
 }
 // ---------- character select: every player picks an animal (= skill) at the same time ----------
 const SEL_COLS=8, SEL_T=1.4, SEL_HOLD=1.0;   // countdown once everyone is OK; how long the host holds 作業 to start at once
@@ -7468,7 +7499,7 @@ function sendSnap(){
     mp:tiles,gr:ground,tb:tablesList().map(([x,y])=>{const c=S.map[y][x],it=c.item;return [x,y,it&&it.kind==='dirty'?it.cnt||1:0,c.pro||0]}),sg:S.map.flatMap((r,y)=>r.map((c,x)=>c.t==='sign'?[x,y]:null)).filter(Boolean),tp:S.map.flatMap((r,y)=>r.map((c,x)=>c.t==='teapot'?[x,y]:null)).filter(Boolean),bch:S.map.flatMap((r,y)=>r.map((c,x)=>c.t==='bench'&&c.bs===0?[x,y]:null)).filter(Boolean),
     pl:S.players.map(p=>[Math.round(p.x*100),Math.round(p.y*100),p.dx,p.dy,encItem(p.hold),p.msgT>0?p.msg:'',Math.round(Math.max(0,p.msgT)*10),
       p.menu?mk(p.menu.kind):0,p.menu?(p.menu.kind==='vault'||p.menu.kind==='warmer'?p.menu.sel+100*(p.menu.tx+30*p.menu.ty):p.menu.sel):0,Math.round((p.actT||0)*100),p.cur,
-      p.g?[GOBJ_K.indexOf(p.g.obj),p.g.st,Math.round(p.g.v*100),p.g.need,p.g.seq,p.g.item?ING_K.indexOf(p.g.item):-1]:0,p.mk?1:0,p.seat?1:0,Math.round((p.skT||0)*10),Math.round((p.skCD||0)*10),SKILL_K.indexOf(p.skill),encItem(p.hold2),p.sel?[p.sel.cur,p.sel.ok?1:0]:0,skinsOf(p).map(k=>SKIN_K.indexOf(k)),Math.round((p.wpT||0)*100),(p.pouch||[]).map(encItem),p.pouchSel?p.pouchSel.k:-1,p.bn?1:0,Math.round((p.dkT||0)*10)]),
+      p.g?[GOBJ_K.indexOf(p.g.obj),p.g.st,Math.round(p.g.v*100),p.g.need,p.g.seq,p.g.item?ING_K.indexOf(p.g.item):-1]:0,p.mk?1:0,p.seat?1:0,Math.round((p.skT||0)*10),Math.round((p.skCD||0)*10),SKILL_K.indexOf(p.skill),encItem(p.hold2),p.sel?[p.sel.cur,p.sel.ok?1:0]:0,skinsOf(p).map(k=>SKIN_K.indexOf(k)),Math.round((p.wpT||0)*100),(p.pouch||[]).map(encItem),p.pouchSel?p.pouchSel.k:-1,p.bn?1:0,Math.round((p.dkT||0)*10),p.wkNow||0]),
     cu:S.cust.map(c=>[REC_K.indexOf(c.order),Math.round(c.pat/c.max*100),c.hue,CST_K.indexOf(c.st),c.by,c.tx,c.ty,Math.round((c.lx||0)*100),Math.round((c.ly||0)*100),c.mad?1:0,CTYPE_K.indexOf(c.type||'normal'),c.order2?REC_K.indexOf(c.order2):-1,c.got?(c.got[0]?1:0)+(c.got[1]?2:0):-1,c.kidAway||0,Math.round((c.kx||0)*100),Math.round((c.ky||0)*100),c.st==='eat'&&c.t<=0?1:0,CUST_ALL.indexOf(c.an),c.orders?[c.orders.map(o=>REC_K.indexOf(o)),c.got.reduce((a,g,i)=>a+(g?1<<i:0),0),c.ans.map(a=>CUST_ALL.indexOf(a)),c.hues]:0]),
     sh:S.shops.map(s=>[Math.round(s.x*100),ALLSHOPS.indexOf(s.type),Math.round((s.fade||0)*100),s.items.map(encOffer),s.fox?1:0]),
     mk:S.phase==='stop'?S.market.map(encOffer):[],
@@ -7650,7 +7681,7 @@ function applySnap(d){
     Object.assign(p,{i,nx,ny,dx:n(a[2]),dy:n(a[3]),hold:decItem(a[4]),msg:String(a[5]||''),msgT:n(a[6])/10,
       menu:a[7]===3||a[7]===4?{kind:a[7]===4?'warmer':'vault',sel:n(a[8])%100,tx:Math.floor(n(a[8])/100)%30,ty:Math.floor(n(a[8])/3000)}:a[7]?{kind:a[7]===1?'fridge':'seedbox',sel:n(a[8])}:null,actT:n(a[9])/100,cur:n(a[10]),
       g:Array.isArray(a[11])&&GOBJ_K[a[11][0]]?{obj:GOBJ_K[a[11][0]],st:n(a[11][1]),v:n(a[11][2])/100,need:n(a[11][3]),seq:Array.isArray(a[11][4])?a[11][4].slice(0,4).map(n):[],item:ING_K[a[11][5]]||null,x:0,y:0}:null,mk:!!a[12],seat:a[13]?{x:0,y:0}:null,skT:n(a[14])/10,skCD:n(a[15])/10,skill:SKILL_K[n(a[16])]||'knife',hold2:decItem(a[17]),sel:Array.isArray(a[18])?{cur:n(a[18][0]),ok:!!a[18][1]}:null,skn:Array.isArray(a[19])?a[19].slice(0,3).map(x=>SKIN_K[n(x)]).filter(Boolean):[],wpT:n(a[20])/100});
-    p.pouch=Array.isArray(a[21])?a[21].map(decItem).filter(Boolean):[];p.pouchSel=a[22]!=null&&n(a[22])>=0?{k:n(a[22])}:null;p.bn=a[23]?{g:1}:null;p.dkT=n(a[24])/10;
+    p.pouch=Array.isArray(a[21])?a[21].map(decItem).filter(Boolean):[];p.pouchSel=a[22]!=null&&n(a[22])>=0?{k:n(a[22])}:null;p.bn=a[23]?{g:1}:null;p.dkT=n(a[24])/10;p.wkNow=n(a[25]);
     if(Math.hypot(p.x-nx,p.y-ny)>1.5){p.x=nx;p.y=ny}
     p.tx=Math.floor(nx)+p.dx;p.ty=Math.floor(ny)+p.dy;return p});
   S.cust=(Array.isArray(d.cu)?d.cu:[]).map(a=>({order:REC_K[a[0]]||'burger',pat:n(a[1]),max:100,hue:n(a[2]),st:CST_K[a[3]]||'wait',by:n(a[4]),tx:n(a[5]),ty:n(a[6]),lx:n(a[7])/100,ly:n(a[8])/100,mad:!!a[9],type:CTYPE_K[n(a[10])]||'normal',order2:n(a[11])>=0&&a[11]!=null?REC_K[a[11]]:undefined,got:a[12]!=null&&n(a[12])>=0?[!!(n(a[12])&1),!!(n(a[12])&2)]:undefined,kidAway:n(a[13]),kx:n(a[14])/100,ky:n(a[15])/100,t:n(a[16])?0:1,an:CUST_ALL[n(a[17])],...(Array.isArray(a[18])&&Array.isArray(a[18][0])?(()=>{const o=a[18][0].slice(0,6).map(x=>REC_K[n(x)]||'burger'),gm=n(a[18][1]);return {orders:o,got:o.map((_,i)=>!!(gm&(1<<i))),ans:(a[18][2]||[]).slice(0,3).map(x=>CUST_ALL[n(x)]),hues:(a[18][3]||[]).slice(0,3).map(n)}})():{})}));

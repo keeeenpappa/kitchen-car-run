@@ -6028,8 +6028,12 @@ function drawChefSprite(p,X,Y){
   if(LS&&LS.a){   // chopping (wk 1) or washing (wk 2): the paws move on their own and a knife / sponge is in the hand
     const K=CHEF_K,ph2=S.t*(wk===1?15:9)+p.i,sn=Math.sin(ph2);
     let ox1=0,oy1=0,ox2=0,oy2=0;
-    if(wk===1){const u=Math.max(0,sn);oy1=-22*u*u;oy2=-6*Math.max(0,-sn)}   // chop: the knife hand lifts and comes down, the other hand steadies
-    else{ox1=sn*13;ox2=-sn*13;oy1=-Math.abs(sn)*3}   // wash: both hands scrub from side to side
+    if(wk===1){   // chop: the knife hand lifts and comes down; it lands exactly when the 「トン」 sounds (the chop beat), the other hand steadies
+      if(AU&&AU.chopOn&&AU.chopT>0){const u=1-Math.min(1,AU.chopT/0.21),h=Math.pow(Math.sin(Math.PI*u),1.2);oy1=-22*h;oy2=-4*(0.5+0.5*Math.cos(2*Math.PI*u))}
+      else{const u=Math.max(0,sn);oy1=-22*u*u;oy2=-6*Math.max(0,-sn)}}
+    else{   // wash: both hands scrub from side to side; every 「ゴシ」 sound is the end of one stroke
+      if(AU&&AU.scrubOn&&AU.scrubDur>0){const q=1-Math.min(1,Math.max(0,AU.scrubT/AU.scrubDur)),e=q*q*(3-2*q),d=AU.scrubDir||1;ox1=(-d+2*d*e)*13;ox2=-ox1;oy1=-Math.sin(Math.PI*q)*3}
+      else{ox1=sn*13;ox2=-sn*13;oy1=-Math.abs(sn)*3}}
     img(LS.a,0,-bob);
     if(LS.pl)img(LS.pl,ox2*K,oy2*K-bob);
     if(LS.pr)img(LS.pr,ox1*K,oy1*K-bob);
@@ -7963,7 +7967,8 @@ function auState(dt){
   }
   // scrubbing at a sink (作業 held, hands empty, dirty plates in it)
   const scrub=live&&S.players.some(p=>{const c=tile(p.tx,p.ty);return c&&c.t==='sink'&&!p.hold&&(c.dirty||0)>0&&p.actT>0});
-  if(scrub){AU.scrubT=(AU.scrubT||0)-dt;if(AU.scrubT<=0){play('scrub');AU.scrubT=0.13+Math.random()*0.06}}
+  AU.scrubOn=scrub;AU.chopOn=chop;   // (the chefs' hands follow these two beats)
+  if(scrub){AU.scrubT=(AU.scrubT||0)-dt;if(AU.scrubT<=0){play('scrub');AU.scrubDir=-(AU.scrubDir||1);AU.scrubDur=0.13+Math.random()*0.06;AU.scrubT=AU.scrubDur}}
   if(chop){AU.chopT-=dt;if(AU.chopT<=0){play('chop');AU.chopT=0.21}}else AU.chopT=0;
   if(warn){AU.warnT-=dt;if(AU.warnT<=0){play('warn');AU.warnT=0.45}}else AU.warnT=0;
   if(siz){AU.popT-=dt;if(AU.popT<=0){play('pop');AU.popT=0.05+Math.random()*0.18}}

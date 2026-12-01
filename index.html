@@ -4279,6 +4279,7 @@ function goldSpark(x,y,s){const t=S?S.t:0,r=s*0.2,a=0.75+0.25*Math.sin(t*5);ctx.
   ctx.fillStyle='#fff3a8';ctx.strokeStyle='#e0a800';ctx.lineWidth=1.6;star(0,0,r);ctx.fill();ctx.stroke();
   ctx.fillStyle='#ffe066';star(r*0.8,r*0.7,r*0.5);ctx.fill();ctx.stroke();ctx.restore()}
 function drawCw(type,cx,cy,s,xl){   // s: the size an item is drawn at (the pan is about 0.76 of it wide); xl: the ★特大 one (a bit bigger, with a pink ★)
+  if(type!=='bowl')s*=1.25;   // the pan / pot are bigger than the food in them (they may stick out over the top edge, like the mixer)
   if(xl)s*=1.2;
   if(type==='bowl')artBowl(cx,cy-s*0.06,s*0.72);
   else if(type==='pot')artPot(cx,cy-s*0.1,s*0.74);

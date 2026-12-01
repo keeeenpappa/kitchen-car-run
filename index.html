@@ -4629,14 +4629,12 @@ function unitBase(c,X,Y,loose){
     case 'juicer':{
       b=box3d(X,Y,'#ffd9a8','#d9893a');juicerBody(b);   // orange: not mistaken for the mixer
       break}
-    case 'sprinkler':{   // a light-blue box with a tank and a sprinkler head; the watering can goes on top of it
+    case 'sprinkler':{   // a light-blue box with a garden sprinkler on it: a post and a two-arm head with a little spray; the watering can goes on top of it
       b=box3d(X,Y,'#d8eef8','#4f93b3');
       ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(b.cx-9,b.fy+b.fh/2,2.6,0,7);ctx.fill();ctx.fillStyle='#7fd8ff';ctx.beginPath();ctx.arc(b.cx+9,b.fy+b.fh/2,2,0,7);ctx.fill();
-      let g=ctx.createLinearGradient(b.cx-9,0,b.cx+9,0);g.addColorStop(0,'#6fb4d6');g.addColorStop(0.45,'#bfe3f3');g.addColorStop(1,'#5a9cc0');
-      ctx.fillStyle=g;rr(b.cx-9,b.cy-3,18,13,5);ctx.fill();ctx.strokeStyle='rgba(40,90,120,.5)';ctx.lineWidth=0.9;rr(b.cx-9,b.cy-3,18,13,5);ctx.stroke();
-      ctx.fillStyle='#e8f6fc';cwEll(b.cx,b.cy-3,9,3.2);ctx.fill();ctx.strokeStyle='rgba(40,90,120,.5)';cwEll(b.cx,b.cy-3,9,3.2);ctx.stroke();
-      ctx.fillStyle='#3d8fb8';rr(b.cx-2,b.cy-9,4,6.5,1.5);ctx.fill();ctx.fillStyle='#2b6f93';rr(b.cx-6,b.cy-11.5,12,3.5,1.7);ctx.fill();
-      for(const dx of [-4.5,0,4.5]){ctx.fillStyle='#bfe9ff';ctx.beginPath();ctx.arc(b.cx+dx,b.cy-12.2,0.9,0,7);ctx.fill()}
+      ctx.fillStyle='#2b6f93';rr(b.cx-6,b.cy+2,12,5,2.5);ctx.fill();ctx.fillStyle='#3d8fb8';rr(b.cx-2,b.cy-6,4,10,1.5);ctx.fill();
+      ctx.fillStyle='#2b6f93';ctx.beginPath();ctx.arc(b.cx,b.cy-7,3.2,0,7);ctx.fill();ctx.strokeStyle='#2b6f93';ctx.lineWidth=2.4;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(b.cx-11,b.cy-10);ctx.lineTo(b.cx,b.cy-7);ctx.lineTo(b.cx+11,b.cy-10);ctx.stroke();ctx.lineCap='butt';
+      ctx.fillStyle='#8fd6ff';for(const sx of [-1,1])for(let k=0;k<3;k++){const a=-Math.PI*.9+k*(Math.PI*.8/2),x=b.cx+sx*11+Math.cos(a)*5,y=b.cy-10+Math.sin(a)*3.5;ctx.beginPath();ctx.ellipse(x,y,1.1,1.6,a+Math.PI/2,0,7);ctx.fill()}
       break}
     case 'drinks':{   // a free-standing pink drink machine as wide as a counter (vending-machine style): a sign on top, a window with 6 cans (2 rows), a button panel, a drop-out slot
       b=unitGeom('drinks',X,Y);

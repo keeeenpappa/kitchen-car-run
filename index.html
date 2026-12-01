@@ -612,7 +612,7 @@ const EQUIP={
   warpc:{n:'ワープカウンター（2個1組）',e:'🔮',price:30,minNp:5},   /* sold at the equipment shop from 5 players; comes as a pair of counters (pro 6) joined by a number */
   sprinkler:{n:'自動スプリンクラー',e:'💦',price:25},
   drinks:{n:'ドリンクサーバー',e:'🧋',price:25},
-  warp:{n:'ワープゲート',e:'🌌',price:40,noShop:true},
+  warp:{n:'ワープゲート（2個1組）',e:'🌌',price:40,noShop:true},
   sign:{n:'呼び込み看板',e:'🪧',price:20,noShop:true},
   lucky:{n:'ラッキーボックス',e:'🎰',price:15,noShop:true},
   sink:{n:'シンク',e:'🚰',price:20,rareOnly:true,pro:{n:'勢いのいいシンク',d:'水を汲む時間 -60%'}},
@@ -666,11 +666,17 @@ const RARE_P=0.5, LUCKY_P=0.08, LUCKY_T=2, WARP_P=0.08, FAST_MUL=1.3, WARP_CD=3,
 const nearFast=p=>{const x0=Math.floor(p.x),y0=Math.floor(p.y);for(let y=y0-1;y<=y0+1;y++)for(let x=x0-1;x<=x0+1;x++){const c=tile(x,y);if(c&&c.t==='counter'&&c.pro===4)return true}return false};
 let DT_NOW=0;
 function addBurst(x,y,k){(S.bursts=S.bursts||[]).push({x,y,t:0,k})}   /* k: 0 = a chef warps, 1 = an item moves between warp counters */
-function warpCheck(p){   /* stepping on the gate (only while stopped in a town) sends the chef to the exit; one way */
-  const c=S.phase==='stop'&&!((p.wpCD||0)>0)?tile(Math.floor(p.x),Math.floor(p.y)):null;
-  if(!c||c.t!=='warp'){p.wpT=0;return}
+// the warp gates come as a pair (the same number): stand on one for a second and you come out at the other, from either side
+const gatePair=()=>{const w=S?(S.wpSeq=(S.wpSeq||0)+1):1;return [{kind:'station',st:'warp',pro:0,wp:w},{kind:'station',st:'warp',pro:0,wp:w}]};
+function warpPartner(c0,x0,y0){if(!c0||!c0.wp)return null;for(let y=0;y<S.map.length;y++)for(let x=0;x<S.map[y].length;x++){const q=S.map[y][x];if(q&&q.t==='warp'&&q.wp===c0.wp&&!(x===x0&&y===y0))return [x,y]}return null}
+function warpCheck(p){   /* stepping on a gate (only while stopped in a town) sends the chef to its partner gate; both ways */
+  const x0=Math.floor(p.x),y0=Math.floor(p.y),c0=S.phase==='stop'?tile(x0,y0):null,c=!((p.wpCD||0)>0)?c0:null;
+  if(!c0||c0.t!=='warp')p.wpArr=false;   // (once the chef steps off the gate they arrived on, it works again)
+  if(!c||c.t!=='warp'||p.wpArr){p.wpT=0;return}
+  const to=c.wp?warpPartner(c,x0,y0):warpOut();   // (an old gate without a number still goes to the fixed exit)
+  if(!to){p.wpT=0;return}
   p.wpT=(p.wpT||0)+DT_NOW;if(p.wpT<WARP_HOLD)return;p.wpT=0;
-  float(p.x,p.y-0.5,'🌌','#d6c2ff');addBurst(p.x,p.y,0);p.x=warpOut()[0]+0.5;p.y=warpOut()[1]+0.5;addBurst(p.x,p.y,0);p.dx=0;p.dy=1;p.wpCD=WARP_CD;sfx('mystery');float(p.x,p.y-0.6,'ワープ！','#d6c2ff')}
+  float(p.x,p.y-0.5,'🌌','#d6c2ff');addBurst(p.x,p.y,0);p.x=to[0]+0.5;p.y=to[1]+0.5;addBurst(p.x,p.y,0);p.dx=0;p.dy=1;p.wpCD=WARP_CD;p.wpArr=true;sfx('mystery');float(p.x,p.y-0.6,'ワープ！','#d6c2ff')}
 const hasSt=st=>S.map.some(r=>r.some(c=>c.t===st||(c.item&&c.item.st===st)))||S.players.some(p=>p.hold&&p.hold.st===st)||S.pendingEquip.some(o=>o.id===st)||S.stored.some(o=>o.st===st);
 const hasWarp=()=>S.map.some(r=>r.some(c=>c.t==='warp'||(c.item&&c.item.st==='warp')))||S.players.some(p=>p.hold&&p.hold.st==='warp')||S.pendingEquip.some(o=>o.id==='warp')||S.stored.some(o=>o.st==='warp');
 const HELP_MUL=0.85;   /* お手伝いカウンター: a unit next to one works 15% faster (one counter's worth, never stacked) */
@@ -797,7 +803,7 @@ function newRun(np,mode,test,botList){
     const st=(s,pro,ex)=>Object.assign({kind:'station',st:s,pro:pro||0},ex||{});
     if(mode==='layout'){for(let y=2;y<=6;y++)for(let x=2;x<=13+TX;x++){const c=S.map[y][x];
       if((c.t==='board'||c.t==='counter'||c.t==='planter'||c.t==='sink')&&!c.pro){S.map[y][x]=blankTile(y)}}}
-    putOutside([st('counter',0,{top:{kind:'can',water:S.up.canCap}}),st('counter',0,{top:{kind:'basket',items:[]}}),st('warp'),st('lucky'),st('sign'),st('teapot'),st('bench'),st('vault'),st('sprinkler'),st('drinks'),
+    putOutside([st('counter',0,{top:{kind:'can',water:S.up.canCap}}),st('counter',0,{top:{kind:'basket',items:[]}}),...gatePair(),st('lucky'),st('sign'),st('teapot'),st('bench'),st('vault'),st('sprinkler'),st('drinks'),
       st('board',1),st('board',2),st('stove',1,{cw:'pan'}),st('stove',1,{cw:'pot'}),st('blender',1,{cw:'bowl'}),st('juicer',1),st('sink',1,{clean:TIER(np).plate}),st('trash',1),
       st('planter',1,{plant:null}),st('planter',2,{plant:null}),st('table',1),
       ...[1,3,4,5].map(pro=>st('counter',pro)),st('counter',6,{wp:91}),st('counter',6,{wp:91})])}
@@ -947,7 +953,7 @@ const LYN={can:'じょうろ',basket:'かご',ext:'消火器',cw:'調理器具',
 const lyName=o=>{const base=LYN[o.kind==='station'?o.st:o.kind]||reqName(o.kind==='station'?o.st:o.kind),E=EQUIP[o.st],pn=o.pro&&E&&E.pros&&E.pros[o.pro-1]&&E.pros[o.pro-1].n;return base+(o.cw?'（'+reqName(o.cw)+'）':'')+(o.pro?'★'+o.pro+(pn?' '+pn:''):'')+(o.top?'＋'+(LYN[o.top.kind]||reqName(o.top.kind)):'')};
 // special equipment (the shop's things) that the debug picker can add: none by default
 function lyExtras(np){const st=(s,pro,ex)=>Object.assign({kind:'station',st:s,pro:pro||0},ex||{});
-  return [st('warp'),st('lucky'),st('sign'),st('teapot'),st('bench'),st('vault'),st('sprinkler'),st('drinks'),
+  return [...gatePair(),st('lucky'),st('sign'),st('teapot'),st('bench'),st('vault'),st('sprinkler'),st('drinks'),
     st('board',1),st('board',2),st('stove',1,{cw:'pan'}),st('stove',1,{cw:'pot'}),st('blender',1,{cw:'bowl'}),st('juicer',1),st('sink',1,{clean:TIER(np).plate}),st('trash',1),
     st('planter',1,{plant:null}),st('planter',2,{plant:null}),st('table',1),
     ...[1,3,4,5].map(pro=>st('counter',pro)),st('counter',6,{wp:91})]}
@@ -1045,7 +1051,7 @@ const eqPrice=o=>Math.round(o.price*[1,1.5,2][Math.min(2,S.eqBuys||0)]);
 // what a piece of equipment does (the shop card and the side panel while it is in hand)
 function equipDesc(id,pro){
   const o={id,pro},E=EQUIP[id]||{};
-  return o.pro?proInfo(o.id,o.pro).d:o.id==='sprinkler'?'水の入ったじょうろを置くと、まわり3マス以内の菜園に自動で水やり（水1回分で10秒）。じょうろはいつでも取れる':o.id==='drinks'?'持つで飲むと15秒間、移動 +15%・作業時間 -10%。補充は全員で共通の20秒':o.id==='warpc'?'2個1組のカウンター。上に置いた物が、1秒後にもう1つの方へ移る（どちらからでも）':o.id==='fridge'?'食材を出し入れする':o.id==='seedbox'?'種を出し入れする':o.id==='can'?'水を汲んで、菜園に水やりをする':o.id==='basket'?'採った食材を入れて、冷蔵庫へ運ぶ':o.id==='bowl'?'材料を入れて、ミキサーに持っていくと混ぜ始める（入れた材料は取り出せない）。台に置いてある生の材料の上にボウルを置くと、その材料がボウルに入る。水はシンクの前で入る。混ぜ終わったソースは、皿に乗せたり、ウォーマーに入れたりできる（2個分）。生地はオーブンで焼く':o.id==='oven'?'パン生地・スポンジ生地のボウルを入れて焼く。えびと切ったりんごは、そのまま入れて焼ける。焼けた物は皿で1個ずつ取る。入れたままにすると焦げる':o.id==='warmer'?'パン・スポンジ・ホワイトソース・トマトソースを入れておける（数の上限なし）。皿やボウルを持って押すと入る。手を空けて押すと一覧から取れて、皿を持っていれば皿に乗る':o.id==='bench'?'外の広場に横2マスで置く。座ると（2人まで）スキルの待ち時間が3倍の速さで減る（町にいる間だけ／1回の旅で1個）':o.id==='vault'?'調理済みの物・完成品を3個まで入れておける。皿に乗った料理は料理だけが入る。町をこえて持ち越せる。トラックの床に置く（1回の旅で1個）':o.id==='teapot'?'外の広場に置く。まわり3マス以内の席に座っているお客さんの我慢ゲージがゆっくり減る（×0.85／1回の旅で1個）':o.id==='sign'?'外の広場に置く。列で待っているお客さんの我慢ゲージがゆっくり減る（×0.85／1回の旅で1個）':o.id==='lucky'?'生の食材を入れると、ランダムで別の食材に変わって冷蔵庫へ自動で入る（今の町の食材が出やすい・はずれは何も出ない／1回の旅で1個）':o.id==='warp'?'トラックの床に置く。町に止まっている間、乗るとお客さんの列の下へ一方通行でワープ（1回の旅で1個）':(o.id==='pan'?'フライパン。コンロに乗せて「焼く」料理を作る。持ち上げて皿に盛れる（もう1つあると、同時に焼ける）':o.id==='pot'?'鍋。コンロに乗せて、米・じゃがいも・にんじんなどを煮る・炊く。持ち上げて皿に盛れる（もう1つあると、同時に煮られる）':E.tool?'道具（台の上に置く）':E.outside?'お客さんの席（外の広場に置く）':'器具（床に置く）');
+  return o.pro?proInfo(o.id,o.pro).d:o.id==='sprinkler'?'水の入ったじょうろを置くと、まわり3マス以内の菜園に自動で水やり（水1回分で10秒）。じょうろはいつでも取れる':o.id==='drinks'?'持つで飲むと15秒間、移動 +15%・作業時間 -10%。補充は全員で共通の20秒':o.id==='warpc'?'2個1組のカウンター。上に置いた物が、1秒後にもう1つの方へ移る（どちらからでも）':o.id==='fridge'?'食材を出し入れする':o.id==='seedbox'?'種を出し入れする':o.id==='can'?'水を汲んで、菜園に水やりをする':o.id==='basket'?'採った食材を入れて、冷蔵庫へ運ぶ':o.id==='bowl'?'材料を入れて、ミキサーに持っていくと混ぜ始める（入れた材料は取り出せない）。台に置いてある生の材料の上にボウルを置くと、その材料がボウルに入る。水はシンクの前で入る。混ぜ終わったソースは、皿に乗せたり、ウォーマーに入れたりできる（2個分）。生地はオーブンで焼く':o.id==='oven'?'パン生地・スポンジ生地のボウルを入れて焼く。えびと切ったりんごは、そのまま入れて焼ける。焼けた物は皿で1個ずつ取る。入れたままにすると焦げる':o.id==='warmer'?'パン・スポンジ・ホワイトソース・トマトソースを入れておける（数の上限なし）。皿やボウルを持って押すと入る。手を空けて押すと一覧から取れて、皿を持っていれば皿に乗る':o.id==='bench'?'外の広場に横2マスで置く。座ると（2人まで）スキルの待ち時間が3倍の速さで減る（町にいる間だけ／1回の旅で1個）':o.id==='vault'?'調理済みの物・完成品を3個まで入れておける。皿に乗った料理は料理だけが入る。町をこえて持ち越せる。トラックの床に置く（1回の旅で1個）':o.id==='teapot'?'外の広場に置く。まわり3マス以内の席に座っているお客さんの我慢ゲージがゆっくり減る（×0.85／1回の旅で1個）':o.id==='sign'?'外の広場に置く。列で待っているお客さんの我慢ゲージがゆっくり減る（×0.85／1回の旅で1個）':o.id==='lucky'?'生の食材を入れると、ランダムで別の食材に変わって冷蔵庫へ自動で入る（今の町の食材が出やすい・はずれは何も出ない／1回の旅で1個）':o.id==='warp'?'2個1組のゲート。トラックの床に置く。町に止まっている間、片方に1秒立つと、もう片方へワープ（どちらからでも行き来できる。1回の旅で1組）':(o.id==='pan'?'フライパン。コンロに乗せて「焼く」料理を作る。持ち上げて皿に盛れる（もう1つあると、同時に焼ける）':o.id==='pot'?'鍋。コンロに乗せて、米・じゃがいも・にんじんなどを煮る・炊く。持ち上げて皿に盛れる（もう1つあると、同時に煮られる）':E.tool?'道具（台の上に置く）':E.outside?'お客さんの席（外の広場に置く）':'器具（床に置く）');
 }
 // the line shown at the top of the side panel while this device's chef carries a piece of equipment
 function holdInfo(){
@@ -1087,7 +1093,7 @@ function showEquipShop(){
 }
 function startDayLayout(first){   // first: quick mode's very first layout, done after the town is chosen: everything is handed out (like the self-made start)
   unseatAll();
-  const objs=S.stored.concat(S.pendingEquip.flatMap(o=>{if(o.power)return [{kind:'power',up:o.power}];if(o.id==='warpc'){const w=(S.wpSeq=(S.wpSeq||0)+1);return [{kind:'station',st:'counter',pro:6,wp:w},{kind:'station',st:'counter',pro:6,wp:w}]}return [makeEquip(o.id,o.pro,o.cw,o.xl)]}),S.supply||[]);
+  const objs=S.stored.concat(S.pendingEquip.flatMap(o=>{if(o.power)return [{kind:'power',up:o.power}];if(o.id==='warpc'){const w=(S.wpSeq=(S.wpSeq||0)+1);return [{kind:'station',st:'counter',pro:6,wp:w},{kind:'station',st:'counter',pro:6,wp:w}]}if(o.id==='warp')return gatePair();return [makeEquip(o.id,o.pro,o.cw,o.xl)]}),S.supply||[]);
   S.stored=[];S.pendingEquip=[];S.supply=[];S.eqOffers=null;S.eqBought=null;S.eqBuys=0;S.eqRerolled=false;S.extraOffer=false;
   if(first)setupLayout();   // hands out the furniture, sets the full layout time
   toolsOnCounters(objs);
@@ -4804,7 +4810,7 @@ function drawTile(c,x,y){
     else{ctx.fillStyle='#c8862a';ctx.fillRect(X,Y,T,T);ctx.fillStyle='#f6d36a';ctx.beginPath();ctx.arc(X+T*0.78,Y+T*0.5,3,0,7);ctx.fill()}
     text('ドア',X+T/2,Y+T*0.5,11,(S.phase==='stop'||S.phase==='layout')?'#8a7550':'#fff3d6');return}
   if(c.t==='lever'){drawLever(X,Y);return}
-  if(c.t==='warp'){drawWarpGate(X+T/2,Y+T/2,1);return}
+  if(c.t==='warp'){drawWarpGate(X+T/2,Y+T/2,1,c.wp);return}
   if(c.t==='lucky'){drawLuckyBox(c,X,Y);return}
   if(c.t==='sign'){drawSignBoard(X+T/2,Y+T/2);return}
   if(c.t==='extst'){const im=fimg('tool_extinguisher');if(im){const w=T*0.95,h=w*1.3,by=Y+T*0.92;roundShadow(X+T/2,by-2,T*0.34,6,.5);ctx.drawImage(im,X+T/2-w/2,by-h*0.9,w,h)}else drawExtStand(X+T/2,Y+T*0.88);return}   /* the extinguisher picture, a little taller as it stands on its own */
@@ -5686,13 +5692,15 @@ function drawSmileFx(){   /* まねきネコ's slow-down: pink sparkles twinkle 
     ctx.globalAlpha=0.85*Math.sin(ph*Math.PI);ctx.fillStyle=j?'#ffd23a':'#ff9fc4';ctx.beginPath();for(let q=0;q<8;q++){const r=q%2?z*0.4:z*1.4,an=q*Math.PI/4;ctx.lineTo(x+Math.cos(an)*r,y+Math.sin(an)*r)}ctx.closePath();ctx.fill()}
   ctx.restore();
 }
-function drawWarpGate(X,Y,k){   /* a purple swirl: k=1 the gate, k<1 the faint exit mark */
+function drawWarpGate(X,Y,k,wp){   /* a swirl in the pair's colour (purple for an old gate): k=1 the gate, k<1 the faint exit mark; the pair number sits in the corner */
   const t=S.t||0;ctx.save();ctx.globalAlpha=k<1?0.75:1;
-  const g=ctx.createRadialGradient(X,Y,2,X,Y,T*0.42);g.addColorStop(0,'rgba(255,255,255,.95)');g.addColorStop(0.35,k<1?'rgba(190,160,255,.35)':'rgba(170,120,255,.9)');g.addColorStop(1,'rgba(120,70,220,0)');
+  const PC=['#b48cff','#4aa8ff','#53c776','#ffb13b','#ff6f61','#2fd0c8'],hx=wp?PC[(wp-1)%6]:'#aa78ff',rgb=[1,3,5].map(i=>parseInt(hx.slice(i,i+2),16)).join(',');
+  const g=ctx.createRadialGradient(X,Y,2,X,Y,T*0.42);g.addColorStop(0,'rgba(255,255,255,.95)');g.addColorStop(0.35,k<1?'rgba(190,160,255,.35)':`rgba(${rgb},.9)`);g.addColorStop(1,`rgba(${rgb},0)`);
   ctx.fillStyle=g;ctx.beginPath();ctx.ellipse(X,Y,T*0.42,T*0.3,0,0,7);ctx.fill();
   ctx.strokeStyle=k<1?'rgba(200,170,255,.9)':'#fff';ctx.lineWidth=2;
   for(let j=0;j<3;j++){ctx.beginPath();const a0=t*3+j*2.1;ctx.ellipse(X,Y,T*(0.14+j*0.08),T*(0.1+j*0.06),0,a0,a0+2.2);ctx.stroke()}
   if(k<1){ctx.setLineDash([4,4]);ctx.strokeStyle='rgba(200,170,255,.9)';ctx.beginPath();ctx.ellipse(X,Y,T*0.46,T*0.34,0,0,7);ctx.stroke();ctx.setLineDash([])}
+  if(wp&&k>=1)text(String(wp),X+T*0.3,Y+T*0.3,9,hx,800);
   ctx.restore();
 }
 function drawBursts(){   // the warp flashes: a column of light, an expanding ring and sparkles
@@ -5704,7 +5712,7 @@ function drawBursts(){   // the warp flashes: a column of light, an expanding ri
     for(let k=0;k<8;k++){const a=k/8*Math.PI*2+f*2.4,r2=(7+f*28)*sc,sx=X+Math.cos(a)*r2,sy=Y-4+Math.sin(a)*r2*0.45-f*(item?10:24),z=(2.4-f*1.4)*sc;ctx.fillStyle=col;ctx.beginPath();for(let j=0;j<8;j++){const rr2=j%2?z*0.4:z*1.4,bb=j*Math.PI/4;ctx.lineTo(sx+Math.cos(bb)*rr2,sy+Math.sin(bb)*rr2)}ctx.closePath();ctx.fill()}
     ctx.restore()}
 }
-function drawWarpExit(){if(S.phase!=='drive'&&S.map&&S.map.some(r=>r.some(c=>c.t==='warp')))drawWarpGate(warpOut()[0]*T+T/2,warpOut()[1]*T+T/2,0.6);
+function drawWarpExit(){if(S.phase!=='drive'&&S.map&&S.map.some(r=>r.some(c=>c.t==='warp'&&!c.wp)))drawWarpGate(warpOut()[0]*T+T/2,warpOut()[1]*T+T/2,0.6);
   for(const p of S.players){const f=(p.wpT||0)/WARP_HOLD;if(!(f>0))continue;   /* the ring fills while the chef waits on the gate */
     const c=tile(Math.floor(p.x),Math.floor(p.y));if(!c||c.t!=='warp')continue;const X=Math.floor(p.x)*T+T/2,Y=Math.floor(p.y)*T+T/2;
     ctx.save();ctx.strokeStyle='#e0d0ff';ctx.lineWidth=4;ctx.lineCap='round';ctx.beginPath();ctx.arc(X,Y,T*0.4,-Math.PI/2,-Math.PI/2+f*Math.PI*2);ctx.stroke();ctx.restore()}}

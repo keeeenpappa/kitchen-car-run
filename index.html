@@ -4638,15 +4638,23 @@ function unitBase(c,X,Y,loose){
       ctx.fillStyle='#3d8fb8';rr(b.cx-2,b.cy-9,4,6.5,1.5);ctx.fill();ctx.fillStyle='#2b6f93';rr(b.cx-6,b.cy-11.5,12,3.5,1.7);ctx.fill();
       for(const dx of [-4.5,0,4.5]){ctx.fillStyle='#bfe9ff';ctx.beginPath();ctx.arc(b.cx+dx,b.cy-12.2,0.9,0,7);ctx.fill()}
       break}
-    case 'drinks':{   // a pink drink server: a glass tank of pink drink, a tap and a cup
-      b=box3d(X,Y,'#ffd6dc','#d9657a');
-      ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(b.cx-9,b.fy+b.fh/2,2.6,0,7);ctx.fill();ctx.fillStyle='#ffe08a';ctx.beginPath();ctx.arc(b.cx+9,b.fy+b.fh/2,2,0,7);ctx.fill();
-      ctx.save();ctx.shadowColor='rgba(0,0,0,.25)';ctx.shadowBlur=3;ctx.shadowOffsetY=2;ctx.fillStyle='#8a4a5a';rr(b.cx-10,b.cy+2,20,9,4);ctx.fill();ctx.restore();
-      let g=ctx.createLinearGradient(b.cx-9,0,b.cx+9,0);g.addColorStop(0,'rgba(255,170,195,.95)');g.addColorStop(0.4,'rgba(255,225,235,.95)');g.addColorStop(1,'rgba(240,140,170,.95)');
-      ctx.fillStyle=g;rr(b.cx-9,b.cy-15,18,19,5);ctx.fill();ctx.strokeStyle='rgba(150,60,90,.6)';ctx.lineWidth=0.9;rr(b.cx-9,b.cy-15,18,19,5);ctx.stroke();
-      ctx.fillStyle='rgba(255,255,255,.6)';rr(b.cx-6.5,b.cy-13,2,13,1);ctx.fill();
-      ctx.fillStyle='#5a5e66';rr(b.cx-10.5,b.cy-18,21,4,2);ctx.fill();
-      ctx.fillStyle='#fff';ctx.beginPath();ctx.moveTo(b.cx+10,b.cy+1);ctx.lineTo(b.cx+15,b.cy+1);ctx.lineTo(b.cx+14,b.cy+8);ctx.lineTo(b.cx+11,b.cy+8);ctx.closePath();ctx.fill();   // the cup
+    case 'drinks':{   // a free-standing pink drink machine (vending-machine style): a sign on top, a window with 6 cans (2 rows), a button panel, a drop-out slot
+      b=unitGeom('drinks',X,Y);
+      const cx=X+T/2,by=Y+T-3;
+      if(!loose)roundShadow(cx+1,by-1,22,7,.5);
+      const COLS=['#ff6b6b','#ffc247','#5fbf7a','#5aa6ff','#e8738e','#b98ae8'];
+      let gg=ctx.createLinearGradient(cx-16,0,cx+16,0);gg.addColorStop(0,'#c9506a');gg.addColorStop(.4,'#ff9fb5');gg.addColorStop(1,'#b8405a');
+      ctx.fillStyle=gg;rr(cx-16,Y-6,32,T+3,4);ctx.fill();
+      ctx.fillStyle='#fff4e4';rr(cx-14,Y-4,28,6,2);ctx.fill();ctx.fillStyle='#e8738e';ctx.font='800 5.5px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('DRINK',cx,Y-1);
+      // the window: 3 x 2 cans
+      ctx.fillStyle='#3a4046';rr(cx-14,Y+4,19,20,3);ctx.fill();
+      gg=ctx.createLinearGradient(0,Y+5,0,Y+23);gg.addColorStop(0,'#cfeaff');gg.addColorStop(1,'#8fc4ee');ctx.fillStyle=gg;rr(cx-12.5,Y+5.5,16,17,2);ctx.fill();
+      {const cw=(16-2)/3,ch=(17-2)/2;for(let r=0;r<2;r++)for(let c=0;c<3;c++){const px=cx-12.5+1+c*cw+1,py=Y+5.5+1+r*ch+1;ctx.fillStyle=COLS[(r*3+c)%6];rr(px,py,cw-2,ch-2,1);ctx.fill();ctx.fillStyle='rgba(255,255,255,.6)';ctx.fillRect(px+.8,py+.8,1,ch-4);ctx.fillStyle='rgba(0,0,0,.18)';ctx.fillRect(px,py+ch-3.2,cw-2,1)}}
+      // the buttons on the right: a yellow bar, a white slot and three coloured dots
+      ctx.fillStyle='#ffd04a';rr(cx+7,Y+6,4,2,1);ctx.fill();ctx.fillStyle='#fff';rr(cx+6.5,Y+10,5,4,1);ctx.fill();for(let k=0;k<3;k++){ctx.fillStyle=COLS[k];ctx.beginPath();ctx.arc(cx+9,Y+17+k*2.6,1,0,7);ctx.fill()}
+      // the drop-out slot and a cup
+      ctx.fillStyle='#252a2f';rr(cx-13,Y+28,26,9,2);ctx.fill();ctx.fillStyle='rgba(255,255,255,.75)';ctx.beginPath();ctx.moveTo(cx+5,Y+31);ctx.lineTo(cx+10,Y+31);ctx.lineTo(cx+9,Y+36);ctx.lineTo(cx+6,Y+36);ctx.closePath();ctx.fill();
+      ctx.fillStyle='rgba(255,255,255,.3)';rr(cx-15,Y-3,1.8,T-5,1);ctx.fill();
       break}
     case 'fridge':{
       // tall: a narrow top and a big front with two doors (freezer above, fridge below)

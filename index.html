@@ -4810,7 +4810,7 @@ function drawTile(c,x,y){
   if(t==='counter'&&lay&&!c.item){ctx.strokeStyle='rgba(60,120,140,.55)';ctx.setLineDash([4,3]);ctx.lineWidth=2;rr(b.x+4,b.y+3,b.w-8,b.th-6,5);ctx.stroke();ctx.setLineDash([])}
   if(t==='stove'){
     if(c.item&&nextStep(c.item)==='cook'){const g=ctx.createRadialGradient(b.cx,b.cy,2,b.cx,b.cy,17);g.addColorStop(0,'rgba(255,170,60,.85)');g.addColorStop(1,'rgba(255,90,20,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(b.cx,b.cy,17,0,7);ctx.fill()}
-    if(c.cw)drawCw(c.cw,b.cx,b.cy+1-T*0.2,T*0.8,c.xl);   // (raised by about a quarter of the unit so it stands out over the top)
+    if(c.cw)drawCw(c.cw,b.cx,b.cy+1-T*(c.cw==='pan'?0.1:0.2),T*0.8,c.xl);   // (raised by about a quarter of the unit so it stands out over the top)
     else if(!c.item)for(let k=0;k<8;k++){const a=k*Math.PI/4+S.t*0.5,fl=2.5+Math.sin(S.t*12+k)*0.8;ctx.fillStyle='rgba(90,170,255,.85)';ctx.beginPath();ctx.ellipse(b.cx+Math.cos(a)*7,b.cy+Math.sin(a)*7,1.6,fl,a+Math.PI/2,0,7);ctx.fill()}
   }
   if(t==='blender'&&c.cw){const m=mixerGeom(b);artBowl(m.bx,m.bowlCy,T*0.44)}
@@ -4852,8 +4852,8 @@ function drawTile(c,x,y){
     else if(c.t==='juicer'){drawItem(c.item,b.cx,b.cy-6,T*0.3);if(c.item.kind==='mix')drawMixBadge(c.item.items,b.cx,Y+T*1.1,T*0.44)}   // inside the jar (+ big icons)
     else if(c.t==='sprinkler')drawItem(c.item,b.cx,b.cy-13,T*0.5);   // the watering can on top
     else if(c.t==='oven'){drawItem(c.item,b.cx,b.cy+0.5,T*0.5);if((c.item.q||0)>1)text('×'+c.item.q,b.cx+13,b.cy-9,12,'#fff',800)}   // in the window (×portions)
-    else if(c.t==='stove'&&c.cw&&c.xl&&c.item2){const yy=(b&&b.cy!=null?b.cy:Y+T/2)-T*0.22;drawItem(c.item,X+T/2-T*0.19,yy,T*0.56);drawItem(c.item2,X+T/2+T*0.19,yy,T*0.56)}   // ★特大 with two: side by side
-    else if(c.t==='stove'&&c.cw)drawItem(c.item,X+T/2,(b&&b.cy!=null?b.cy:Y+T/2)-T*0.22,T*0.76);   // in the pan / pot: the usual size
+    else if(c.t==='stove'&&c.cw&&c.xl&&c.item2){const yy=(b&&b.cy!=null?b.cy:Y+T/2)-T*(c.cw==='pan'?0.12:0.22);drawItem(c.item,X+T/2-T*0.19,yy,T*0.56);drawItem(c.item2,X+T/2+T*0.19,yy,T*0.56)}   // ★特大 with two: side by side
+    else if(c.t==='stove'&&c.cw)drawItem(c.item,X+T/2,(b&&b.cy!=null?b.cy:Y+T/2)-T*(c.cw==='pan'?0.12:0.22),T*0.76);   // in the pan / pot: the usual size
     else drawItem(c.item,X+T/2,b&&b.cy!=null?b.cy:Y+T/2,T*0.76);
     if((c.t==='board'||c.t==='blender'||c.t==='juicer'||c.t==='stove'||c.t==='oven')&&c.prog>0){
       const tot=c.t==='board'?chopT(c):(c.t==='stove'||c.t==='oven')?cookT(c):blendT(c);bar(X+6,Y+T-10,T-12,c.prog/tot,'#ffd25a')}

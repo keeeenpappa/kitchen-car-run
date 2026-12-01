@@ -5664,9 +5664,12 @@ function drawVaultTile(c,X,Y){
 function drawTeapot(X,Y){
   if(fimg('tool_teapot')){   // the pot as it was, now standing on a round plate (white, with a pink rim)
     roundShadow(X,Y+T*0.38,T*0.4,6.5,.45);
-    {const rx=T*0.42,py=Y+T*0.3;ctx.fillStyle='#e6dcc8';ctx.beginPath();ctx.ellipse(X,py+T*0.03,rx,rx*0.36,0,0,7);ctx.fill();
-     const gg=ctx.createLinearGradient(0,py-T*0.08,0,py+T*0.08);gg.addColorStop(0,'#ffffff');gg.addColorStop(1,'#e6dcc8');ctx.fillStyle=gg;ctx.beginPath();ctx.ellipse(X,py,rx,rx*0.34,0,0,7);ctx.fill();
-     ctx.strokeStyle='#ee86a2';ctx.lineWidth=1.4;ctx.beginPath();ctx.ellipse(X,py,rx*0.84,rx*0.26,0,0,7);ctx.stroke();ctx.fillStyle='rgba(0,0,0,.08)';ctx.beginPath();ctx.ellipse(X,py+1,rx*0.5,rx*0.15,0,0,7);ctx.fill()}
+    {const rx=T*0.42,py=Y+T*0.3;   // a plate in the pot's own colours (cream, a salmon line) with a gently raised rim and a shallow well
+     ctx.fillStyle='#bfae8e';ctx.beginPath();ctx.ellipse(X,py+T*0.035,rx,rx*0.36,0,0,7);ctx.fill();   // the underside edge
+     let gg=ctx.createLinearGradient(0,py-rx*0.34,0,py+rx*0.34);gg.addColorStop(0,'#f4ead4');gg.addColorStop(1,'#d9c9aa');ctx.fillStyle=gg;ctx.beginPath();ctx.ellipse(X,py,rx,rx*0.34,0,0,7);ctx.fill();   // the rim
+     ctx.strokeStyle='#d1a083';ctx.lineWidth=1.3;ctx.beginPath();ctx.ellipse(X,py,rx*0.92,rx*0.3,0,0,7);ctx.stroke();   // the salmon line near the edge
+     gg=ctx.createLinearGradient(0,py-rx*0.24,0,py+rx*0.3);gg.addColorStop(0,'#cdbb98');gg.addColorStop(1,'#e8dcc0');ctx.fillStyle=gg;ctx.beginPath();ctx.ellipse(X,py+1,rx*0.74,rx*0.23,0,0,7);ctx.fill();   // the well: darker at the back (the rim shades it), lighter in front
+     ctx.strokeStyle='rgba(255,255,255,.7)';ctx.lineWidth=1.1;ctx.beginPath();ctx.ellipse(X,py,rx*0.97,rx*0.325,0,Math.PI*1.1,Math.PI*1.9);ctx.stroke()}   // a highlight on the back of the rim
     toolImg('tool_teapot',X,Y-T*0.01,T,1.05);return}   /* a little teapot with steam (placeholder until the picture comes) */
   softShadow(X,Y+T*0.3,T*0.3,5,.35);
   ctx.fillStyle='#f4e9d8';ctx.strokeStyle='#b8834f';ctx.lineWidth=2;

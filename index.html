@@ -4425,6 +4425,8 @@ function softShadow(cx,cy,rx,ry,a){const g=ctx.createRadialGradient(cx,cy,0,cx,c
   ctx.save();ctx.translate(cx,cy);ctx.scale(1,ry/rx);ctx.fillStyle=g;ctx.beginPath();ctx.arc(0,0,rx,0,7);ctx.fill();ctx.restore()}
 // a shadow that really shows (softShadow's gradient is off-centre, so it is nearly invisible away from the top-left corner; only the trash bin, the extinguisher and the seed box use this one)
 function roundShadow(cx,cy,rx,ry,a){ctx.save();ctx.translate(cx,cy);ctx.scale(1,ry/rx);const g=ctx.createRadialGradient(0,0,0,0,0,rx);g.addColorStop(0,`rgba(30,20,10,${a})`);g.addColorStop(0.65,`rgba(30,20,10,${a*0.6})`);g.addColorStop(1,'rgba(30,20,10,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(0,0,rx,0,7);ctx.fill();ctx.restore()}
+// the same, pushed to the lower right (the light is at the upper left, like the boxes' cast shadows)
+function castShadow(cx,cy,rx,ry,a){roundShadow(cx+5,cy+2,rx+3,ry+1.5,a*0.9)}
 // ground texture: a tiled pattern of soft stones and specks in the ground colour (cached per colour)
 const GTEX={};
 function groundPat(col){
@@ -4664,7 +4666,7 @@ function unitBase(c,X,Y,loose){
       b=unitGeom('drinks',X,Y);
       const cx=X+T/2,by=Y+T-3,HW=b.w/2;   // half width = the counter's
       ctx.save();ctx.translate(cx,by);ctx.scale(0.85,0.85);ctx.translate(-cx,-by);   // the whole machine at 85% (anchored at its feet)
-      if(!loose)roundShadow(cx+1,by-1,HW+6,7.5,.5);
+      if(!loose)castShadow(cx+1,by-1,HW+6,7.5,.5);
       const COLS=['#ff6b6b','#ffc247','#5fbf7a','#5aa6ff','#e8738e','#b98ae8'];
       let gg=ctx.createLinearGradient(cx-HW,0,cx+HW,0);gg.addColorStop(0,'#c9506a');gg.addColorStop(.4,'#ff9fb5');gg.addColorStop(1,'#b8405a');
       ctx.fillStyle=gg;rr(cx-HW,Y-6,HW*2,T+3,5);ctx.fill();
@@ -4695,7 +4697,7 @@ function unitBase(c,X,Y,loose){
       // a burlap sack of seeds: tied at the neck, open a little at the top, a few seeds spilled in front
       b=unitGeom('seedbox',X,Y);
       const cx=X+T/2,top=Y+9,bot=Y+T-5;
-      if(!loose){ctx.save();ctx.translate(cx+1,bot-1.5);ctx.scale(1,0.32);const sh=ctx.createRadialGradient(0,0,0,0,0,25);sh.addColorStop(0,'rgba(30,20,10,.5)');sh.addColorStop(0.65,'rgba(30,20,10,.3)');sh.addColorStop(1,'rgba(30,20,10,0)');ctx.fillStyle=sh;ctx.beginPath();ctx.arc(0,0,25,0,7);ctx.fill();ctx.restore()}   // a round shadow under the sack
+      if(!loose){ctx.save();ctx.translate(cx+6,bot);ctx.scale(1,0.32);const sh=ctx.createRadialGradient(0,0,0,0,0,25);sh.addColorStop(0,'rgba(30,20,10,.5)');sh.addColorStop(0.65,'rgba(30,20,10,.3)');sh.addColorStop(1,'rgba(30,20,10,0)');ctx.fillStyle=sh;ctx.beginPath();ctx.arc(0,0,25,0,7);ctx.fill();ctx.restore()}   // a round shadow under the sack
       const sg=ctx.createLinearGradient(cx-18,0,cx+18,0);sg.addColorStop(0,'#a8834f');sg.addColorStop(0.45,'#d6b47c');sg.addColorStop(1,'#8f6a3a');
       const sack=new Path2D();sack.moveTo(cx-9,top+8);sack.bezierCurveTo(cx-21,top+14,cx-20,bot,cx-12,bot);sack.lineTo(cx+12,bot);sack.bezierCurveTo(cx+20,bot,cx+21,top+14,cx+9,top+8);sack.closePath();
       ctx.fillStyle=sg;ctx.fill(sack);
@@ -4717,7 +4719,7 @@ function unitBase(c,X,Y,loose){
       if(!loose){ctx.fillStyle='#e8cf8f';for(const [dx,dy] of [[-15,0],[-12,2],[14,1]]){ctx.beginPath();ctx.ellipse(cx+dx,bot+dy-1,1.4,0.9,0.3,0,7);ctx.fill()}}
       break}
     case 'trash':{
-      if(!loose)roundShadow(X+T/2+1,Y+T-8,21,7,.5);
+      if(!loose)castShadow(X+T/2+1,Y+T-8,21,7,.5);
       const cx=X+T/2,g=ctx.createLinearGradient(cx-15,0,cx+15,0);g.addColorStop(0,'#6f7a81');g.addColorStop(0.35,'#b7c1c7');g.addColorStop(1,'#59636a');
       ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(cx-14,Y+12);ctx.lineTo(cx+14,Y+12);ctx.lineTo(cx+11,Y+T-8);ctx.ellipse(cx,Y+T-8,11,3.6,0,0,Math.PI);ctx.closePath();ctx.fill();   // straight sides, the bottom edge curved like a cylinder's base
       ctx.strokeStyle='rgba(0,0,0,.18)';ctx.lineWidth=1;for(const k of [-6,0,6]){ctx.beginPath();ctx.moveTo(cx+k,Y+17);ctx.lineTo(cx+k*0.85,Y+T-8+3.2*Math.sqrt(Math.max(0,1-(k*0.85/11)**2))-2);ctx.stroke()}
@@ -4831,7 +4833,7 @@ function drawTile(c,x,y){
   if(c.t==='warp'){drawWarpGate(X+T/2,Y+T/2,1,c.wp);return}
   if(c.t==='lucky'){drawLuckyBox(c,X,Y);return}
   if(c.t==='sign'){drawSignBoard(X+T/2,Y+T/2);return}
-  if(c.t==='extst'){const im=fimg('tool_extinguisher');if(im){const w=T*0.95,h=w*1.3,by=Y+T*0.92;roundShadow(X+T/2,by-2,T*0.34,6,.5);ctx.drawImage(im,X+T/2-w/2,by-h*0.9,w,h)}else drawExtStand(X+T/2,Y+T*0.88);return}   /* the extinguisher picture, a little taller as it stands on its own */
+  if(c.t==='extst'){const im=fimg('tool_extinguisher');if(im){const w=T*0.95,h=w*1.3,by=Y+T*0.92;castShadow(X+T/2,by-2,T*0.34,6,.5);ctx.drawImage(im,X+T/2-w/2,by-h*0.9,w,h)}else drawExtStand(X+T/2,Y+T*0.88);return}   /* the extinguisher picture, a little taller as it stands on its own */
   const col=TCOL[c.t]; if(!col)return;
   const loose=x<1;                        // drawn in someone's hands / as an item: no background
   const onFloor=!loose&&y<=5&&inTruck(x,y);
@@ -5594,7 +5596,7 @@ const FX_OUT={},FX_PUFF={};
 function puffBlob(x,y,r,a){ctx.globalAlpha=a;ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill()}
 function drawLuckyBox(c,X,Y){   /* a purple gift box with gold stars, a gold ribbon and bow, and a ?; shaking while it works; what came out sits on top */
   const t=S.t||0,sh=c.prog>0?Math.sin(t*40)*2.5:0,loose=X<T;
-  if(!loose)roundShadow(X+T/2,Y+T*0.88,22,6.5,.45);
+  if(!loose)castShadow(X+T/2,Y+T*0.88,22,6.5,.45);
   ctx.save();ctx.translate(X+T/2+sh,Y+T*0.5);ctx.rotate(c.prog>0?Math.sin(t*33)*0.06:0);
   {const W=T*0.62,y0=-T*0.04,h=T*0.42;
    const gg=ctx.createLinearGradient(-W/2,0,W/2,0);gg.addColorStop(0,'#8a5ad0');gg.addColorStop(.4,'#b28cff');gg.addColorStop(1,'#8a5ad0');ctx.fillStyle=gg;rr(-W/2,y0,W,h,4);ctx.fill();   // the box
@@ -5625,7 +5627,7 @@ function drawExtStand(cx,by){   /* a tall red extinguisher standing on the floor
   ctx.lineCap='butt';
 }
 function drawSignBoard(X,Y){   /* an A-frame blackboard with a steaming bowl (no words); little hearts float up while it works */
-  roundShadow(X,Y+T*0.4,T*0.34,6,.45);ctx.strokeStyle='#7a5434';ctx.lineWidth=3;ctx.lineCap='round';
+  castShadow(X,Y+T*0.4,T*0.34,6,.45);ctx.strokeStyle='#7a5434';ctx.lineWidth=3;ctx.lineCap='round';
   ctx.beginPath();ctx.moveTo(X-T*0.26,Y+T*0.38);ctx.lineTo(X-T*0.12,Y-T*0.3);ctx.moveTo(X+T*0.26,Y+T*0.38);ctx.lineTo(X+T*0.12,Y-T*0.3);ctx.stroke();ctx.lineCap='butt';
   ctx.fillStyle='#3a4a40';rr(X-T*0.3,Y-T*0.36,T*0.6,T*0.46,6);ctx.fill();ctx.strokeStyle='#b8834f';ctx.lineWidth=2;ctx.stroke();
   ctx.strokeStyle='rgba(255,255,255,.85)';ctx.lineWidth=1.6;ctx.beginPath();ctx.arc(X,Y-T*0.12,T*0.15,0.1,Math.PI-0.1);ctx.stroke();ctx.beginPath();ctx.moveTo(X-T*0.17,Y-T*0.11);ctx.lineTo(X+T*0.17,Y-T*0.11);ctx.stroke();
@@ -5681,7 +5683,7 @@ function drawVaultTile(c,X,Y){
 }
 function drawTeapot(X,Y){
   if(fimg('tool_teapot')){   // the pot as it was, now standing on a round plate (white, with a pink rim)
-    roundShadow(X,Y+T*0.38,T*0.4,6.5,.45);
+    castShadow(X,Y+T*0.38,T*0.4,6.5,.45);
     {const rx=T*0.42,py=Y+T*0.3;   // a plate in the pot's own colours (cream, a salmon line) with a gently raised rim and a shallow well
      ctx.fillStyle='#bfae8e';ctx.beginPath();ctx.ellipse(X,py+T*0.035,rx,rx*0.36,0,0,7);ctx.fill();   // the underside edge
      let gg=ctx.createLinearGradient(0,py-rx*0.34,0,py+rx*0.34);gg.addColorStop(0,'#f4ead4');gg.addColorStop(1,'#d9c9aa');ctx.fillStyle=gg;ctx.beginPath();ctx.ellipse(X,py,rx,rx*0.34,0,0,7);ctx.fill();   // the rim

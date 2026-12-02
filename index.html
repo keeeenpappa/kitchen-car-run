@@ -54,7 +54,7 @@ canvas{display:block;width:100%;height:auto;aspect-ratio:16/9}
 /* title: local-play buttons sit on a fixed grid so the right edges line up (the mode button never changes width) */
 .tgrid{display:grid;grid-template-columns:12.5em 17em auto;gap:8px;justify-content:start}
 .tgrid>.ovbtn{width:100%;white-space:nowrap}
-.tgrid2{display:grid;grid-template-columns:9em 12.5em 12.5em;gap:8px;justify-content:start;align-items:center}   /* online: label | 部屋を作る | ロビーへ入る (the same widths as the grid above) */
+.tgrid2{display:grid;grid-template-columns:calc(8.5em - 8px) 12.5em 12.5em;gap:8px;justify-content:start;align-items:center}   /* online: label | 部屋を作る | ロビーへ入る (the same widths as the grid above) */
 .tgrid2>.ovbtn{width:100%;white-space:nowrap}
 @media (orientation:portrait) and (max-width:640px){
   .tgrid,.tgrid2{grid-template-columns:1fr}.tgrid>.ovbtn,.tgrid2>.ovbtn{grid-column:auto!important;white-space:normal}
@@ -3798,17 +3798,17 @@ function showTitle(){
       const modeN=MODE==='tour'?'グランドツアー（全'+Object.keys(TOWNS).length+'町）':MODE==='quick'?'クイック（1町だけ）':MODE==='score'?'スコアアタック（固定の1町）':'カジュアル（4町）';
       const kitN=MODE==='score'?'自分で並べる（支給器具を配置）':TSET.kit==='layout'?'自分で並べる（支給器具を配置）':'初期配置済み（配置済みで開始）';
       const H=t=>`<div style="font-weight:800;color:#ffd84a;margin:2px 0 -2px;border-bottom:1px solid var(--line);padding-bottom:1px">${t}</div>`;
-      return `<div class="tgrid"><button class="ovbtn${first?' autofocus':''}" data-act="tut" style="grid-column:1/4;${first?'font-size:1.1em;padding:8px 18px;background:#2f8f4e;color:#fff':''}">📘 ${first?'はじめての人はここから　チュートリアル':'チュートリアル'}（1人・約5分）</button></div>`+
+      return `<div class="tgrid"><button class="ovbtn${first?' autofocus':''}" data-act="tut" style="grid-column:1/4;background:#3a6a8f;border-color:#5b8db3;${first?'font-size:1.1em;padding:8px 18px;color:#fff':''}">📘 ${first?'はじめての人はここから　チュートリアル':'チュートリアル'}（1人・約5分）</button></div>`+
       H('ローカルプレイ')+
       `<div class="tgrid"><button class="ovbtn" data-act="tcyc" data-v="mode">${modeN}</button><button class="ovbtn" data-act="tcyc" data-v="kit">${kitN}</button><button class="ovbtn" data-act="botpick">bot人数：${TSET.bot}人 ▾</button>
-      <button class="ovbtn" data-act="tstart" style="grid-column:1/3;font-size:1.1em;padding:9px 18px;background:#2f8f4e;color:#fff">ゲームをはじめる</button></div>`+
+      <button class="ovbtn" data-act="tstart" style="grid-column:1/3;font-size:1.1em;padding:9px 18px;background:#468a62;border-color:#6aa883;color:#fff">ゲームをはじめる</button></div>`+
       H('オンライン')+
       `<div class="tgrid2"><span>キャラ</span><button class="ovbtn" data-act="tchar" style="grid-column:2/4">${(()=>{const k=SKILLS[PSKILL[0]]?PSKILL[0]:'knife',an=SKILL_ANIMAL[k],src=typeof CHEF_IMG_SRC==='object'?CHEF_IMG_SRC[an+'_icon']:null;return (src?`<img src="${src}" alt="" style="width:26px;height:26px;vertical-align:middle"> `:SKILLS[k].e+' ')+SKILLS[k].n})()}（変える）</button></div>`;
     })()}
     <div id="netTitle">${netTitleHtml()}</div>
     ${DEV?`<div class="row"><button class="ovbtn" data-act="ditems">🛠 デバッグ(${TSET.dbg?'ON':'OFF'})</button></div>`:''}
     <div style="border-bottom:1px solid var(--line);margin:2px 0 0"></div>
-    <div class="tgrid"><button class="ovbtn" data-act="ghelp">遊び方・設定</button><button class="ovbtn" data-act="gacha" style="grid-column:2/4;width:auto;justify-self:start">🎫 ガチャ・スキン（チケット ${SV.t}枚）</button>${/[?&]lang=1/.test(location.search)?`<button class="ovbtn" data-act="lang" style="grid-column:auto;width:auto">🌐 ${langName()}</button>`:''}</div>
+    <div class="tgrid"><button class="ovbtn" data-act="ghelp">遊び方・設定</button><button class="ovbtn" data-act="gacha" style="grid-column:2/4;width:21em;justify-self:start">🎫 ガチャ・スキン（チケット ${SV.t}枚）</button>${/[?&]lang=1/.test(location.search)?`<button class="ovbtn" data-act="lang" style="grid-column:auto;width:auto">🌐 ${langName()}</button>`:''}</div>
     ${GIFT_MSG?`<p class="good">${GIFT_MSG}</p>`:''}
     ${bestLine()}</div>`);
 }
@@ -7181,7 +7181,7 @@ const r2=v=>Math.round(v*100)/100;
 function netTitleHtml(){
   const err=NET.err?`<p class="ng">${NET.err}</p>`:'';
   if(window.KCR_PEER&&!NET.lobby)return `<p class="ng">通信の部品を読み込めませんでした。インターネットにつながっているか確認して、開き直してください。</p>`;
-  if(NET.peer)return `<div class="tgrid2 netrow"><span class="lab">オンライン</span><button class="ovbtn" data-act="mkroom">部屋を作る</button><button class="ovbtn" data-act="lobby">ロビーへ入る</button></div>${err}`;
+  if(NET.peer)return `<div class="tgrid2 netrow"><span class="lab">オンライン</span><button class="ovbtn" data-act="mkroom" style="background:#8a6a3a;border-color:#b08d55">部屋を作る</button><button class="ovbtn" data-act="lobby" style="background:#3a7f78;border-color:#5ba8a0">ロビーへ入る</button></div>${err}`;
   if(NET.peer&&false)return `<div class="row netrow"><span class="lab">オンライン</span><button class="ovbtn" data-act="host">部屋を作る</button>
     <input id="joinCode" class="codein" maxlength="4" placeholder="コード" autocomplete="off" spellcheck="false" aria-label="部屋コード"><button class="ovbtn" data-act="pjoin">参加</button></div>${err}
     <p class="mut">ホストが「部屋を作る」と4文字のコードが出ます。フレンドは同じファイルを開き、そのコードを入れて「参加」を押します。</p>`;

@@ -7262,16 +7262,17 @@ async function startHosting(){
 const LOBBY_N=10;
 function showRoomSetup(){
   const ck=on=>on?'<span style="position:absolute;left:12px;top:50%;transform:translateY(-50%)">✔</span>':'';   // the tick sits at the left edge, so the label stays centred and the width never changes
-  const L=t=>`<span style="align-self:center;min-width:6em">${t}</span>`,B='style="min-width:8.5em"';
+  const L=t=>`<span style="align-self:center;min-width:6em">${t}</span>`,B='style="width:14.5em;height:42px;padding:0 8px;box-sizing:border-box;white-space:nowrap"';   // every button here is the same size
   const md=NET.mode||'casual',mdN={casual:'カジュアル（4町）',quick:'クイック（1町だけ）',tour:'グランドツアー（全'+Object.keys(TOWNS).length+'町）',score:'スコアアタック（固定の1町）'};
-  const mb=k=>`<button class="ovbtn${md===k?' autofocus':''}" data-act="rmode" data-v="${k}" style="min-width:13em;padding:10px 30px">${ck(md===k)}${mdN[k]}</button>`;
-  paintOv(`<div class="box" style="max-width:780px"><h2>部屋を作る</h2>
-    <div class="row">${L('パスワード')}<button class="ovbtn${NET.pwOn?'':' autofocus'}" ${B} data-act="pwmode" data-v="0">${ck(!NET.pwOn)}なし</button><button class="ovbtn${NET.pwOn?' autofocus':''}" ${B} data-act="pwmode" data-v="1">${ck(NET.pwOn)}あり</button><input id="roomPw" class="ovbtn pwin" data-act="pwfocus" maxlength="4" inputmode="latin" placeholder="半角英数字4桁" value="${(NET.pwVal||'').replace(/[^A-Za-z0-9]/g,'')}" ${NET.pwOn?'':'readonly'} autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="パスワード（半角英数字4桁）" style="width:9.5em"><span id="pwErr" class="mut" style="flex:1;min-width:11em;align-self:center;font-size:.8em;line-height:1.35">Enter／パッドA で確定<br>Space で修正</span></div>
+  const mb=k=>`<button class="ovbtn${md===k?' autofocus':''}" data-act="rmode" data-v="${k}" ${B}>${ck(md===k)}${mdN[k]}</button>`;
+  const note=t=>`<span class="mut" style="flex:1;min-width:11em;align-self:center;font-size:.8em;line-height:1.35">${t}</span>`;
+  paintOv(`<div class="box" style="max-width:940px"><h2>部屋を作る</h2>
+    <div class="row">${L('パスワード')}<button class="ovbtn${NET.pwOn?'':' autofocus'}" ${B} data-act="pwmode" data-v="0">${ck(!NET.pwOn)}なし</button><button class="ovbtn${NET.pwOn?' autofocus':''}" ${B} data-act="pwmode" data-v="1">${ck(NET.pwOn)}あり</button><input id="roomPw" class="ovbtn pwin" data-act="pwfocus" maxlength="4" inputmode="latin" placeholder="半角英数字4桁" value="${(NET.pwVal||'').replace(/[^A-Za-z0-9]/g,'')}" ${NET.pwOn?'':'readonly'} autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="パスワード（半角英数字4桁）" style="width:14.5em;height:42px;padding:0 12px;font-size:1em;text-align:center;box-sizing:border-box"><span id="pwErr" class="mut" style="flex:1;min-width:11em;align-self:center;font-size:.8em;line-height:1.35">Enter／パッドA で確定<br>Space で修正</span></div>
     <div class="row">${L('最大人数')}${[4,6,8].map(n=>`<button class="ovbtn${(NET.cap||8)===n?' autofocus':''}" ${B} data-act="cap" data-v="${n}">${ck((NET.cap||8)===n)}${n}人</button>`).join('')}</div>
     <div class="row">${L('bot人数')}<button class="ovbtn" ${B} data-act="rbot">${NET.bots||0}人 ▾</button></div>
     <div class="row">${L('モード')}${mb('casual')}${DEV?mb('tour'):''}${mb('quick')}${DEV?mb('score'):''}</div>
-    <div class="row">${L('キッチン')}<button class="ovbtn${NET.kit==='layout'?'':' autofocus'}" style="min-width:17em;padding:10px 30px" data-act="rkit" data-v="preset">${ck(NET.kit!=='layout')}初期配置済み（配置済みで開始）</button><button class="ovbtn${NET.kit==='layout'?' autofocus':''}" style="min-width:17em;padding:10px 30px" data-act="rkit" data-v="layout">${ck(NET.kit==='layout')}自分で並べる（支給器具を配置）</button></div>
-    <div class="row"><button class="ovbtn" data-act="host">この設定で部屋を作る</button><button class="ovbtn" data-act="title">やめる</button></div></div>`);
+    <div class="row">${L('キッチン')}<button class="ovbtn${NET.kit==='layout'?' autofocus':''}" ${B} data-act="rkit" data-v="layout">${ck(NET.kit==='layout')}自分で並べる</button><button class="ovbtn${NET.kit==='layout'?'':' autofocus'}" ${B} data-act="rkit" data-v="preset">${ck(NET.kit!=='layout')}初期配置済み</button>${note('自分で並べる＝支給器具を自分で配置<br>初期配置済み＝配置済みで開始')}</div>
+    <div class="row"><button class="ovbtn" ${B} data-act="host">この設定で部屋を作る</button><button class="ovbtn" ${B} data-act="title">やめる</button></div></div>`);
 }
 const PHASE_N={pup:'個人強化',choose:'町選び',select:'キャラ選び',layout:'配置',drive:'走行中',upgrade:'買い物',equip:'買い物',end:'結果',over:'結果'};
 function roomInfo(){

@@ -3815,7 +3815,7 @@ function showTitle(){
     <div class="tgrid"><button class="ovbtn" data-act="ghelp">遊び方・設定</button><button class="ovbtn" data-act="gacha" style="grid-column:2/4;width:21em;justify-self:start">🎫 ガチャ・スキン（チケット ${SV.t}枚）</button>${/[?&]lang=1/.test(location.search)?`<button class="ovbtn" data-act="lang" style="grid-column:auto;width:auto">🌐 ${langName()}</button>`:''}</div>
     ${GIFT_MSG?`<p class="good">${GIFT_MSG}</p>`:''}
     ${bestLine()}</div>
-    ${DEV?'':`<div class="expiry">テスト用のため<br>12月8日 0:00 にリンクが切れます</div>`}`);
+    ${DEV?'':`<div class="expiry"><div style="text-align:left">テスト用のため</div><div>12月8日 0:00 にリンクが切れます</div></div>`}`);
 }
 function showTitleHelp(){
   showOv(`<div class="box"><h2>遊び方・設定</h2>

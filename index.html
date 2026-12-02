@@ -49,9 +49,13 @@ canvas{display:block;width:100%;height:auto;aspect-ratio:16/9}
 #ov>.box{margin:auto}  /* centred when it fits; when it is taller than the screen it starts at the top and scrolls */
 #ov[hidden]{display:none}
 #ov:has(.tbox){background:linear-gradient(to bottom,transparent 45%,rgba(6,10,14,.55))}
-#ov>.tbox{margin:auto auto 0;max-width:640px;background:rgba(22,34,40,.9);padding:14px 16px;gap:8px}
+#ov>.tbox{margin:auto auto 0;max-width:960px;background:rgba(22,34,40,.9);padding:14px 16px;gap:8px}
 /* phone held upright: the 16:9 picture is only ~200px tall, so the title menu goes below it instead of being squeezed (and cut) inside it */
+/* title: local-play buttons sit on a fixed grid so the right edges line up (the mode button never changes width) */
+.tgrid{display:grid;grid-template-columns:12.5em 17em auto;gap:8px;justify-content:start}
+.tgrid>.ovbtn{width:100%;white-space:nowrap}
 @media (orientation:portrait) and (max-width:640px){
+  .tgrid{grid-template-columns:1fr}.tgrid>.ovbtn{grid-column:auto!important;white-space:normal}
   .stage:has(#ov>.tbox){overflow:visible;border:0;background:none}
   .stage:has(#ov>.tbox) canvas{border-radius:14px;border:1px solid var(--line)}
   #ov:has(.tbox){position:static;inset:auto;background:none;padding:8px 0 0;overflow:visible}
@@ -2678,7 +2682,7 @@ const TUT=[
   {t:p=>AL(p,'sw','切替')+'でほしい物を選んで、'+AL(p,'act','購入',1)+'で買おう',tg:()=>tutWindow(),enter:()=>{S.tut.m0=S.money},ok:p=>S.money<S.tut.m0},
   // ---- the town: market, then gathering ----
   {t:p=>'町に着いた！ 左下の市場に向かって '+BL(p,'pick')+'（買い物画面が開く）',tg:()=>MKT,enter:()=>tutToTown(),ok:p=>!!p.mk},
-  {t:p=>AL(p,'sw','切替')+'でほしい物を選んで、'+AL(p,'act','購入',1)+'で買おう（種も買える）',tg:()=>MKT,enter:()=>{S.tut.m0=S.money},ok:p=>S.money<S.tut.m0},
+  {t:p=>'←→で ほしい物を選んで、'+AL(p,'act','購入',1)+'で買おう（種も買える）',tg:()=>MKT,enter:()=>{S.tut.m0=S.money},ok:p=>S.money<S.tut.m0},
   {t:p=>'買い終わったら '+BL(p,'pick')+'（閉じる）',tg:()=>null,ok:p=>!p.mk},
   {t:p=>'最後は「採取」。カゴを持ったまま、木に向かって '+BL(p,'pick')+' → '+AL(p,'act','作業')+'を連打 → 出た物を '+BL(p,'pick')+'（カゴに入れる）',tg:()=>[GOBJ.tree.x,GROW],enter:()=>{const q=S.players[0];q.hold={kind:'basket',items:[]};q.mk=false},ok:p=>!!p.hold&&p.hold.kind==='basket'&&p.hold.items.length>0},
 ];
@@ -2744,7 +2748,7 @@ function drawTutMark(){
 function drawTutorial(){
   const T0=S&&S.tut;if(!T0||T0.done||!(S.phase==='stop'||S.phase==='layout'||S.phase==='drive')||(S.phase==='stop'&&S.arrT!=null&&S.arrT<ARRIVE_T))return;
   const st=TUT[T0.i];if(!st)return;const p=S.players[0],msg=st.t(p);
-  ctx.font=`800 16px ${FNT}`;const w=Math.min(GW*T-30,ctx.measureText(msg).width+112),x=(GW*T-w)/2,y0=(VH-boardH())*T-48,y=S.players.some(q=>q.mk&&isMine(q))?Math.min(y0,(MKT[1]-0.45)*T-14-10-40-8):y0;   /* with the market open: above its list and key hint, never on top of them */   // bottom of the play area: out of the way of the kitchen, the queue and the tables
+  ctx.font=`800 16px ${FNT}`;const w=Math.min(GW*T-30,ctx.measureText(msg).width+112),x=(GW*T-w)/2,y0=(VH-boardH())*T-48,y=S.players.some(q=>q.mk&&isMine(q))?Math.max(52,Math.min(y0,(((MKT[1]-0.45)*T-14-10)-(camZoom()!==1?CAM.y*T:0))*camZoom()-40-8)):y0;   /* with the market open: above its list and key hint, never on top of them */   // bottom of the play area: out of the way of the kitchen, the queue and the tables
   ctx.fillStyle='rgba(16,26,30,.92)';rr(x,y,w,40,20);ctx.fill();ctx.strokeStyle='#ffd84a';ctx.lineWidth=2.5;ctx.stroke();
   ctx.fillStyle='#ffd84a';rr(x+8,y+7,58,26,13);ctx.fill();text((T0.i+1)+'/'+TUT.length,x+37,y+20,14,'#3a2a00',900);
   text(msg,x+74,y+20,16,'#fff',800,'left');
@@ -3613,6 +3617,9 @@ function ovDots(arr){
   if(!ov.hidden)fitOv();   // the face row adds height to the cards, so re-fit the box to the screen
 }
 ov.addEventListener('click',e=>{const b=e.target.closest('.ovbtn');if(b&&guestLocked()){GSEL=Math.max(0,ovButtons().indexOf(b));return}if(b&&!b.classList.contains('hold'))doOv(b.dataset.act,b.dataset.v)});
+// password boxes: half-width letters / digits only, 4 at most; Enter / Esc / up / down leave the box so the pad / keys can move again
+ov.addEventListener('input',e=>{const t=e.target;if(t&&t.classList&&t.classList.contains('pwin')){const v=t.value.replace(/[^A-Za-z0-9]/g,'').slice(0,4);if(v!==t.value)t.value=v;if(t.id==='roomPw')NET.pwVal=v}});
+ov.addEventListener('keydown',e=>{const t=e.target;if(t&&t.classList&&t.classList.contains('pwin')&&['Enter','Escape','ArrowUp','ArrowDown'].includes(e.key)){e.preventDefault();ovKeyGuard=true;t.blur()}});
 const HOLD=0.6, READY_HOLD=0.8;
 let ovHold={btn:null,t:0,src:null},ovHoldLock=false,ovKeyGuard=false;
 const setP=(b,f)=>{if(b)b.style.setProperty('--p',Math.round(Math.min(1,f)*100)+'%')};
@@ -3787,18 +3794,18 @@ function showTitle(){
     ${(()=>{
       const first=!TUTDONE;
       const modeN=MODE==='tour'?'グランドツアー（全'+Object.keys(TOWNS).length+'町）':MODE==='quick'?'クイック（1町だけ）':MODE==='score'?'スコアアタック（固定の1町）':'カジュアル（4町）';
-      const kitN=MODE==='score'?'自分で並べる（固定）':TSET.kit==='layout'?'自分で並べる':'初期配置済み';
+      const kitN=MODE==='score'?'自分で並べる（支給器具を配置）':TSET.kit==='layout'?'自分で並べる（支給器具を配置）':'初期配置済み（配置済みで開始）';
       const H=t=>`<div style="font-weight:800;color:#ffd84a;margin:2px 0 -2px;border-bottom:1px solid var(--line);padding-bottom:1px">${t}</div>`;
-      return `<div class="row"><button class="ovbtn${first?' autofocus':''}" data-act="tut" style="${first?'min-width:330px;font-size:1.1em;padding:8px 18px;background:#2f8f4e;color:#fff':''}">📘 ${first?'はじめての人はここから　チュートリアル':'チュートリアル'}（1人・約5分）</button></div>`+
+      return `<div class="tgrid"><button class="ovbtn${first?' autofocus':''}" data-act="tut" style="grid-column:1/4;${first?'font-size:1.1em;padding:8px 18px;background:#2f8f4e;color:#fff':''}">📘 ${first?'はじめての人はここから　チュートリアル':'チュートリアル'}（1人・約5分）</button></div>`+
       H('ローカルプレイ')+
-      `<div class="row"><button class="ovbtn" data-act="tcyc" data-v="mode">${modeN}</button><button class="ovbtn" data-act="tcyc" data-v="kit">${kitN}</button><button class="ovbtn" data-act="botpick">bot人数：${TSET.bot}人 ▾</button></div>
-      <div class="row"><button class="ovbtn" data-act="tstart" style="width:300px;max-width:100%;font-size:1.1em;padding:9px 18px;background:#2f8f4e;color:#fff">ゲームをはじめる</button></div>`+
+      `<div class="tgrid"><button class="ovbtn" data-act="tcyc" data-v="mode">${modeN}</button><button class="ovbtn" data-act="tcyc" data-v="kit">${kitN}</button><button class="ovbtn" data-act="botpick">bot人数：${TSET.bot}人 ▾</button>
+      <button class="ovbtn" data-act="tstart" style="grid-column:1/3;font-size:1.1em;padding:9px 18px;background:#2f8f4e;color:#fff">ゲームをはじめる</button></div>`+
       H('オンライン')+
-      `<div class="row"><span style="align-self:center;min-width:6em">キャラ</span><button class="ovbtn" data-act="tchar">${(()=>{const k=SKILLS[PSKILL[0]]?PSKILL[0]:'knife',an=SKILL_ANIMAL[k],src=typeof CHEF_IMG_SRC==='object'?CHEF_IMG_SRC[an+'_icon']:null;return (src?`<img src="${src}" alt="" style="width:26px;height:26px;vertical-align:middle"> `:SKILLS[k].e+' ')+SKILLS[k].n})()}（変える）</button></div>`;
+      `<div class="row"><span style="align-self:center;min-width:9em">キャラ</span><button class="ovbtn" data-act="tchar">${(()=>{const k=SKILLS[PSKILL[0]]?PSKILL[0]:'knife',an=SKILL_ANIMAL[k],src=typeof CHEF_IMG_SRC==='object'?CHEF_IMG_SRC[an+'_icon']:null;return (src?`<img src="${src}" alt="" style="width:26px;height:26px;vertical-align:middle"> `:SKILLS[k].e+' ')+SKILLS[k].n})()}（変える）</button></div>`;
     })()}
     <div id="netTitle">${netTitleHtml()}</div>
     ${DEV?`<div class="row"><button class="ovbtn" data-act="ditems">🛠 デバッグ(${TSET.dbg?'ON':'OFF'})</button></div>`:''}
-    <div class="row" style="margin-top:4px"><button class="ovbtn" data-act="ghelp" style="width:180px">遊び方・設定</button><button class="ovbtn" data-act="gacha">🎫 ガチャ・スキン（チケット ${SV.t}枚）</button>${/[?&]lang=1/.test(location.search)?`<button class="ovbtn" data-act="lang">🌐 ${langName()}</button>`:''}</div>
+    <div class="tgrid" style="margin-top:4px"><button class="ovbtn" data-act="ghelp">遊び方・設定</button><button class="ovbtn" data-act="gacha" style="grid-column:2/4;width:auto;justify-self:start">🎫 ガチャ・スキン（チケット ${SV.t}枚）</button>${/[?&]lang=1/.test(location.search)?`<button class="ovbtn" data-act="lang" style="grid-column:auto;width:auto">🌐 ${langName()}</button>`:''}</div>
     ${GIFT_MSG?`<p class="good">${GIFT_MSG}</p>`:''}
     ${bestLine()}</div>`);
 }
@@ -5161,7 +5168,7 @@ function drawTown(){
   drawOffer(S.market,(MKT[0]+1.2)*T+S.market.length*0.95*T/2,(MKT[1]-0.45)*T,null);
   const mp=S.players.find(q=>q.mk&&isMine(q));
   if(mp){const hx=(MKT[0]+1.2)*T,hy=(MKT[1]-0.45)*T-14;
-    ctx.font=`800 11px ${FNT}`;const msg=AL(mp,'sw','切替')+'　'+AL(mp,'act','購入',1)+'　'+AL(mp,'pick','閉じる'),w=ctx.measureText(msg).width+16;
+    ctx.font=`800 11px ${FNT}`;const msg='←→ 選ぶ　'+AL(mp,'act','購入',1)+'　'+AL(mp,'pick','閉じる'),w=ctx.measureText(msg).width+16;
     ctx.fillStyle='rgba(16,26,30,.9)';rr(hx-4,hy-10,w,20,8);ctx.fill();text(msg,hx+4,hy,11,'#ffe08a',800,'left')}
   // gathering spots (the same five in every town)
   for(const k of GOBJ_K){
@@ -7171,8 +7178,7 @@ const r2=v=>Math.round(v*100)/100;
 function netTitleHtml(){
   const err=NET.err?`<p class="ng">${NET.err}</p>`:'';
   if(window.KCR_PEER&&!NET.lobby)return `<p class="ng">通信の部品を読み込めませんでした。インターネットにつながっているか確認して、開き直してください。</p>`;
-  if(NET.peer)return `<div class="row netrow"><span class="lab">オンライン</span><button class="ovbtn" data-act="mkroom">部屋を作る</button><button class="ovbtn" data-act="lobby">ロビーへ入る</button></div>${err}
-    <p class="mut">ホストは「部屋を作る」（パスワードを付けることもできます）。フレンドは「ロビーへ入る」で部屋の一覧から参加します。</p>`;
+  if(NET.peer)return `<div class="row netrow"><span class="lab">オンライン</span><button class="ovbtn" data-act="mkroom" style="width:9em">部屋を作る</button><button class="ovbtn" data-act="lobby" style="width:9em">ロビーへ入る</button><span class="mut" style="flex:1;min-width:16em;font-size:.85em">ホストは「部屋を作る」（パスワードを付けることもできます）。フレンドは「ロビーへ入る」で部屋の一覧から参加します。</span></div>${err}`;
   if(NET.peer&&false)return `<div class="row netrow"><span class="lab">オンライン</span><button class="ovbtn" data-act="host">部屋を作る</button>
     <input id="joinCode" class="codein" maxlength="4" placeholder="コード" autocomplete="off" spellcheck="false" aria-label="部屋コード"><button class="ovbtn" data-act="pjoin">参加</button></div>${err}
     <p class="mut">ホストが「部屋を作る」と4文字のコードが出ます。フレンドは同じファイルを開き、そのコードを入れて「参加」を押します。</p>`;
@@ -7191,7 +7197,8 @@ function keepSelDo(fn){
   if(key){const i=ovButtons().findIndex(x=>x.dataset.act+'|'+(x.dataset.v||'')===key);if(i>=0){ovSel=i;markSel();ov.scrollTop=sc}}
 }
 function netAction(a,v){
-  if(a==='mkroom'){NET.pwOn=false;showRoomSetup();return true}
+  if(a==='mkroom'){NET.pwOn=false;NET.pwVal='';showRoomSetup();return true}
+  if(a==='pwfocus'){if(!NET.pwOn){NET.pwOn=true;keepSelDo(showRoomSetup)}const el=document.getElementById('roomPw');if(el)el.focus();return true}
   if(a==='pwmode'){NET.pwOn=v==='1';keepSelDo(showRoomSetup);return true}
   if(a==='cap'){NET.cap=+v||8;if((NET.bots||0)>NET.cap-1)NET.bots=NET.cap-1;keepSelDo(showRoomSetup);return true}
   if(a==='rbot'){   // the bot count list (like the title): 上下 to move, the button to choose
@@ -7200,8 +7207,8 @@ function netAction(a,v){
     ovSel=Math.max(0,Math.min(NET.bots||0,mx));markSel();return true}
   if(a==='rbotset'){NET.bots=+v||0;showRoomSetup();ovSel=Math.max(0,ovButtons().findIndex(b=>b.dataset.act==='rbot'));markSel();return true}
   if(a==='rmode'){NET.mode=v==='tour'?'tour':v==='quick'?'quick':v==='score'?'score':'casual';keepSelDo(showRoomSetup);return true}
-  if(a==='host'){const el=document.getElementById('roomPw');NET.pw=NET.pwOn&&el?el.value.trim().slice(0,8):'';
-    if(NET.pwOn&&!NET.pw){const e=document.getElementById('pwErr');if(e)e.textContent='パスワードを入れてください';return true}
+  if(a==='host'){const el=document.getElementById('roomPw');NET.pw=NET.pwOn&&el?el.value.trim().slice(0,4):'';
+    if(NET.pwOn&&!/^[A-Za-z0-9]{4}$/.test(NET.pw)){const e=document.getElementById('pwErr');if(e)e.textContent='パスワードは半角英数字4桁で入れてください';return true}
     startHosting();return true}
   if(a==='lobby'){showRoomList();return true}
   if(a==='ljoin'){lobbyPick(+v);return true}
@@ -7251,13 +7258,17 @@ async function startHosting(){
 // guests try every id, ask each beacon for its room, and get the room code from it (after the password, if any)
 const LOBBY_N=10;
 function showRoomSetup(){
-  paintOv(`<div class="box"><h2>部屋を作る</h2>
-    <div class="row"><span style="align-self:center;min-width:6em">パスワード</span><button class="ovbtn${NET.pwOn?'':' autofocus'}" data-act="pwmode" data-v="0">${NET.pwOn?'':'✔ '}なし</button><button class="ovbtn${NET.pwOn?' autofocus':''}" data-act="pwmode" data-v="1">${NET.pwOn?'✔ ':''}あり</button></div>
-    ${NET.pwOn?'<div class="row"><input id="roomPw" class="pwin" maxlength="8" placeholder="パスワード" autocomplete="off" spellcheck="false" aria-label="パスワード"></div><p class="ng" id="pwErr"></p>':''}
-    <div class="row"><span style="align-self:center;min-width:6em">最大人数</span>${[4,6,8].map(n=>`<button class="ovbtn${(NET.cap||8)===n?' autofocus':''}" data-act="cap" data-v="${n}">${(NET.cap||8)===n?'✔ ':''}${n}人</button>`).join('')}</div>
-    <div class="row"><span style="align-self:center;min-width:6em">bot人数</span><button class="ovbtn" data-act="rbot">${NET.bots||0}人 ▾</button></div>
-    <div class="row"><span style="align-self:center;min-width:6em">モード</span><button class="ovbtn${(NET.mode||'casual')==='casual'?' autofocus':''}" data-act="rmode" data-v="casual">${(NET.mode||'casual')==='casual'?'✔ ':''}カジュアル</button>${DEV?`<button class="ovbtn${NET.mode==='tour'?' autofocus':''}" data-act="rmode" data-v="tour">${NET.mode==='tour'?'✔ ':''}グランドツアー</button>`:''}<button class="ovbtn${NET.mode==='quick'?' autofocus':''}" data-act="rmode" data-v="quick">${NET.mode==='quick'?'✔ ':''}クイック</button>${DEV?`<button class="ovbtn${NET.mode==='score'?' autofocus':''}" data-act="rmode" data-v="score">${NET.mode==='score'?'✔ ':''}スコアアタック</button>`:''}</div>
-    <div class="row"><span style="align-self:center;min-width:6em">キッチン</span><button class="ovbtn${NET.kit==='layout'?'':' autofocus'}" data-act="rkit" data-v="preset">${NET.kit==='layout'?'':'✔ '}初期配置済み</button><button class="ovbtn${NET.kit==='layout'?' autofocus':''}" data-act="rkit" data-v="layout">${NET.kit==='layout'?'✔ ':''}自分で並べる</button></div>
+  const ck=on=>`<span style="visibility:${on?'visible':'hidden'}">✔ </span>`;   // always takes room, so a button never changes width when chosen
+  const L=t=>`<span style="align-self:center;min-width:6em">${t}</span>`,B='style="min-width:8.5em"';
+  const md=NET.mode||'casual',mdN={casual:'カジュアル（4町）',quick:'クイック（1町だけ）',tour:'グランドツアー（全'+Object.keys(TOWNS).length+'町）',score:'スコアアタック（固定の1町）'};
+  const mb=k=>`<button class="ovbtn${md===k?' autofocus':''}" data-act="rmode" data-v="${k}" style="min-width:11.5em">${ck(md===k)}${mdN[k]}</button>`;
+  paintOv(`<div class="box" style="max-width:780px"><h2>部屋を作る</h2>
+    <div class="row">${L('パスワード')}<button class="ovbtn${NET.pwOn?'':' autofocus'}" ${B} data-act="pwmode" data-v="0">${ck(!NET.pwOn)}なし</button><button class="ovbtn${NET.pwOn?' autofocus':''}" ${B} data-act="pwmode" data-v="1">${ck(NET.pwOn)}あり</button><input id="roomPw" class="ovbtn pwin" data-act="pwfocus" maxlength="4" inputmode="latin" placeholder="半角英数字4桁" value="${(NET.pwVal||'').replace(/[^A-Za-z0-9]/g,'')}" ${NET.pwOn?'':'readonly'} autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="パスワード（半角英数字4桁）" style="width:9.5em"></div>
+    <p class="ng" id="pwErr" style="min-height:1.1em;margin:-4px 0 0;font-size:.85em"></p>
+    <div class="row">${L('最大人数')}${[4,6,8].map(n=>`<button class="ovbtn${(NET.cap||8)===n?' autofocus':''}" ${B} data-act="cap" data-v="${n}">${ck((NET.cap||8)===n)}${n}人</button>`).join('')}</div>
+    <div class="row">${L('bot人数')}<button class="ovbtn" ${B} data-act="rbot">${NET.bots||0}人 ▾</button></div>
+    <div class="row">${L('モード')}${mb('casual')}${DEV?mb('tour'):''}${mb('quick')}${DEV?mb('score'):''}</div>
+    <div class="row">${L('キッチン')}<button class="ovbtn${NET.kit==='layout'?'':' autofocus'}" style="min-width:15em" data-act="rkit" data-v="preset">${ck(NET.kit!=='layout')}初期配置済み（配置済みで開始）</button><button class="ovbtn${NET.kit==='layout'?' autofocus':''}" style="min-width:15em" data-act="rkit" data-v="layout">${ck(NET.kit==='layout')}自分で並べる（支給器具を配置）</button></div>
     <div class="row"><button class="ovbtn" data-act="host">この設定で部屋を作る</button><button class="ovbtn" data-act="title">やめる</button></div></div>`);
 }
 const PHASE_N={pup:'個人強化',choose:'町選び',select:'キャラ選び',layout:'配置',drive:'走行中',upgrade:'買い物',equip:'買い物',end:'結果',over:'結果'};
@@ -7338,7 +7349,7 @@ function lobbyPick(i){
   if(!r.pw){lobbyJoin(i,'');return}
   NET.listOpen=false;clearTimeout(NET.scanT);
   paintOv(`<div class="box"><h2>部屋 ${i+1} 🔒</h2><p>パスワードを入れてください。</p>
-    <div class="row"><input id="joinPw" class="pwin" maxlength="8" placeholder="パスワード" autocomplete="off" spellcheck="false" aria-label="パスワード"></div><p class="ng" id="pwErr"></p>
+    <div class="row"><input id="joinPw" class="pwin" maxlength="4" inputmode="latin" placeholder="半角英数字4桁" autocomplete="off" spellcheck="false" aria-label="パスワード"></div><p class="ng" id="pwErr"></p>
     <div class="row"><button class="ovbtn hold" data-act="lpw">参加（${ovkText()}）</button><button class="ovbtn" data-act="lback">もどる</button></div></div>`);
   setTimeout(()=>{const e=document.getElementById('joinPw');if(e)e.focus()},50);
 }

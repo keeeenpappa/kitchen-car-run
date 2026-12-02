@@ -3775,7 +3775,7 @@ function playAgain(){
   newRun(LASTRUN[0],LASTRUN[1]);
 }
 let TUTDONE=false;try{TUTDONE=localStorage.getItem('kcr-tutdone')==='1'}catch(_){}
-const TSET={kit:'preset',bot:0,items:null,dbg:false,open:null};   // dbg: debug on = the chosen items appear and the layout phase is 1.5x fast   // title settings: kitchen layout and number of bots (the mode is MODE)
+const TSET={kit:'layout',bot:0,items:null,dbg:false,open:null};   // dbg: debug on = the chosen items appear and the layout phase is 1.5x fast   // title settings: kitchen layout and number of bots (the mode is MODE)
 function showTitle(){
   scanStop();
   if(NET.role!=='off')leaveOnline();
@@ -3784,24 +3784,22 @@ function showTitle(){
   showOv(`<div class="box tbox">
     ${PUBLIC_UNTIL?`<p style="text-align:center;font-size:1.7em;font-weight:800;color:#ffd84a;margin:0 0 8px">🕒 ${PUBLIC_UNTIL} まで遊べます</p>`:''}
     ${(()=>{
-      const first=!TUTDONE,open=TSET.open==null?!first:TSET.open;
+      const first=!TUTDONE;
       const modeN=MODE==='tour'?'グランドツアー（全'+Object.keys(TOWNS).length+'町）':MODE==='quick'?'クイック（1町だけ）':MODE==='score'?'スコアアタック（固定の1町）':'カジュアル（4町）';
       const kitN=MODE==='score'?'自分で並べる（固定）':TSET.kit==='layout'?'自分で並べる':'初期配置済み';
-      const tutB=`<div class="row"><button class="ovbtn${first?' autofocus':''}" data-act="tut" style="${first?'min-width:330px;font-size:1.25em;padding:12px 18px;background:#2f8f4e;color:#fff':''}">📘 ${first?'はじめての人はここから　チュートリアル':'チュートリアル'}（1人・約5分）</button></div>`;
-      const startB=`<div class="row"><button class="ovbtn" data-act="tstart" style="${first?'':'min-width:330px;font-size:1.25em;padding:12px 18px;background:#2f8f4e;color:#fff'}">はじめる</button></div>`;
-      return (first?tutB+startB:startB+tutB)+
-      `<p class="sub" style="text-align:center;margin:2px 0;color:var(--muted)">いまの設定：${SKILLS[SKILLS[PSKILL[0]]?PSKILL[0]:'knife'].n}・${modeN}・${kitN}・bot ${TSET.bot}人</p>
-      <div class="row"><button class="ovbtn" data-act="topen">⚙ 設定を変える（キャラ・モード・キッチン・bot）${open?'▲':'▼'}</button></div>`+
-      (open?`<div class="row"><span style="align-self:center;min-width:6em">キャラ</span><button class="ovbtn" data-act="tchar">${(()=>{const k=SKILLS[PSKILL[0]]?PSKILL[0]:'knife',an=SKILL_ANIMAL[k],src=typeof CHEF_IMG_SRC==='object'?CHEF_IMG_SRC[an+'_icon']:null;return (src?`<img src="${src}" alt="" style="width:26px;height:26px;vertical-align:middle"> `:SKILLS[k].e+' ')+SKILLS[k].n})()}（変える）</button></div>
-      <div class="row"><span style="align-self:center;min-width:6em">モード</span><button class="ovbtn" data-act="tcyc" data-v="mode">${modeN}</button></div>
-      <div class="row"><span style="align-self:center;min-width:6em">キッチン</span><button class="ovbtn" data-act="tcyc" data-v="kit">${kitN}</button><button class="ovbtn" data-act="botpick">bot人数：${TSET.bot}人 ▾</button></div>
-      <p class="sub" style="margin:0 0 4px;color:var(--muted)">カジュアル＝4つの町を回る標準モード／初期配置済み＝器具が最初から置いてある／bot＝一緒に働くコンピューター</p>`:'');
+      const H=t=>`<div style="font-weight:800;color:#ffd84a;margin:2px 0 -2px;border-bottom:1px solid var(--line);padding-bottom:1px">${t}</div>`;
+      return `<div class="row"><button class="ovbtn${first?' autofocus':''}" data-act="tut" style="${first?'min-width:330px;font-size:1.1em;padding:8px 18px;background:#2f8f4e;color:#fff':''}">📘 ${first?'はじめての人はここから　チュートリアル':'チュートリアル'}（1人・約5分）</button></div>`+
+      H('ローカルプレイ')+
+      `<div class="row"><button class="ovbtn" data-act="tcyc" data-v="mode">${modeN}</button><button class="ovbtn" data-act="tcyc" data-v="kit">${kitN}</button><button class="ovbtn" data-act="botpick">bot人数：${TSET.bot}人 ▾</button></div>
+      <div class="row"><button class="ovbtn" data-act="tstart" style="width:300px;max-width:100%;font-size:1.1em;padding:9px 18px;background:#2f8f4e;color:#fff">ゲームをはじめる</button></div>`+
+      H('オンライン')+
+      `<div class="row"><span style="align-self:center;min-width:6em">キャラ</span><button class="ovbtn" data-act="tchar">${(()=>{const k=SKILLS[PSKILL[0]]?PSKILL[0]:'knife',an=SKILL_ANIMAL[k],src=typeof CHEF_IMG_SRC==='object'?CHEF_IMG_SRC[an+'_icon']:null;return (src?`<img src="${src}" alt="" style="width:26px;height:26px;vertical-align:middle"> `:SKILLS[k].e+' ')+SKILLS[k].n})()}（変える）</button></div>`;
     })()}
+    <div id="netTitle">${netTitleHtml()}</div>
     ${DEV?`<div class="row"><button class="ovbtn" data-act="ditems">🛠 デバッグ(${TSET.dbg?'ON':'OFF'})</button></div>`:''}
-    <div class="row"><button class="ovbtn" data-act="ghelp" style="width:180px">遊び方・設定</button><button class="ovbtn" data-act="gacha">🎫 ガチャ・スキン（チケット ${SV.t}枚）</button>${/[?&]lang=1/.test(location.search)?`<button class="ovbtn" data-act="lang">🌐 ${langName()}</button>`:''}</div>
+    <div class="row" style="margin-top:4px"><button class="ovbtn" data-act="ghelp" style="width:180px">遊び方・設定</button><button class="ovbtn" data-act="gacha">🎫 ガチャ・スキン（チケット ${SV.t}枚）</button>${/[?&]lang=1/.test(location.search)?`<button class="ovbtn" data-act="lang">🌐 ${langName()}</button>`:''}</div>
     ${GIFT_MSG?`<p class="good">${GIFT_MSG}</p>`:''}
-    ${bestLine()}
-    <div id="netTitle">${netTitleHtml()}</div></div>`);
+    ${bestLine()}</div>`);
 }
 function showTitleHelp(){
   showOv(`<div class="box"><h2>遊び方・設定</h2>

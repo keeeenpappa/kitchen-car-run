@@ -2726,6 +2726,7 @@ function tutUpdate(dt){
   if(st.ok(p)){T0.i++;T0.en=false;sfx('confirm')}
 }
 function tutFinish(){
+  try{localStorage.setItem('kcr-tutdone','1');TUTDONE=true}catch(_){}
   sfx('mystery');
   showOv(`<div class="box"><h2>チュートリアルおわり！</h2>
     <p>これで基本の流れ（取る → 切る → オーブンで焼く → 皿にのせる → 出す → 洗う）と、下拵え（水・ミキサー・オーブン・ウォーマー）、菜園、配置、運転席（スピード切替）、走行中の買い物、市場での買い物、採取ができました。</p>
@@ -3694,6 +3695,7 @@ function ovAction(a,v){
   if(a==='dbgback'){showTitle();return}
   if(a==='dall'||a==='dnone'){const cat=layoutCatalog(1+TSET.bot);TSET.items=a==='dall'?null:Object.fromEntries(cat.map(g=>[g.key,0]));showItemPicker();return}
   if(a==='ditem'){const [i,d]=String(v).split('|').map(Number),cat=layoutCatalog(1+TSET.bot),g=cat[i];if(g){TSET.items=TSET.items||Object.fromEntries(cat.map(q=>[q.key,lyCount(q)]));TSET.items[g.key]=Math.max(0,Math.min(g.max,lyCount(g)+d))}showItemPicker(ovButtons().findIndex(b=>b.dataset.act==='ditem'&&b.dataset.v===String(v)));return}
+  if(a==='topen'){TSET.open=!(TSET.open==null?TUTDONE:TSET.open);showTitle();ovSel=Math.max(0,ovButtons().findIndex(b=>b.dataset.act==='topen'));markSel();play('confirm');return}
   if(a==='tstart'){newRun(1+TSET.bot,TSET.kit,TSET.bot>0)}   // player 1 + the chosen number of bots
   else if(a==='town'){S.next=chooseOpts[+v];confirmSeats();if(MODE==='quick'){S.qDay=true;const f=!!S.qFirst;S.qFirst=false;startDayLayout(f)}else if(S.stop===0){if(S.startMode==='layout'&&!S.tut)startDayLayout(true);else startDrive()}else startDayLayout()}
   else if(a==='eqbuy'){
@@ -3772,7 +3774,8 @@ function playAgain(){
   if(NET.role==='guest')return;
   newRun(LASTRUN[0],LASTRUN[1]);
 }
-const TSET={kit:'preset',bot:0,items:null,dbg:false};   // dbg: debug on = the chosen items appear and the layout phase is 1.5x fast   // title settings: kitchen layout and number of bots (the mode is MODE)
+let TUTDONE=false;try{TUTDONE=localStorage.getItem('kcr-tutdone')==='1'}catch(_){}
+const TSET={kit:'preset',bot:0,items:null,dbg:false,open:null};   // dbg: debug on = the chosen items appear and the layout phase is 1.5x fast   // title settings: kitchen layout and number of bots (the mode is MODE)
 function showTitle(){
   scanStop();
   if(NET.role!=='off')leaveOnline();
@@ -3780,14 +3783,22 @@ function showTitle(){
   // the title truck is drawn behind: keep this box low and short so it stays in view
   showOv(`<div class="box tbox">
     ${PUBLIC_UNTIL?`<p style="text-align:center;font-size:1.7em;font-weight:800;color:#ffd84a;margin:0 0 8px">🕒 ${PUBLIC_UNTIL} まで遊べます</p>`:''}
-    <div class="row"><span style="align-self:center;min-width:6em">キャラ</span><button class="ovbtn" data-act="tchar">${(()=>{const k=SKILLS[PSKILL[0]]?PSKILL[0]:'knife',an=SKILL_ANIMAL[k],src=typeof CHEF_IMG_SRC==='object'?CHEF_IMG_SRC[an+'_icon']:null;return (src?`<img src="${src}" alt="" style="width:26px;height:26px;vertical-align:middle"> `:SKILLS[k].e+' ')+SKILLS[k].n})()}（変える）</button></div>
-    <div class="row"><span style="align-self:center;min-width:6em">モード</span><button class="ovbtn" data-act="tcyc" data-v="mode">${MODE==='tour'?'グランドツアー（全'+Object.keys(TOWNS).length+'町）':MODE==='quick'?'クイック（1町だけ）':MODE==='score'?'スコアアタック（固定の1町）':'カジュアル（4町）'}</button></div>
-    <div class="row"><span style="align-self:center;min-width:6em">キッチン</span><button class="ovbtn" data-act="tcyc" data-v="kit">${MODE==='score'?'自分で並べる（固定）':TSET.kit==='layout'?'自分で並べる':'初期配置済み'}</button>
-      <button class="ovbtn" data-act="botpick">bot人数：${TSET.bot}人 ▾</button>
-      <button class="ovbtn" data-act="tstart" style="min-width:150px">はじめる</button></div>
+    ${(()=>{
+      const first=!TUTDONE,open=TSET.open==null?!first:TSET.open;
+      const modeN=MODE==='tour'?'グランドツアー（全'+Object.keys(TOWNS).length+'町）':MODE==='quick'?'クイック（1町だけ）':MODE==='score'?'スコアアタック（固定の1町）':'カジュアル（4町）';
+      const kitN=MODE==='score'?'自分で並べる（固定）':TSET.kit==='layout'?'自分で並べる':'初期配置済み';
+      const tutB=`<div class="row"><button class="ovbtn${first?' autofocus':''}" data-act="tut" style="${first?'min-width:330px;font-size:1.25em;padding:12px 18px;background:#2f8f4e;color:#fff':''}">📘 ${first?'はじめての人はここから　チュートリアル':'チュートリアル'}（1人・約5分）</button></div>`;
+      const startB=`<div class="row"><button class="ovbtn" data-act="tstart" style="${first?'':'min-width:330px;font-size:1.25em;padding:12px 18px;background:#2f8f4e;color:#fff'}">はじめる</button></div>`;
+      return (first?tutB+startB:startB+tutB)+
+      `<p class="sub" style="text-align:center;margin:2px 0;color:var(--muted)">いまの設定：${SKILLS[SKILLS[PSKILL[0]]?PSKILL[0]:'knife'].n}・${modeN}・${kitN}・bot ${TSET.bot}人</p>
+      <div class="row"><button class="ovbtn" data-act="topen">⚙ 設定を変える（キャラ・モード・キッチン・bot）${open?'▲':'▼'}</button></div>`+
+      (open?`<div class="row"><span style="align-self:center;min-width:6em">キャラ</span><button class="ovbtn" data-act="tchar">${(()=>{const k=SKILLS[PSKILL[0]]?PSKILL[0]:'knife',an=SKILL_ANIMAL[k],src=typeof CHEF_IMG_SRC==='object'?CHEF_IMG_SRC[an+'_icon']:null;return (src?`<img src="${src}" alt="" style="width:26px;height:26px;vertical-align:middle"> `:SKILLS[k].e+' ')+SKILLS[k].n})()}（変える）</button></div>
+      <div class="row"><span style="align-self:center;min-width:6em">モード</span><button class="ovbtn" data-act="tcyc" data-v="mode">${modeN}</button></div>
+      <div class="row"><span style="align-self:center;min-width:6em">キッチン</span><button class="ovbtn" data-act="tcyc" data-v="kit">${kitN}</button><button class="ovbtn" data-act="botpick">bot人数：${TSET.bot}人 ▾</button></div>
+      <p class="sub" style="margin:0 0 4px;color:var(--muted)">カジュアル＝4つの町を回る標準モード／初期配置済み＝器具が最初から置いてある／bot＝一緒に働くコンピューター</p>`:'');
+    })()}
     ${DEV?`<div class="row"><button class="ovbtn" data-act="ditems">🛠 デバッグ(${TSET.dbg?'ON':'OFF'})</button></div>`:''}
     <div class="row"><button class="ovbtn" data-act="ghelp" style="width:180px">遊び方・設定</button><button class="ovbtn" data-act="gacha">🎫 ガチャ・スキン（チケット ${SV.t}枚）</button>${/[?&]lang=1/.test(location.search)?`<button class="ovbtn" data-act="lang">🌐 ${langName()}</button>`:''}</div>
-    <div class="row"><button class="ovbtn" data-act="tut">📘 チュートリアル（1人・約5分）</button></div>
     ${GIFT_MSG?`<p class="good">${GIFT_MSG}</p>`:''}
     ${bestLine()}
     <div id="netTitle">${netTitleHtml()}</div></div>`);

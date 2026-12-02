@@ -2267,7 +2267,7 @@ function doPick(p,c,tx,ty){
       return;
     case 'planter':
       if(c.plant){
-        if(p.hold&&p.hold.kind==='can'){waterPlant(p,c,tx,ty);return}
+        if(p.hold&&p.hold.kind==='can'&&c.plant.t<ING[c.plant.id].grow){waterPlant(p,c,tx,ty);return}   // a grown plant is harvested even with the can in hand
         if(c.plant.t>=ING[c.plant.id].grow){harvest(c,tx,ty,p);act(p,'harvest')}
         else say(p,c.plant.watered?'まだ育っていない':'水が必要（じょうろ）');
       }
@@ -2648,23 +2648,24 @@ const TUT=[
     tg:()=>{const p=S.players[0];if(p.hold&&p.hold.kind==='dirty')return tileOf('sink');const t=tablesList().find(([x,y])=>S.map[y][x].item&&S.map[y][x].item.kind==='dirty');return t||tileOf('sink')},
     ok:p=>((S.acts&&S.acts[0]&&S.acts[0].wash)||0)>=1},
   // ---- prep: bowl → water → mixer (flour) → oven → warmer ----
-  {t:p=>'次は「下拵え」（パンを作る）。ミキサーに向かって '+BL(p,'pick')+'（セットしてあるボウルを持つ）',tg:()=>tileOf('blender'),ok:p=>!!p.hold&&p.hold.kind==='cw'&&p.hold.type==='bowl'},
-  {t:p=>'ボウルを持ったまま、シンクで '+BL(p,'pick')+'（水が入る）',tg:()=>tileOf('sink'),ok:p=>!!p.hold&&p.hold.kind==='cw'&&!!p.hold.item&&p.hold.item.kind==='mix'&&p.hold.item.items.includes('water')},
-  {t:p=>'ミキサーに向かって '+BL(p,'pick')+'（ボウルを戻す）',tg:()=>tileOf('blender'),ok:p=>{const g=tileOf('blender');return !!g&&S.map[g[1]][g[0]].cw==='bowl'&&!p.hold}},
-  {t:p=>'冷蔵庫に向かって '+BL(p,'pick')+' → 「小麦粉」を選んで決定',tg:()=>tileOf('fridge'),ok:p=>!!p.hold&&p.hold.kind==='ing'&&p.hold.id==='flour'},
-  {t:p=>'ミキサーに向かって '+BL(p,'pick')+'（小麦粉を入れる。水＋小麦粉でパン生地になる）',tg:()=>tileOf('blender'),ok:p=>{const i=tileItem('blender');return !!i&&i.id==='dough'}},
+  {t:p=>'次は「下拵え」（パンを作る）。冷蔵庫に向かって '+BL(p,'pick')+' → 「小麦粉」を選んで決定',tg:()=>tileOf('fridge'),ok:p=>!!p.hold&&p.hold.kind==='ing'&&p.hold.id==='flour'},
+  {t:p=>'ミキサーに向かって '+BL(p,'pick')+'（セットしてあるボウルに、小麦粉を入れる）',tg:()=>tileOf('blender'),ok:p=>{const i=tileItem('blender');return !!i&&i.kind==='mix'&&i.items.includes('flour')}},
+  {t:p=>'ボウルを持とう。ミキサーに向かって '+BL(p,'pick')+'（手ぶらで押すと、ボウルごと持てる）',tg:()=>tileOf('blender'),ok:p=>!!p.hold&&p.hold.kind==='cw'&&p.hold.type==='bowl'},
+  {t:p=>'ボウルを持ったまま、シンクで '+BL(p,'pick')+'（水が入る。水＋小麦粉でパン生地になる）',tg:()=>tileOf('sink'),ok:p=>!!p.hold&&p.hold.kind==='cw'&&!!p.hold.item&&p.hold.item.id==='dough'},
+  {t:p=>'ミキサーに向かって '+BL(p,'pick')+'（ボウルを戻して混ぜる）',tg:()=>tileOf('blender'),ok:p=>{const g=tileOf('blender');return !!g&&S.map[g[1]][g[0]].cw==='bowl'&&!p.hold}},
   {t:p=>'混ざるまで待って、ミキサーに向かって '+BL(p,'pick')+'（ボウルを持つ。「×2」は2個分）',tg:()=>tileOf('blender'),ok:p=>!!p.hold&&p.hold.kind==='cw'&&!!p.hold.item&&p.hold.item.id==='dough'&&p.hold.item.step>=1},
   {t:p=>'ボウルを持ったまま、オーブンに向かって '+BL(p,'pick')+'（ボウルごと入れて焼く）',tg:()=>tileOf('oven'),ok:p=>{const g=tileOf('oven');return !!g&&S.map[g[1]][g[0]].cw==='bowl'&&!!S.map[g[1]][g[0]].item}},
-  {t:p=>'焼けるまでの間に、シンクで '+BL(p,'pick')+'（きれいな皿を1枚取る）',tg:()=>tileOf('sink'),ok:p=>!!p.hold&&p.hold.kind==='plate'},
-  {t:p=>'皿を持ったまま、オーブンで '+BL(p,'pick')+'（焼けたパンを1個、皿に乗せる。もう1個は残る。入れっぱなしだと焦げる）',tg:()=>tileOf('oven'),ok:p=>!!p.hold&&p.hold.kind==='plate'&&p.hold.items.some(x=>x.id==='bread')},
-  {t:p=>'ウォーマーに向かって '+BL(p,'pick')+'（皿の上のパンが入る。ウォーマーに入れておけば、あとで一覧から取り出せる）',tg:()=>tileOf('warmer'),ok:p=>{const g=tileOf('warmer');return !!g&&(S.map[g[1]][g[0]].vs||[]).length>0}},
+  {t:p=>'焼けたら、手ぶらでオーブンに向かって '+BL(p,'pick')+'（ボウルごと持つ。パン2個が入っている。入れっぱなしだと焦げる）',tg:()=>tileOf('oven'),ok:p=>!!p.hold&&p.hold.kind==='cw'&&!!p.hold.item&&p.hold.item.id==='bread'},
+  {t:p=>'ボウルを持ったまま、ウォーマーに向かって '+BL(p,'pick')+'（パンが全部入って保管される）',tg:()=>tileOf('warmer'),ok:p=>{const g=tileOf('warmer');return !!g&&(S.map[g[1]][g[0]].vs||[]).length>0}},
+  {t:p=>'シンクで '+BL(p,'pick')+'（きれいな皿を1枚取る。空のボウルはミキサーに戻しておいた）',tg:()=>tileOf('sink'),enter:()=>{const q=S.players[0];if(q.hold&&q.hold.kind==='cw'){const g=tileOf('blender'),c=g&&S.map[g[1]][g[0]];if(c&&!c.cw){c.cw='bowl';c.item=null;c.prog=0;c.burn=0}q.hold=null}},ok:p=>!!p.hold&&p.hold.kind==='plate'},
+  {t:p=>'皿を持ったまま、ウォーマーに向かって '+BL(p,'pick')+' →「パン」を選ぶと、1個だけ皿にのる',tg:()=>tileOf('warmer'),ok:p=>!!p.hold&&p.hold.kind==='plate'&&p.hold.items.some(x=>x.id==='bread')},
   // ---- garden: seed → plant → water → (grows fast here) → harvest ----
-  {t:p=>'次は「菜園」。種袋に向かって '+BL(p,'pick')+' → 「レタスの種」を選んで決定',tg:()=>tileOf('seedbox'),ok:p=>!!p.hold&&p.hold.kind==='seed'},
+  {t:p=>'次は「菜園」。種袋に向かって '+BL(p,'pick')+' → 「レタスの種」を選んで決定',tg:()=>tileOf('seedbox'),enter:()=>{const q=S.players[0];if(q.hold&&q.hold.kind==='plate')q.hold=null},ok:p=>!!p.hold&&p.hold.kind==='seed'},
   {t:p=>'菜園に向かって '+BL(p,'pick')+'（種を植える）',tg:()=>tutPlanterAny(),ok:p=>!!tutPlanted()},
   {t:p=>'じょうろに向かって '+BL(p,'pick')+'（持つ）。水が空のときはシンクで '+AL(p,'act','水を汲む',1),tg:()=>tutCanTile(),enter:()=>{const q=tutCanItem();if(q&&q.water<1)q.water=1},ok:p=>!!p.hold&&p.hold.kind==='can'},
   {t:p=>'じょうろを持ったまま、植えた菜園で '+BL(p,'pick')+'（水をあげる）。水がないと育たない',tg:()=>tutPlanted(),ok:p=>{const g=tutPlanted();return !!g&&S.map[g[1]][g[0]].plant.watered}},
   {t:p=>'育つのを待とう（本番は種類ごとに40〜65秒。ここは早送り）',tg:()=>tutPlanted(),grow:true,ok:p=>{const g=tutPlanted();return !!g&&S.map[g[1]][g[0]].plant.t>=ING[S.map[g[1]][g[0]].plant.id].grow}},
-  {t:p=>'実った！ 菜園に向かって '+AL(p,'act','作業',1)+'（収穫。じょうろを持ったままでOK）→ 冷蔵庫の材料が増える',tg:()=>tutPlanted(),enter:()=>{S.tut.l0=S.stock.lettuce||0},ok:p=>(S.stock.lettuce||0)>S.tut.l0},
+  {t:p=>'実った！ 菜園に向かって '+BL(p,'pick')+'（収穫。じょうろを持ったままでOK）→ 冷蔵庫の材料が増える',tg:()=>tutPlanted(),enter:()=>{S.tut.l0=S.stock.lettuce||0},ok:p=>(S.stock.lettuce||0)>S.tut.l0},
   // ---- layout: a counter waits outside; set it down in the truck, then 準備完了 ----
   {t:p=>'次は「配置」。外に置いてあるカウンターに向かって '+BL(p,'pick')+'（持つ）',tg:()=>tutOutsideItem(),enter:()=>tutToLayout(),ok:p=>holdsFurn(p)},
   {t:p=>'トラックの空いている床に向かって '+BL(p,'pick')+'（置く）。ドアの前はあけておく',tg:()=>tutFreeFloor(),ok:p=>!holdsFurn(p)&&tutCounters()>S.tut.cnt0,back:p=>!holdsFurn(p)&&tutCounters()<=S.tut.cnt0},   // set it down outside / lost it: back to picking it up
@@ -4157,6 +4158,7 @@ function emoji(e,x,y,s){
   if(e&&e[0]===FTOK){const j=e.indexOf(FTOK,1),fk=e.slice(1,j),im=fimg(fk);if(im){const w=s*1.25*(FOOD_SCALE[fk]||1);ctx.drawImage(im,x-w/2,y-w/2,w,w);return}e=e.slice(j+1)}
   ctx.font=`${s}px ${EMO}`;ctx.fillStyle='#000';  // an opaque fill: a translucent one fades colour emoji
   ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(e,x,y)}
+function qText(t,x,y,s){ctx.font=`800 ${s}px ${FNT}`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineJoin='round';ctx.lineWidth=3.5;ctx.strokeStyle='rgba(255,255,255,.9)';ctx.strokeText(t,x,y);ctx.fillStyle='#111';ctx.fillText(t,x,y)}   // the bowl's ×portions: black with a white edge, readable on any food
 function text(t,x,y,s,col,w,align){if(typeof t==='string'&&emoHas(t))return richText(t,x,y,s,col,w,align);ctx.font=`${w||700} ${s}px ${FNT}`;ctx.fillStyle=col;ctx.textAlign=align||'center';ctx.textBaseline='middle';ctx.fillText(t,x,y)}
 function bar(x,y,w,f,col){ctx.fillStyle='rgba(0,0,0,.55)';rr(x,y,w,6,3);ctx.fill();ctx.fillStyle=col;rr(x,y,Math.max(2,w*Math.min(1,f)),6,3);ctx.fill()}
 // one plate seen from above: clean (white) or dirty (grey with sauce smears)
@@ -4317,7 +4319,7 @@ function drawItem(it,cx,cy,s,inHand){
   if(it.kind==='cow'){const im=fimg('ev_cow_held');if(im){ctx.drawImage(im,cx-s*0.55,cy-s*0.55,s*1.1,s*1.1);return}emoji('🐄',cx,cy,s*0.95);return}
   if(it.kind==='bucket'){const im=fimg('ev_bucket');if(im){ctx.drawImage(im,cx-s*0.5,cy-s*0.5,s,s);return}emoji('🪣',cx,cy,s*0.9);return}
   if(it.kind==='luggage'){const im=fimg('ev_luggage');if(im){ctx.drawImage(im,cx-s*0.6,cy-s*0.6,s*1.2,s*1.2);return}emoji('🧳',cx,cy,s*1.0);return}
-  if(it.kind==='cw'){drawCw(it.type,cx,cy,s,it.xl);if(it.xl&&it.item&&it.item2){drawItem(it.item,cx-s*0.2,cy-s*0.06,s*0.56,inHand);drawItem(it.item2,cx+s*0.2,cy-s*0.06,s*0.56,inHand)}else if(it.item)drawItem(it.item,cx,cy-s*(it.type==='bowl'?0.03:0.06),s*(it.type==='bowl'?0.34:0.8),inHand);if(it.item&&(it.item.q||0)>1)text('×'+it.item.q,cx+s*0.3,cy+s*0.26,Math.max(11,s*0.3),'#fff',800);
+  if(it.kind==='cw'){drawCw(it.type,cx,cy,s,it.xl);if(it.xl&&it.item&&it.item2){drawItem(it.item,cx-s*0.2,cy-s*0.06,s*0.56,inHand);drawItem(it.item2,cx+s*0.2,cy-s*0.06,s*0.56,inHand)}else if(it.item)drawItem(it.item,cx,cy-s*(it.type==='bowl'?0.03:0.06),s*(it.type==='bowl'?0.34:0.8),inHand);if(it.item&&(it.item.q||0)>1)qText('×'+it.item.q,cx+s*0.3,cy+s*0.26,Math.max(11,s*0.3));
     if(it.type==='bowl'&&it.item&&it.item.kind==='mix')drawMixBadge(it.item.items,cx,cy-s*0.7,Math.max(18,s*0.4));return}
   if(it.kind==='dirty'||(emptyPlate(it)&&(it.cnt||1)>1)){
     const n=Math.min(6,it.cnt||1);
@@ -4894,10 +4896,10 @@ function drawTile(c,x,y){
     ctx.fillStyle='#ffd84a';rr(X+1,Y+T-15,22,13,6);ctx.fill();text('↑'+nu,X+12,Y+T-8.5,10,'#7a4b00',800)}
   if(c.pro){ctx.strokeStyle='#ff4fa3';ctx.lineWidth=2;rr(X+(nu?6:3),Y+(nu?6:3),T-(nu?12:6),T-(nu?12:6),5);ctx.stroke();text('★',X+T-9,Y+9,12,'#ff4fa3',800)}
   if(c.item){
-    if(c.t==='blender'&&c.cw){const m=mixerGeom(b);drawItem(c.item,m.bx,m.bowlCy+0.8,T*0.27);if((c.item.q||0)>1)text('×'+c.item.q,m.bx+13,m.bowlCy-8,11,'#fff',800);if(c.item.kind==='mix')drawMixBadge(c.item.items,m.bx,Y+T*1.1,T*0.44)}   // inside the bowl (+ big icons above)
+    if(c.t==='blender'&&c.cw){const m=mixerGeom(b);drawItem(c.item,m.bx,m.bowlCy+0.8,T*0.27);if((c.item.q||0)>1)qText('×'+c.item.q,m.bx+13,m.bowlCy-8,11);if(c.item.kind==='mix')drawMixBadge(c.item.items,m.bx,Y+T*1.1,T*0.44)}   // inside the bowl (+ big icons above)
     else if(c.t==='juicer'){drawItem(c.item,b.cx,b.cy-6,T*0.3);if(c.item.kind==='mix')drawMixBadge(c.item.items,b.cx,Y+T*1.1,T*0.44)}   // inside the jar (+ big icons)
     else if(c.t==='sprinkler')drawItem(c.item,b.cx,b.cy-13,T*0.5);   // the watering can on top
-    else if(c.t==='oven'){drawItem(c.item,b.cx,b.cy+0.5,T*0.5);if((c.item.q||0)>1)text('×'+c.item.q,b.cx+13,b.cy-9,12,'#fff',800)}   // in the window (×portions)
+    else if(c.t==='oven'){drawItem(c.item,b.cx,b.cy+0.5,T*0.5);if((c.item.q||0)>1)qText('×'+c.item.q,b.cx+13,b.cy-9,12)}   // in the window (×portions)
     else if(c.t==='stove'&&c.cw&&c.xl&&c.item2){const yy=(b&&b.cy!=null?b.cy:Y+T/2)-T*(c.cw==='pan'?0.12:0.22);drawItem(c.item,X+T/2-T*0.19,yy,T*0.56);drawItem(c.item2,X+T/2+T*0.19,yy,T*0.56)}   // ★特大 with two: side by side
     else if(c.t==='stove'&&c.cw)drawItem(c.item,X+T/2,(b&&b.cy!=null?b.cy:Y+T/2)-T*(c.cw==='pan'?0.12:0.22),T*0.76);   // in the pan / pot: the usual size
     else drawItem(c.item,X+T/2,b&&b.cy!=null?b.cy:Y+T/2,T*0.76);

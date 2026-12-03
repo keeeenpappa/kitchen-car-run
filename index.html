@@ -1364,7 +1364,8 @@ function bCutDest(h){
   if(plateOk(h)){const pl=bCells(c=>c.t==='counter'&&c.item&&c.item.kind==='plate'&&!matchRecipe(c.item.items||[])&&(bNeedKeys(c.item.items)||[]).includes(bKey(h)));if(pl.length)return pl}
   return null}
 function bGatherSpot(i){
-  const bt=botTown(),need=bt?townNeeds(bt,false):[];   // gathering counts every dish (the people use the prep dishes' milk, flour, tomato too)const opts=[];
+  const bt=botTown(),need=bt?townNeeds(bt,false):[];   // gathering counts every dish (the people use the prep dishes' milk, flour, tomato too)
+  const opts=[];
   for(const k of GOBJ_K)for(const it of GOBJ[k].items)if(need.includes(it))opts.push([S.stock[it]||0,k]);
   if(!opts.length)return GOBJ_K[i%GOBJ_K.length];
   opts.sort((a,b)=>a[0]-b[0]);return opts[0][1]}

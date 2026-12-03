@@ -52,7 +52,7 @@ canvas{display:block;width:100%;height:auto;aspect-ratio:16/9}
 #ov>.tbox{margin:auto auto 0;max-width:620px;background:rgba(22,34,40,.9);padding:12px 16px;gap:5px}
 /* phone held upright: the 16:9 picture is only ~200px tall, so the title menu goes below it instead of being squeezed (and cut) inside it */
 /* title: local-play buttons sit on a fixed grid so the right edges line up (the mode button never changes width) */
-.expiry{position:absolute;top:12px;right:14px;z-index:5;padding:8px 16px;border-radius:12px;background:rgba(20,28,34,.82);border:2px solid #ffd84a;color:#ffd84a;font-weight:800;font-size:clamp(15px,2.4vw,24px);line-height:1.35;text-align:right;pointer-events:none}   /* the handed-out link only (not ?dev=1) */
+.expiry{position:absolute;top:12px;right:14px;z-index:5;padding:8px 16px;border-radius:12px;background:rgba(20,28,34,.82);border:2px solid #ffd84a;color:#ffd84a;font-weight:800;font-size:clamp(11px,1.5vw,16px);line-height:1.5;text-align:left;max-width:min(96%,40em);pointer-events:none}   /* the handed-out link only (not ?dev=1) */
 .tgrid{display:grid;grid-template-columns:12.5em 17em auto;gap:8px;justify-content:start}
 .tgrid>.ovbtn{width:100%;white-space:nowrap}
 .tgrid2{display:grid;grid-template-columns:calc(8.5em - 8px) 12.5em 12.5em;gap:8px;justify-content:start;align-items:center}   /* online: label | 部屋を作る | ロビーへ入る (the same widths as the grid above) */
@@ -900,7 +900,8 @@ const DEV=(()=>{try{return new URLSearchParams(location.search).has('dev')}catch
 // the day and time the public test ends, shown big on the title screen (empty = not shown)
 const PUBLIC_UNTIL='';
 // a notice shown at the top right of the title on the handed-out link (empty = none). e.g. '<div style="text-align:left">テスト用のため</div><div>12月8日 0:00 にリンクが切れます</div>'
-const PUBLIC_NOTICE='';
+const PUBLIC_NOTICE='このリンクはテストプレイ用のため、予告なくクローズする場合があります。<br>改良のためのアップデート、及び、流出防止のためご了承ください🙇';   // shown only on the broadcast link (?gift=HAISHIN10)
+const IS_BROADCAST=/[?&]gift=HAISHIN10(&|$)/i.test(location.search);
 const GROUND_SPOTS=[[19,9],[5,7],[7,7],[5,9],[7,9],[9,7],[3,9],[9,9],[11,7],[11,9],[13,7],[13,9],[1,9],[15,7],[15,9],[17,9],[5,11],[7,11],[3,11],[9,11],[1,11],[11,11],[13,11],[15,11],[17,11],[19,11],[21,11],[21,9],[19,10],[21,10]];
 const storable=it=>!!it&&['station','can','basket','cw','power','ext','dirty','plate','luggage'].includes(it.kind);
 // put objects on free spots outside; same-kind counters/planters join one pile
@@ -3817,7 +3818,7 @@ function showTitle(){
     <div class="tgrid"><button class="ovbtn" data-act="ghelp">遊び方・設定</button><button class="ovbtn" data-act="gacha" style="grid-column:2/4;width:21em;justify-self:start">🎫 ガチャ・スキン（チケット ${SV.t}枚）</button>${/[?&]lang=1/.test(location.search)?`<button class="ovbtn" data-act="lang" style="grid-column:auto;width:auto">🌐 ${langName()}</button>`:''}</div>
     ${GIFT_MSG?`<p class="good">${GIFT_MSG}</p>`:''}
     ${bestLine()}</div>
-    ${(DEV||!PUBLIC_NOTICE)?'':`<div class="expiry">${PUBLIC_NOTICE}</div>`}`);
+    ${(DEV||!PUBLIC_NOTICE||!IS_BROADCAST)?'':`<div class="expiry">${PUBLIC_NOTICE}</div>`}`);
 }
 function showTitleHelp(){
   showOv(`<div class="box"><h2>遊び方・設定</h2>

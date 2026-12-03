@@ -619,7 +619,7 @@ const EQUIP={
   stove:{n:'コンロ',e:'🔥',price:30,pro:{n:'強火コンロ',d:'焼く時間 -40%'}},
   blender:{n:'ミキサー',e:'🌀',price:25,rareOnly:true,pro:{n:'高速ミキサー',d:'ミキサー時間 -50%'}},
   juicer:{n:'ジューサー',e:'🍹',price:25,rareOnly:true,pro:{n:'高速ジューサー',d:'ジューサー時間 -50%'}},
-  counter:{n:'カウンター',e:'🟫',price:8,rareOnly:true,pros:[{n:'お手伝いカウンター',d:'上下左右のとなりの器具が少し速い（作業 -15%・菜園 1.15倍）'},{n:'持ち越しカウンター',d:'（廃止）',gone:true},{n:'透過カウンター',d:'上を歩いて通れる。物も置ける'},{n:'足速カウンター',d:'まわり1マスにいるシェフの歩く速さ 1.3倍（スキルと重ねがけOK）'},{n:'増し増しカウンター',d:'生の食材を置くと自動で10個まで増えていく（1台で1種類。手で足せば最大15個）。置いてある数が多いほど増えるのが速い（最初の1個は30秒）。1個ずつ取れて、次の町へ持ち越せる'},{n:'ワープカウンター',d:'2個1組。上に置いた物が、1秒後にもう1つの方へ移る（どちらからでも）',gone:true}]},
+  counter:{n:'カウンター',e:'🟫',price:8,rareOnly:true,pros:[{n:'お手伝いカウンター',d:'隣接する器具の効率が少し上がる（作業 -15%・菜園 ×1.15倍）'},{n:'持ち越しカウンター',d:'（廃止）',gone:true},{n:'透過カウンター',d:'上を歩いて通れる。物も置ける'},{n:'足速カウンター',d:'まわり1マス内で歩く速さ ×1.3倍'},{n:'増し増しカウンター',d:'生の食材を置くと自動で10個まで増えていく。置いてある数が多いほど増えるのが速い。次の町へ持ち越せる'},{n:'ワープカウンター',d:'2個1組。上に置いた物が、1秒後にもう1つの方へ移る（どちらからでも）',gone:true}]},
   warpc:{n:'ワープカウンター（2個1組）',e:'🔮',price:30,minNp:5},   /* sold at the equipment shop from 5 players; comes as a pair of counters (pro 6) joined by a number */
   sprinkler:{n:'自動スプリンクラー',e:'💦',price:25},
   drinks:{n:'ドリンクサーバー',e:'🧋',price:25},
@@ -628,7 +628,7 @@ const EQUIP={
   lucky:{n:'ラッキーボックス',e:'🎰',price:15,noShop:true},
   sink:{n:'シンク',e:'🚰',price:20,rareOnly:true,pro:{n:'勢いのいいシンク',d:'水を汲む時間 -60%'}},
   trash:{n:'ゴミ箱',e:'🗑️',price:10,rareOnly:true,pro:{n:'リサイクル箱',d:'捨てた食材の80%がお金になる'}},
-  table:{n:'テーブル',e:'🪑',price:12,outside:true,pro:{n:'くつろぎテーブル',d:'このテーブルに座っているお客さんの我慢ゲージがゆっくり減る（×0.7）'}},
+  table:{n:'テーブル',e:'🪑',price:12,outside:true,pro:{n:'くつろぎテーブル',d:'お客さんの我慢ゲージがゆっくり減る（×0.7）'}},
   teapot:{n:'癒しのティーポット',e:'🫖',price:20,noShop:true},
   bench:{n:'ひとやすみベンチ',e:'🛋️',price:20,noShop:true},
   vault:{n:'保管ボックス',e:'🗄️',price:20,noShop:true},
@@ -638,14 +638,14 @@ const EQUIP={
   basket:{n:'カゴ',e:'🧺',price:12,tool:true,noShop:true,pro:{n:'大きなカゴ',d:'入る数 +2'}},
   pan:{n:'フライパン',e:'🍳',price:14,tool:true,noShop:true},
   pot:{n:'鍋',e:'🍲',price:14,tool:true,noShop:true},   // (a pan / pot is no longer sold alone: a stove comes as a set with one)
-  planter:{n:'菜園',e:'🪴',price:15,pros:[{n:'豊かな菜園',d:'収穫 +1個'},{n:'日当たりのいい菜園',d:'育つ速さ 1.5倍'}]},
+  planter:{n:'菜園',e:'🪴',price:15,pros:[{n:'豊かな菜園',d:'収穫 +1個'},{n:'日当たりのいい菜園',d:'育つ速さ ×1.5倍'}]},
 };
 const GEAR_RANGE=3, SPRK_T=10, DRINK_T=15, DRINK_CD=20;   // sprinkler: reach (tiles) and seconds per water; drink server: the buff and the shared recharge
 const PRO_MUL={board:0.6,stove:0.6,oven:0.6,blender:0.5,juicer:0.5,sink:0.4};
 const DAY_LAYOUT_TIME=60, UP_TIME=40, EQ_TIME=50, PUP_TIME=30; // seconds to pick an upgrade / shop; nothing is chosen when time runs out
 const eqCw=id=>id==='stove'?{cw:Math.random()<0.5?'pan':'pot'}:{};   // a stove is sold as a set with a frying pan or a pot
-const XL_DESC='★特大のフライパン／鍋。材料を2個まで一緒に調理できる（同じ料理に使う組み合わせだけ）。2個目を入れるとゲージが少し戻り、焦げかけでも仕切り直せる。できたら2個まとめて皿に乗せられる';
-const eqLabel=o=>o.xl?'コンロ（★特大'+(o.cw==='pot'?'鍋':'フライパン')+'付き）':equipName(o.id,o.pro)+(o.cw?'（'+(o.cw==='pot'?'鍋':'フライパン')+'付き）':'');
+const XL_DESC='材料を2個まで一緒に調理できる（メニューにある組み合わせに限る）';
+const eqLabel=o=>o.xl?'巨大'+(o.cw==='pot'?'鍋':'フライパン')+'（コンロ付き）':equipName(o.id,o.pro)+(o.cw?'（'+(o.cw==='pot'?'鍋':'フライパン')+'付き）':'');
 function equipOffer(id,priceMul,proChance){
   const L=proList(id),pro=L.length&&Math.random()<proChance?1+rnd(L.length):0;
   return Object.assign({type:'equip',id,pro,qty:1,price:Math.round(EQUIP[id].price*priceMul*(pro?1.8:1))},eqCw(id));
@@ -1065,7 +1065,7 @@ const eqPrice=o=>Math.round(o.price*[1,1.5,2][Math.min(2,S.eqBuys||0)]);
 // what a piece of equipment does (the shop card and the side panel while it is in hand)
 function equipDesc(id,pro){
   const o={id,pro},E=EQUIP[id]||{};
-  return o.pro?proInfo(o.id,o.pro).d:o.id==='sprinkler'?'水の入ったじょうろを置くと、まわり3マス以内の菜園に自動で水やり（水1回分で10秒）。じょうろはいつでも取れる':o.id==='drinks'?'持つで飲むと15秒間、移動 +15%・作業時間 -10%。補充は全員で共通の20秒':o.id==='warpc'?'2個1組のカウンター。上に置いた物が、1秒後にもう1つの方へ移る（どちらからでも）':o.id==='fridge'?'食材を出し入れする':o.id==='seedbox'?'種を出し入れする':o.id==='can'?'水を汲んで、菜園に水やりをする':o.id==='basket'?'採った食材を入れて、冷蔵庫へ運ぶ':o.id==='bowl'?'材料を入れて、ミキサーに持っていくと混ぜ始める（入れた材料は取り出せない）。台に置いてある生の材料の上にボウルを置くと、その材料がボウルに入る。水はシンクの前で入る。混ぜ終わったソースは、皿に乗せたり、ウォーマーに入れたりできる（2個分）。生地はオーブンで焼く':o.id==='oven'?'パン生地・スポンジ生地のボウルを入れて焼く。えびと切ったりんごは、そのまま入れて焼ける。焼けた物は皿で1個ずつ取る。入れたままにすると焦げる':o.id==='warmer'?'パン・スポンジ・ホワイトソース・トマトソース・炊いたご飯を入れておける（数の上限なし）。皿・ボウル・鍋を持って押すと入る。手を空けて押すと一覧から取れて、皿を持っていれば皿に乗る':o.id==='bench'?'外の広場に横2マスで置く。座ると（2人まで）スキルの待ち時間が3倍の速さで減る（町にいる間だけ／1回の旅で1個）':o.id==='vault'?'調理済みの物・完成品を3個まで入れておける。皿に乗った料理は料理だけが入る。町をこえて持ち越せる。トラックの床に置く（1回の旅で1個）':o.id==='teapot'?'外の広場に置く。まわり3マス以内の席に座っているお客さんの我慢ゲージがゆっくり減る（×0.85／1回の旅で1個）':o.id==='sign'?'外の広場に置く。列で待っているお客さんの我慢ゲージがゆっくり減る（×0.85／1回の旅で1個）':o.id==='lucky'?'生の食材を入れると、ランダムで別の食材に変わって冷蔵庫へ自動で入る（今の町の食材が出やすい・はずれは何も出ない／1回の旅で1個）':o.id==='warp'?'2個1組のゲート。トラックの床に置く。町に止まっている間、片方に1秒立つと、もう片方へワープ（どちらからでも行き来できる。1回の旅で1組）':(o.id==='pan'?'フライパン。コンロに乗せて「焼く」料理を作る。持ち上げて皿に盛れる（もう1つあると、同時に焼ける）':o.id==='pot'?'鍋。コンロに乗せて、米・じゃがいも・にんじんなどを煮る・炊く。持ち上げて皿に盛れる（もう1つあると、同時に煮られる）':E.tool?'道具（台の上に置く）':E.outside?'お客さんの席（外の広場に置く）':'器具（床に置く）');
+  return o.pro?proInfo(o.id,o.pro).d:o.id==='sprinkler'?'水の入ったじょうろを置くと、まわり3マス以内の菜園に自動で水やり（水1回分で10秒）。じょうろはいつでも取れる':o.id==='drinks'?'持つで飲むと15秒間、移動 +15%・作業時間 -10%。補充は全員で共通の20秒':o.id==='warpc'?'2個1組のカウンター。上に置いた物が、1秒後にもう1つの方へ移る（どちらからでも）':o.id==='fridge'?'食材を出し入れする':o.id==='seedbox'?'種を出し入れする':o.id==='can'?'水を汲んで、菜園に水やりをする':o.id==='basket'?'採った食材を入れて、冷蔵庫へ運ぶ':o.id==='bowl'?'材料を入れて、ミキサーに持っていくと混ぜ始める（入れた材料は取り出せない）。台に置いてある生の材料の上にボウルを置くと、その材料がボウルに入る。水はシンクの前で入る。混ぜ終わったソースは、皿に乗せたり、ウォーマーに入れたりできる（2個分）。生地はオーブンで焼く':o.id==='oven'?'パン生地・スポンジ生地のボウルを入れて焼く。えびと切ったりんごは、そのまま入れて焼ける。焼けた物は皿で1個ずつ取る。入れたままにすると焦げる':o.id==='warmer'?'パン・スポンジ・ホワイトソース・トマトソース・炊いたご飯を入れておける（数の上限なし）。皿・ボウル・鍋を持って押すと入る。手を空けて押すと一覧から取れて、皿を持っていれば皿に乗る':o.id==='bench'?'外の広場に横2マスで置く。座ると（2人まで）スキルの待ち時間が3倍の速さで回復する（最大1個）':o.id==='vault'?'調理済みの物・完成品を3個まで入れておける。町をこえて持ち越せる。（最大1個）':o.id==='teapot'?'外の広場に置く。まわり3マス以内の席に座っているお客さんの我慢ゲージがゆっくり減る（×0.85／最大1個）':o.id==='sign'?'外の広場に置く。列で待っているお客さんの我慢ゲージがゆっくり減る（×0.85／最大1個）':o.id==='lucky'?'生の食材を入れると、ランダムで別の食材に変わって冷蔵庫へ自動で入る（最大1個）':o.id==='warp'?'2個1組のゲート。もう片方へワープできる。':(o.id==='pan'?'フライパン。コンロに乗せて「焼く」料理を作る。持ち上げて皿に盛れる（もう1つあると、同時に焼ける）':o.id==='pot'?'鍋。コンロに乗せて、米・じゃがいも・にんじんなどを煮る・炊く。持ち上げて皿に盛れる（もう1つあると、同時に煮られる）':E.tool?'道具（台の上に置く）':E.outside?'お客さんの席（外の広場に置く）':'器具（床に置く）');
 }
 // the line shown at the top of the side panel while this device's chef carries a piece of equipment
 function holdInfo(){

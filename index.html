@@ -6300,7 +6300,7 @@ try{const q=new URLSearchParams(location.search);let ch=false;
     if(!GIFT_KEEP.includes(h.toString(36))){q.delete('gift');ch=true}}
   if(q.has('resetsave')){SV={t:0,sh:0,own:[],eq:{},dry:0};q.delete('resetsave');ch=true}
   if(ch){saveSV();const r=q.toString();history.replaceState(null,'',location.pathname+(r?'?'+r:'')+location.hash)}}catch(_){}
-if(window.KCR_CLOSED){document.body.innerHTML='<div style="font:700 22px sans-serif;color:#fff;background:#16222a;min-height:100vh;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;line-height:1.7">このリンクでの配信テストは終了しました。<br>遊んでくれてありがとうございました！</div>';throw new Error('link closed')}
+if(window.KCR_CLOSED){document.body.innerHTML='<div style="font:700 22px sans-serif;color:#fff;background:#16222a;min-height:100vh;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;line-height:1.7">このリンクはテストプレイ用のためクローズしました🙇<br>遊んでくれてありがとうございました！✨<br>また公開しましたら、ぜひ遊んでいただけると嬉しいです☺️</div>';throw new Error('link closed')}
 // skins worn by a chef with skill sk, from an equip map (only real, matching ids)
 const skinList=(eq,sk)=>{const e=eq&&eq[sk];if(!e||typeof e!=='object')return [];return SLOTS.map(sl=>e[sl]).filter(k=>SKINS[k]&&SKINS[k].sk===sk)};
 // what a player wears: this device's own set for local players, the guest's set (from its presence) for remote ones, the host's word on a guest

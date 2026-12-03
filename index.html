@@ -6283,6 +6283,9 @@ try{const v=JSON.parse(localStorage.getItem('kcr-save')||'null');if(v&&typeof v=
 const saveSV=()=>{try{localStorage.setItem('kcr-save',JSON.stringify(SV))}catch(_){}};
 // friend gift codes (stored as hashes): one use per device
 const GIFTS={'s3cz8q':10,'eqftv2':10};   /* friends test round, 2026-11 */let GIFT_MSG='';
+// the broadcast link is ?gift=HAISHIN10 (hash eqftv2). Its address stays as it is (so a reload is still "that link"), and putting 'eqftv2' in GIFT_CLOSED
+// closes it: that link then shows an "ended" page instead of the game. The friends / debug links (no gift code, ?tickets=, ?dev=) are never affected.
+const GIFT_KEEP=['eqftv2'],GIFT_CLOSED=[];
 // test links: ?tickets=20 adds tickets once (the address is cleaned so a reload does not add more), ?resetsave=1 clears tickets / shards / skins
 try{const q=new URLSearchParams(location.search);let ch=false;
   if(q.has('tickets')){SV.t+=Math.max(0,Math.min(50,parseInt(q.get('tickets'),10)||0));q.delete('tickets');ch=true}
@@ -6292,9 +6295,12 @@ try{const q=new URLSearchParams(location.search);let ch=false;
   if(q.has('gift')){const c=String(q.get('gift')||'').trim().toUpperCase();let h=7;for(const ch of c)h=(h*131+ch.charCodeAt(0))>>>0;
     const n=GIFTS[h.toString(36)];SV.gifts=Array.isArray(SV.gifts)?SV.gifts:[];
     if(n&&!SV.gifts.includes(h.toString(36))){SV.t+=n;SV.gifts.push(h.toString(36));GIFT_MSG='🎫 ガチャチケット '+n+'枚をもらいました！'}
-    else GIFT_MSG=n?'このプレゼントはもう受け取っています':'';q.delete('gift');ch=true}
+    else GIFT_MSG=n&&!GIFT_KEEP.includes(h.toString(36))?'このプレゼントはもう受け取っています':'';
+    if(GIFT_CLOSED.includes(h.toString(36)))window.KCR_CLOSED=true;
+    if(!GIFT_KEEP.includes(h.toString(36))){q.delete('gift');ch=true}}
   if(q.has('resetsave')){SV={t:0,sh:0,own:[],eq:{},dry:0};q.delete('resetsave');ch=true}
   if(ch){saveSV();const r=q.toString();history.replaceState(null,'',location.pathname+(r?'?'+r:'')+location.hash)}}catch(_){}
+if(window.KCR_CLOSED){document.body.innerHTML='<div style="font:700 22px sans-serif;color:#fff;background:#16222a;min-height:100vh;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;line-height:1.7">このリンクでの配信テストは終了しました。<br>遊んでくれてありがとうございました！</div>';throw new Error('link closed')}
 // skins worn by a chef with skill sk, from an equip map (only real, matching ids)
 const skinList=(eq,sk)=>{const e=eq&&eq[sk];if(!e||typeof e!=='object')return [];return SLOTS.map(sl=>e[sl]).filter(k=>SKINS[k]&&SKINS[k].sk===sk)};
 // what a player wears: this device's own set for local players, the guest's set (from its presence) for remote ones, the host's word on a guest

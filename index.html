@@ -45,7 +45,7 @@ h1{font-family:var(--display);font-weight:400;font-size:clamp(20px,3vw,28px);mar
 #info .ok{color:var(--good)} #info .ng{color:var(--bad)} #info .dim{color:var(--muted)}
 .stage{position:relative;border-radius:14px;overflow:hidden;background:#0d1519;border:1px solid var(--line)}
 canvas{display:block;width:100%;height:auto;aspect-ratio:16/9}
-#ov{position:absolute;inset:0;display:flex;align-items:flex-start;justify-content:center;background:var(--scrim);padding:16px;overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+#ov{position:absolute;inset:0;display:flex;align-items:flex-start;justify-content:center;background:var(--scrim);padding:16px;overflow:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
 #ov>.box{margin:auto}  /* centred when it fits; when it is taller than the screen it starts at the top and scrolls */
 #ov[hidden]{display:none}
 #ov:has(.tbox){background:linear-gradient(to bottom,transparent 45%,rgba(6,10,14,.55))}
@@ -3557,7 +3557,14 @@ const ov=document.getElementById('ov');
 let ovSel=0, chooseOpts=[];
 function showOv(html){if(S&&S.localPause&&S.ovSave==null)S.localPause=false;paintOv(html);NET.mirror=false;if(NET.role==='host'&&S)hostOvChanged(html)}
 function fitTitles(){for(const el of ov.querySelectorAll('.town .tn')){el.style.fontSize='';let fs=parseFloat(getComputedStyle(el).fontSize)||21;while(el.scrollWidth>el.clientWidth+1&&fs>10){fs-=0.5;el.style.fontSize=fs+'px'}}}   /* card names never wrap: the font shrinks until the name fits */
-function paintOv(html){const wasPup=!!ov.querySelector('.pupnext');ov.innerHTML=emoHtml(html);fillFood(ov);fillChefs(ov);ov.hidden=false;fitOv();fitTitles();
+// a small landscape screen (a phone): a screen laid out for dw px wide is zoomed down to fit, so nothing runs off the frame
+function fitOvWidth(){
+  const b=ov.firstElementChild;if(!b||!b.style)return;b.style.zoom='';
+  const dw=+b.dataset.dw||(b.classList.contains('tbox')?680:0);if(!dw)return;
+  if(window.matchMedia&&matchMedia('(orientation:portrait) and (max-width:640px)').matches)return;
+  const cw=ov.clientWidth-32;if(cw>0&&cw<dw)b.style.zoom=(cw/dw).toFixed(3)}
+addEventListener('resize',()=>{if(!ov.hidden)fitOvWidth()});
+function paintOv(html){const wasPup=!!ov.querySelector('.pupnext');ov.innerHTML=emoHtml(html);fillFood(ov);fillChefs(ov);ov.hidden=false;fitOv();fitOvWidth();fitTitles();
   // while everyone picks, a repaint (someone else picked) keeps your own cursor; the first paint of the screen starts at the top
   ovSel=S&&S.phase==='pup'&&wasPup?Math.max(0,Math.min(ovSel,ovButtons().length-1)):Math.max(0,ovButtons().findIndex(b=>b.classList.contains('autofocus')));
   markSel();document.body.classList.add('ovopen');ov.scrollTop=0}
@@ -7288,8 +7295,8 @@ function showRoomSetup(){
   const md=NET.mode||'casual',mdN={casual:'カジュアル（4町）',quick:'クイック（1町だけ）',tour:'グランドツアー（全'+Object.keys(TOWNS).length+'町）',score:'スコアアタック（固定の1町）'};
   const mb=k=>`<button class="ovbtn${md===k?' autofocus':''}" data-act="rmode" data-v="${k}" ${B}>${ck(md===k)}${mdN[k]}</button>`;
   const note=t=>`<span class="mut" style="flex:1;min-width:11em;align-self:center;font-size:.8em;line-height:1.35">${t}</span>`;
-  paintOv(`<div class="box" style="max-width:940px"><h2>部屋を作る</h2>
-    <div class="row">${L('パスワード')}<button class="ovbtn${NET.pwOn?'':' autofocus'}" ${B} data-act="pwmode" data-v="0">${ck(!NET.pwOn)}なし</button><button class="ovbtn${NET.pwOn?' autofocus':''}" ${B} data-act="pwmode" data-v="1">${ck(NET.pwOn)}あり</button><input id="roomPw" class="ovbtn pwin" data-act="pwfocus" maxlength="4" inputmode="latin" placeholder="半角英数字4桁" value="${(NET.pwVal||'').replace(/[^A-Za-z0-9]/g,'')}" ${NET.pwOn?'':'readonly'} autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="パスワード（半角英数字4桁）" style="width:14.5em;height:42px;padding:0 12px;font-size:1em;text-align:center;box-sizing:border-box"><span id="pwErr" class="mut" style="flex:1;min-width:11em;align-self:center;font-size:.8em;line-height:1.35">Enter／パッドA で確定<br>Space で修正</span></div>
+  paintOv(`<div class="box" data-dw="720" style="max-width:940px"><h2>部屋を作る</h2>
+    <div class="row">${L('パスワード')}<button class="ovbtn${NET.pwOn?'':' autofocus'}" ${B.replace('width:14.5em','width:9em')} data-act="pwmode" data-v="0">${ck(!NET.pwOn)}なし</button><button class="ovbtn${NET.pwOn?' autofocus':''}" ${B.replace('width:14.5em','width:9em')} data-act="pwmode" data-v="1">${ck(NET.pwOn)}あり</button><input id="roomPw" class="ovbtn pwin" data-act="pwfocus" maxlength="4" inputmode="latin" placeholder="半角英数字4桁" value="${(NET.pwVal||'').replace(/[^A-Za-z0-9]/g,'')}" ${NET.pwOn?'':'readonly'} autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="パスワード（半角英数字4桁）" style="width:14.5em;height:42px;padding:0 12px;font-size:1em;text-align:center;box-sizing:border-box"><span id="pwErr" class="mut" style="flex:1;min-width:11em;align-self:center;font-size:.8em;line-height:1.35">Enter／パッドA で確定<br>Space で修正</span></div>
     <div class="row">${L('最大人数')}${[4,6,8].map(n=>`<button class="ovbtn${(NET.cap||8)===n?' autofocus':''}" ${B.replace('width:14.5em','width:9em')} data-act="cap" data-v="${n}">${ck((NET.cap||8)===n)}${n}人</button>`).join('')}</div>
     <div class="row">${L('bot人数')}<button class="ovbtn" ${B} data-act="rbot">${NET.bots||0}人 ▾</button></div>
     <div class="row">${L('モード')}${mb('casual')}${DEV?mb('tour'):''}${mb('quick')}${DEV?mb('score'):''}</div>

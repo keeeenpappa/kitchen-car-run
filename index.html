@@ -818,7 +818,7 @@ function newRun(np,mode,test,botList){
       st('board',1),st('board',2),st('stove',1,{cw:'pan'}),st('stove',1,{cw:'pot'}),st('blender',1,{cw:'bowl'}),st('juicer',1),st('sink',1,{clean:TIER(np).plate}),st('trash',1),
       st('planter',1,{plant:null}),st('planter',2,{plant:null}),st('table',1),
       ...[1,3,4,5].map(pro=>st('counter',pro)),st('counter',6,{wp:91}),st('counter',6,{wp:91})])}
-  for(let i=0;i<np;i++){const [x,y]=START_POS[i];S.players.push({i,x,y,dx:0,dy:1,hold:null,cur:0,actT:0,actKey:'',lock:false,msg:'',msgT:0,skill:PSKILL[i]})}
+  for(let i=0;i<np;i++){const [x,y]=START_POS[i];S.players.push({i,x,y,dx:0,dy:1,hold:null,cur:0,actT:0,actKey:'',lock:false,msg:'',msgT:0,skill:PSKILL[i],nick:i===0?MYNICK:''})}
   rebuildStations();
   S.bonus=0;S.pendingEquip=[];S.stored=[];S.supply=[];S.tierNp=np;addCleanPlates(TIER(np).plate);   // more players: the extra clean plates go on a sink
   // everyone picks an animal (= skill) first; then the layout or the first town choice
@@ -3621,7 +3621,7 @@ function ovDots(arr){
   bs.forEach((b,i)=>{const who=S&&(S.paused||S.localPause)?[]:(arr||[]).map((k,j)=>k===i&&(pup||j>0)?j:-1).filter(j=>j>=0),key=who.join(',')+(pup?'p':'');if(b._pd===key)return;b._pd=key;
     let fr=b.querySelector('.pfr');   /* personal pick-ups: each player's coloured frame and 1P / 2P tag moves with the face (frames may overlap, the tags sit side by side on top) */
     if(!pup||!who.length){if(fr)fr.remove()}else{if(!fr){fr=document.createElement('span');fr.className='pfr';b.appendChild(fr)}
-      fr.innerHTML=who.map((j,n)=>`<b class="pf" style="inset:0;border-color:${PCOL[j]}"></b><u class="pl" style="left:${6+n*30}px;background:${PCOL[j]}">${j+1}P</u>`).join('')}
+      fr.innerHTML=who.map((j,n)=>`<b class="pf" style="inset:0;border-color:${PCOL[j]}"></b><u class="pl" style="left:${6+who.slice(0,n).reduce((a,k)=>a+(((S.players[k]&&S.players[k].nick)||'').length?12*S.players[k].nick.length+18:30),0)}px;background:${PCOL[j]}">${(S.players[j]&&S.players[j].nick)||(j+1)+'P'}</u>`).join('')}
     let el=b.querySelector('.pdots');if(!who.length){if(el)el.remove();return}
     if(!el){el=document.createElement('span');el.className='pdots';b.appendChild(el)}
     el.innerHTML=who.map(j=>{const an=SKILL_ANIMAL[S.players[j]&&S.players[j].skill]||'beaver',src=typeof CHEF_IMG_SRC==='object'?CHEF_IMG_SRC[an+'_head_front']:null;return `<i style="border-color:${PCOL[j]}">${src?`<img src="${src}" alt="">`:''}</i>`}).join('')});
@@ -3629,7 +3629,10 @@ function ovDots(arr){
 }
 ov.addEventListener('click',e=>{const b=e.target.closest('.ovbtn');if(b&&guestLocked()){GSEL=Math.max(0,ovButtons().indexOf(b));return}if(b&&!b.classList.contains('hold'))doOv(b.dataset.act,b.dataset.v)});
 // password boxes: half-width letters / digits only, 4 at most; Enter / Esc / up / down leave the box so the pad / keys can move again
-ov.addEventListener('input',e=>{const t=e.target;if(t&&t.classList&&t.classList.contains('pwin')){const v=t.value.replace(/[^A-Za-z0-9]/g,'').slice(0,4);if(v!==t.value)t.value=v;if(t.id==='roomPw')NET.pwVal=v}});
+const nickSave=t=>{const v=cleanNick(t.value);if(v!==t.value)t.value=v;MYNICK=v;try{localStorage.setItem('kcr-nick',v)}catch(_){}};
+ov.addEventListener('compositionend',e=>{const t=e.target;if(t&&t.classList&&t.classList.contains('nickin'))nickSave(t)});
+ov.addEventListener('change',e=>{const t=e.target;if(t&&t.classList&&t.classList.contains('nickin'))nickSave(t)});
+ov.addEventListener('input',e=>{const t=e.target;if(t&&t.classList&&t.classList.contains('nickin')){if(!e.isComposing)nickSave(t);return}if(t&&t.classList&&t.classList.contains('pwin')){const v=t.value.replace(/[^A-Za-z0-9]/g,'').slice(0,4);if(v!==t.value)t.value=v;if(t.id==='roomPw')NET.pwVal=v}});
 ov.addEventListener('keydown',e=>{const t=e.target;if(t&&t.classList&&t.classList.contains('pwin')&&['Enter','Escape','ArrowUp','ArrowDown'].includes(e.key)){e.preventDefault();ovKeyGuard=true;t.blur()}});
 const HOLD=0.6, READY_HOLD=0.8;
 let ovHold={btn:null,t:0,src:null},ovHoldLock=false,ovKeyGuard=false;
@@ -3671,6 +3674,7 @@ function readyTick(dt){
 ov.addEventListener('keydown',e=>{if(e.target.id==='joinCode'&&e.key==='Enter'){e.preventDefault();doOv('pjoin')}});
 // a guest's choices on the host's (mirrored) screens go to the host
 function doOv(a,v){
+  if(a==='nickfocus'){const el=document.getElementById('nickIn');if(el)el.focus();return}
   if(a==='tchar'&&!S){titlePickOpen();play('confirm');return}
   if(a==='ctypes'){paintOv(ctypesHtml());play('confirm');return}
   if(a==='gacha'&&!S){paintOv(gachaHtml());play('confirm');return}
@@ -3812,7 +3816,7 @@ function showTitle(){
       `<div class="tgrid"><button class="ovbtn" data-act="tcyc" data-v="mode">${modeN}</button><button class="ovbtn" data-act="tcyc" data-v="kit">${kitN}</button><button class="ovbtn" data-act="botpick">bot人数：${TSET.bot}人 ▾</button>
       <button class="ovbtn tc-start" data-act="tstart" style="grid-column:1/3;font-size:1.1em;padding:9px 18px;color:#fff">ゲームをはじめる</button></div>`+
       H('オンライン')+
-      `<div class="tgrid2"><span>キャラ</span><button class="ovbtn" data-act="tchar" style="grid-column:2/4">${(()=>{const k=SKILLS[PSKILL[0]]?PSKILL[0]:'knife',an=SKILL_ANIMAL[k],src=typeof CHEF_IMG_SRC==='object'?CHEF_IMG_SRC[an+'_icon']:null;return (src?`<img src="${src}" alt="" style="width:26px;height:26px;vertical-align:middle"> `:SKILLS[k].e+' ')+SKILLS[k].n})()}（変える）</button></div>`;
+      `<div class="tgrid2"><span>キャラ</span><button class="ovbtn" data-act="tchar" style="grid-column:2">${(()=>{const k=SKILLS[PSKILL[0]]?PSKILL[0]:'knife',an=SKILL_ANIMAL[k],src=typeof CHEF_IMG_SRC==='object'?CHEF_IMG_SRC[an+'_icon']:null;return (src?`<img src="${src}" alt="" style="width:26px;height:26px;vertical-align:middle"> `:SKILLS[k].e+' ')+SKILLS[k].n})()}（変える）</button><input id="nickIn" class="ovbtn pwin nickin" data-act="nickfocus" maxlength="8" placeholder="ニックネーム" value="${MYNICK}" autocomplete="off" spellcheck="false" aria-label="ニックネーム" style="grid-column:3;width:100%;min-width:0;box-sizing:border-box;font-size:15px;padding:8px"></div>`;
     })()}
     <div id="netTitle">${netTitleHtml()}</div>
     ${DEV?`<div class="row"><button class="ovbtn" data-act="ditems">🛠 デバッグ(${TSET.dbg?'ON':'OFF'})</button></div>`:''}
@@ -5892,7 +5896,7 @@ function drawPlayers(){
     drawPouch(p,X,Y);
     skillPop(p,X,Y);
     const me=NET.role!=='off'&&NET.mySlot===p.i;
-    const lab='P'+(p.i+1)+(me?' あなた':'');
+    const lab=pname(p.i)+(me?' あなた':'');
     ctx.font=`800 10px ${FNT}`;const lw=ctx.measureText(lab).width+10;
     ctx.fillStyle=PCOL[p.i];rr(X-lw/2,Y-45,lw,14,7);ctx.fill();
     text(lab,X,Y-38,10,'#fff',800);
@@ -6438,7 +6442,7 @@ function drawSelect(){
     const hh=mini?22:28,me=NET.role!=='off'&&NET.mySlot===i;
     ctx.fillStyle='rgba(16,26,30,.88)';rr(x,y,pw,ph,mini?12:16);ctx.fill();ctx.strokeStyle=ok?'#ffd84a':PCOL[i];ctx.lineWidth=ok?3:2;ctx.stroke();
     ctx.fillStyle=PCOL[i];rr(x,y,pw,hh,mini?[12,12,0,0]:[16,16,0,0]);ctx.fill();
-    text('P'+(i+1)+(me?'　あなた':''),x+(mini?10:14),y+hh/2,mini?12:14,'#fff',800,'left');
+    text(pname(i)+(me?'　あなた':''),x+(mini?10:14),y+hh/2,mini?12:14,'#fff',800,'left');
     text(ok?'OK!':'えらび中…',x+pw-(mini?10:14),y+hh/2,mini?11:13,ok?'#fff8c8':'rgba(255,255,255,.85)',800,'right');
     if(mini){
       drawChefBig(an,PCOL[i],x+38,y+hh+93,84,S.t+i,skinsOf(p));
@@ -7430,6 +7434,13 @@ function hostStart(mode){
   // online: P1 is this device's pick, each guest brings its own; everyone then chooses together on the character-select screen
   g.forEach((p,i)=>{const pl=S.players[i+1];if(pl){pl.skill=guestSkill(p);if(pl.sel)pl.sel.cur=Math.max(0,SKILL_K.indexOf(pl.skill))}});
 }
+// nickname: hiragana / katakana / letters / digits, 4 full-width characters at most (a half-width letter counts as half)
+const NICK_OK=/[ぁ-ゖー゛゜ァ-ヺヽヾA-Za-z0-9Ａ-Ｚａ-ｚ０-９]/;
+const nickW=c=>/[A-Za-z0-9]/.test(c)?0.5:1;
+function cleanNick(v){let o='',w=0;for(const c of String(v||'')){if(!NICK_OK.test(c))continue;if(w+nickW(c)>4)break;o+=c;w+=nickW(c)}return o}
+let MYNICK='';try{MYNICK=cleanNick(localStorage.getItem('kcr-nick')||'')}catch(_){}
+const pname=i=>{const p=S&&S.players&&S.players[i];return (p&&p.nick)||'P'+(i+1)};
+const guestNick=p=>cleanNick(p&&p.presence&&p.presence.nick);
 const guestSkill=p=>{const k=p&&p.presence&&p.presence.skill;return SKILLS[k]?k:'knife'};
 // tie a guest to player slot k (its presses so far don't count)
 function bindSlot(p,k){
@@ -7453,7 +7464,7 @@ function hostRoster(){
     if(NET.slots[p.peer])continue;
     const k=NET.uidSlot[p.presence.uid];
     const taken=k&&Object.keys(NET.slots).some(peer=>NET.slots[peer]===k&&live.has(peer));
-    if(k&&S.players[k]&&!taken){bindSlot(p,k);S.toast={text:'P'+(k+1)+' がもどってきました',t:0,life:2.5};continue}
+    if(k&&S.players[k]&&!taken){bindSlot(p,k);S.players[k].nick=guestNick(p);S.toast={text:pname(k)+' がもどってきました',t:0,life:2.5};continue}
     if(!NET.waiting.includes(p.peer))NET.waiting.push(p.peer);
   }
   // someone who left: their chef stands still (no stuck keys)
@@ -7463,17 +7474,17 @@ function hostRoster(){
   while(canIn&&NET.waiting.length&&S.players.length<ROOM_CAP){
     const peer=NET.waiting.shift(),p=NET.room.peers().find(q=>q.peer===peer);if(!p)continue;
     const k=S.players.length,[x,y]=spawnSpot(k);
-    S.players.push({i:k,x,y,dx:0,dy:1,hold:null,cur:0,actT:0,actKey:'',lock:false,msg:'',msgT:0,skill:guestSkill(p)});
+    S.players.push({i:k,x,y,dx:0,dy:1,hold:null,cur:0,actT:0,actKey:'',lock:false,msg:'',msgT:0,skill:guestSkill(p),nick:guestNick(p)});
     S.np=S.players.length;bindSlot(p,k);   // the truck grows when the next town is chosen (confirmSeats), not here
     {const q=S.players[k];if(S.phase==='select')q.sel={cur:Math.max(0,SKILL_K.indexOf(q.skill)),ok:false,last:'0,0',rep:0}}
-    S.toast={text:'P'+(k+1)+' が参加しました！',t:0,life:3};sfx('ready');
+    S.toast={text:pname(k)+' が参加しました！',t:0,life:3};sfx('ready');
     NET.lobby.presence({host:{code:NET.code,n:S.np,open:true,cap:ROOM_CAP}}).catch(()=>{});
   }
   while(canIn&&NET.waiting.length&&S.players.length>=ROOM_CAP&&S.bots&&S.bots.length){   // a full room with bots: the newcomer takes the last bot's seat
     const peer=NET.waiting.shift(),p=NET.room.peers().find(q=>q.peer===peer);if(!p)continue;
-    const k=S.bots.pop(),q=S.players[k];bindSlot(p,k);q.skill=guestSkill(p);q.hold=null;
+    const k=S.bots.pop(),q=S.players[k];bindSlot(p,k);q.skill=guestSkill(p);q.nick=guestNick(p);q.hold=null;
     if(S.phase==='select')q.sel={cur:Math.max(0,SKILL_K.indexOf(q.skill)),ok:false,last:'0,0',rep:0};
-    S.toast={text:'P'+(k+1)+' が参加しました！（botと交代）',t:0,life:3};sfx('ready');
+    S.toast={text:pname(k)+' が参加しました！（botと交代）',t:0,life:3};sfx('ready');
   }
   S.waitN=Math.min(NET.waiting.length,ROOM_CAP-S.players.length+(S.bots?S.bots.length:0));
 }
@@ -7575,7 +7586,7 @@ function sendSnap(){
     mp:tiles,gr:ground,tb:tablesList().map(([x,y])=>{const c=S.map[y][x],it=c.item;return [x,y,it&&it.kind==='dirty'?it.cnt||1:0,c.pro||0]}),sg:S.map.flatMap((r,y)=>r.map((c,x)=>c.t==='sign'?[x,y]:null)).filter(Boolean),tp:S.map.flatMap((r,y)=>r.map((c,x)=>c.t==='teapot'?[x,y]:null)).filter(Boolean),bch:S.map.flatMap((r,y)=>r.map((c,x)=>c.t==='bench'&&c.bs===0?[x,y]:null)).filter(Boolean),
     pl:S.players.map(p=>[Math.round(p.x*100),Math.round(p.y*100),p.dx,p.dy,encItem(p.hold),p.msgT>0?p.msg:'',Math.round(Math.max(0,p.msgT)*10),
       p.menu?mk(p.menu.kind):0,p.menu?(p.menu.kind==='vault'||p.menu.kind==='warmer'?p.menu.sel+100*(p.menu.tx+30*p.menu.ty):p.menu.sel):0,Math.round((p.actT||0)*100),p.cur,
-      p.g?[GOBJ_K.indexOf(p.g.obj),p.g.st,Math.round(p.g.v*100),p.g.need,p.g.seq,p.g.item?ING_K.indexOf(p.g.item):-1]:0,p.mk?1:0,p.seat?1:0,Math.round((p.skT||0)*10),Math.round((p.skCD||0)*10),SKILL_K.indexOf(p.skill),encItem(p.hold2),p.sel?[p.sel.cur,p.sel.ok?1:0]:0,skinsOf(p).map(k=>SKIN_K.indexOf(k)),Math.round((p.wpT||0)*100),(p.pouch||[]).map(encItem),p.pouchSel?p.pouchSel.k:-1,p.bn?1:0,Math.round((p.dkT||0)*10),p.wkNow||0]),
+      p.g?[GOBJ_K.indexOf(p.g.obj),p.g.st,Math.round(p.g.v*100),p.g.need,p.g.seq,p.g.item?ING_K.indexOf(p.g.item):-1]:0,p.mk?1:0,p.seat?1:0,Math.round((p.skT||0)*10),Math.round((p.skCD||0)*10),SKILL_K.indexOf(p.skill),encItem(p.hold2),p.sel?[p.sel.cur,p.sel.ok?1:0]:0,skinsOf(p).map(k=>SKIN_K.indexOf(k)),Math.round((p.wpT||0)*100),(p.pouch||[]).map(encItem),p.pouchSel?p.pouchSel.k:-1,p.bn?1:0,Math.round((p.dkT||0)*10),p.wkNow||0,p.nick||'']),
     cu:S.cust.map(c=>[REC_K.indexOf(c.order),Math.round(c.pat/c.max*100),c.hue,CST_K.indexOf(c.st),c.by,c.tx,c.ty,Math.round((c.lx||0)*100),Math.round((c.ly||0)*100),c.mad?1:0,CTYPE_K.indexOf(c.type||'normal'),c.order2?REC_K.indexOf(c.order2):-1,c.got?(c.got[0]?1:0)+(c.got[1]?2:0):-1,c.kidAway||0,Math.round((c.kx||0)*100),Math.round((c.ky||0)*100),c.st==='eat'&&c.t<=0?1:0,CUST_ALL.indexOf(c.an),c.orders?[c.orders.map(o=>REC_K.indexOf(o)),c.got.reduce((a,g,i)=>a+(g?1<<i:0),0),c.ans.map(a=>CUST_ALL.indexOf(a)),c.hues]:0]),
     sh:S.shops.map(s=>[Math.round(s.x*100),ALLSHOPS.indexOf(s.type),Math.round((s.fade||0)*100),s.items.map(encOffer),s.fox?1:0]),
     mk:S.phase==='stop'?S.market.map(encOffer):[],
@@ -7607,7 +7618,7 @@ async function joinRoom(code){
     if(NET.role!=='guest'){room.leave().catch(()=>{});return}
     NET.room=room;
     room.on('ov',onOvMsg,()=>{});
-    room.presence({g:1,in:[0,0,0,0,0],oc:[0,'',null],uid:myUid(),skill:PSKILL[0],skn:SV.eq}).catch(()=>{});
+    room.presence({g:1,in:[0,0,0,0,0],oc:[0,'',null],uid:myUid(),skill:PSKILL[0],skn:SV.eq,nick:MYNICK}).catch(()=>{});
     if(NET.localOv==='conn')guestLocalOv('wait');
   }catch(e){if(NET.role!=='guest')return;leaveOnline();NET.err='部屋 '+code+' が見つかりませんでした。コードを確かめてください。';showTitle()}
 }
@@ -7757,7 +7768,7 @@ function applySnap(d){
     Object.assign(p,{i,nx,ny,dx:n(a[2]),dy:n(a[3]),hold:decItem(a[4]),msg:String(a[5]||''),msgT:n(a[6])/10,
       menu:a[7]===3||a[7]===4?{kind:a[7]===4?'warmer':'vault',sel:n(a[8])%100,tx:Math.floor(n(a[8])/100)%30,ty:Math.floor(n(a[8])/3000)}:a[7]?{kind:a[7]===1?'fridge':'seedbox',sel:n(a[8])}:null,actT:n(a[9])/100,cur:n(a[10]),
       g:Array.isArray(a[11])&&GOBJ_K[a[11][0]]?{obj:GOBJ_K[a[11][0]],st:n(a[11][1]),v:n(a[11][2])/100,need:n(a[11][3]),seq:Array.isArray(a[11][4])?a[11][4].slice(0,4).map(n):[],item:ING_K[a[11][5]]||null,x:0,y:0}:null,mk:!!a[12],seat:a[13]?{x:0,y:0}:null,skT:n(a[14])/10,skCD:n(a[15])/10,skill:SKILL_K[n(a[16])]||'knife',hold2:decItem(a[17]),sel:Array.isArray(a[18])?{cur:n(a[18][0]),ok:!!a[18][1]}:null,skn:Array.isArray(a[19])?a[19].slice(0,3).map(x=>SKIN_K[n(x)]).filter(Boolean):[],wpT:n(a[20])/100});
-    p.pouch=Array.isArray(a[21])?a[21].map(decItem).filter(Boolean):[];p.pouchSel=a[22]!=null&&n(a[22])>=0?{k:n(a[22])}:null;p.bn=a[23]?{g:1}:null;p.dkT=n(a[24])/10;p.wkNow=n(a[25]);
+    p.pouch=Array.isArray(a[21])?a[21].map(decItem).filter(Boolean):[];p.pouchSel=a[22]!=null&&n(a[22])>=0?{k:n(a[22])}:null;p.bn=a[23]?{g:1}:null;p.dkT=n(a[24])/10;p.wkNow=n(a[25]);p.nick=cleanNick(a[26]);
     if(Math.hypot(p.x-nx,p.y-ny)>1.5){p.x=nx;p.y=ny}
     p.tx=Math.floor(nx)+p.dx;p.ty=Math.floor(ny)+p.dy;return p});
   S.cust=(Array.isArray(d.cu)?d.cu:[]).map(a=>({order:REC_K[a[0]]||'burger',pat:n(a[1]),max:100,hue:n(a[2]),st:CST_K[a[3]]||'wait',by:n(a[4]),tx:n(a[5]),ty:n(a[6]),lx:n(a[7])/100,ly:n(a[8])/100,mad:!!a[9],type:CTYPE_K[n(a[10])]||'normal',order2:n(a[11])>=0&&a[11]!=null?REC_K[a[11]]:undefined,got:a[12]!=null&&n(a[12])>=0?[!!(n(a[12])&1),!!(n(a[12])&2)]:undefined,kidAway:n(a[13]),kx:n(a[14])/100,ky:n(a[15])/100,t:n(a[16])?0:1,an:CUST_ALL[n(a[17])],...(Array.isArray(a[18])&&Array.isArray(a[18][0])?(()=>{const o=a[18][0].slice(0,6).map(x=>REC_K[n(x)]||'burger'),gm=n(a[18][1]);return {orders:o,got:o.map((_,i)=>!!(gm&(1<<i))),ans:(a[18][2]||[]).slice(0,3).map(x=>CUST_ALL[n(x)]),hues:(a[18][3]||[]).slice(0,3).map(n)}})():{})}));

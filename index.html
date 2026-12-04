@@ -53,6 +53,7 @@ canvas{display:block;width:100%;height:auto;aspect-ratio:16/9}
 /* phone held upright: the 16:9 picture is only ~200px tall, so the title menu goes below it instead of being squeezed (and cut) inside it */
 /* title: local-play buttons sit on a fixed grid so the right edges line up (the mode button never changes width) */
 .expiry{position:absolute;top:12px;right:14px;z-index:5;padding:8px 16px;border-radius:12px;background:rgba(20,28,34,.82);border:2px solid #ffd84a;color:#ffd84a;font-weight:800;font-size:clamp(11px,1.5vw,16px);line-height:1.5;text-align:left;max-width:min(96%,40em);pointer-events:none}   /* the handed-out link only (not ?dev=1) */
+@media (max-height:520px){.expiry{font-size:9px;padding:4px 9px;top:5px;right:8px;max-width:26em;line-height:1.35;border-width:1px}}
 .tgrid{display:grid;grid-template-columns:12.5em 17em auto;gap:8px;justify-content:start}
 .tgrid>.ovbtn{width:100%;white-space:nowrap}
 .tgrid2{display:grid;grid-template-columns:calc(8.5em - 8px) 12.5em 12.5em;gap:8px;justify-content:start;align-items:center}   /* online: label | 部屋を作る | ロビーへ入る (the same widths as the grid above) */
@@ -108,11 +109,11 @@ table.score{margin:.3em auto;border-collapse:collapse;min-width:16em}table.score
 @keyframes gburst{0%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(30)}}
 @keyframes gpop{to{opacity:1;transform:none}}
 @keyframes gin{to{opacity:1}}
-.lslots{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:6px 0}
-.lslot{width:66px;display:flex;flex-direction:column;align-items:center;gap:2px;border:3px dashed var(--line);border-radius:12px;padding:6px 2px;opacity:.55}
+.lslots{display:flex;flex-wrap:nowrap;gap:6px;justify-content:center;margin:6px 0}
+.lslot{flex:1 1 0;min-width:0;max-width:66px;display:flex;flex-direction:column;align-items:center;gap:2px;border:3px dashed var(--line);border-radius:12px;padding:6px 2px;opacity:.55}
 .lslot.on{border-style:solid;opacity:1;background:rgba(255,255,255,.06)}
 .lslot em{font-style:normal;font-size:11px;font-weight:800;line-height:1.2;text-align:center}.lslot em.ok{color:var(--good)}.lslot em.wt{color:#ffd84a}
-.lslot i{width:46px;height:46px;display:block}.lslot img{width:100%;height:100%;object-fit:contain;display:block}.lslot b{font-size:12px}
+.lslot i{width:100%;max-width:46px;aspect-ratio:1;display:block}.lslot img{width:100%;height:100%;object-fit:contain;display:block}.lslot b{font-size:12px}
 .tsel{font:inherit;padding:6px 10px;border-radius:8px;background:#2c4650;color:var(--ink);border:2px solid var(--line);margin-right:8px}
 .ovbtn.hold{position:relative;overflow:hidden;background-image:linear-gradient(90deg,rgba(255,216,74,.42) var(--p,0%),transparent var(--p,0%));touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .ovbtn.hold::after{content:'';position:absolute;left:0;bottom:0;height:7px;width:var(--p,0%);background:#ffd84a;box-shadow:0 0 8px #ffd84a}
@@ -5896,7 +5897,7 @@ function drawPlayers(){
     drawPouch(p,X,Y);
     skillPop(p,X,Y);
     const me=NET.role!=='off'&&NET.mySlot===p.i;
-    const lab=pname(p.i)+(me?' あなた':'');
+    const lab=pname(p.i);
     ctx.font=`800 10px ${FNT}`;const lw=ctx.measureText(lab).width+10;
     ctx.fillStyle=PCOL[p.i];rr(X-lw/2,Y-45,lw,14,7);ctx.fill();
     text(lab,X,Y-38,10,'#fff',800);
@@ -6442,7 +6443,7 @@ function drawSelect(){
     const hh=mini?22:28,me=NET.role!=='off'&&NET.mySlot===i;
     ctx.fillStyle='rgba(16,26,30,.88)';rr(x,y,pw,ph,mini?12:16);ctx.fill();ctx.strokeStyle=ok?'#ffd84a':PCOL[i];ctx.lineWidth=ok?3:2;ctx.stroke();
     ctx.fillStyle=PCOL[i];rr(x,y,pw,hh,mini?[12,12,0,0]:[16,16,0,0]);ctx.fill();
-    text(pname(i)+(me?'　あなた':''),x+(mini?10:14),y+hh/2,mini?12:14,'#fff',800,'left');
+    text(pname(i),x+(mini?10:14),y+hh/2,mini?12:14,'#fff',800,'left');
     text(ok?'OK!':'えらび中…',x+pw-(mini?10:14),y+hh/2,mini?11:13,ok?'#fff8c8':'rgba(255,255,255,.85)',800,'right');
     if(mini){
       drawChefBig(an,PCOL[i],x+38,y+hh+93,84,S.t+i,skinsOf(p));
@@ -7289,7 +7290,7 @@ function showRoomSetup(){
   const note=t=>`<span class="mut" style="flex:1;min-width:11em;align-self:center;font-size:.8em;line-height:1.35">${t}</span>`;
   paintOv(`<div class="box" style="max-width:940px"><h2>部屋を作る</h2>
     <div class="row">${L('パスワード')}<button class="ovbtn${NET.pwOn?'':' autofocus'}" ${B} data-act="pwmode" data-v="0">${ck(!NET.pwOn)}なし</button><button class="ovbtn${NET.pwOn?' autofocus':''}" ${B} data-act="pwmode" data-v="1">${ck(NET.pwOn)}あり</button><input id="roomPw" class="ovbtn pwin" data-act="pwfocus" maxlength="4" inputmode="latin" placeholder="半角英数字4桁" value="${(NET.pwVal||'').replace(/[^A-Za-z0-9]/g,'')}" ${NET.pwOn?'':'readonly'} autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="パスワード（半角英数字4桁）" style="width:14.5em;height:42px;padding:0 12px;font-size:1em;text-align:center;box-sizing:border-box"><span id="pwErr" class="mut" style="flex:1;min-width:11em;align-self:center;font-size:.8em;line-height:1.35">Enter／パッドA で確定<br>Space で修正</span></div>
-    <div class="row">${L('最大人数')}${[4,6,8].map(n=>`<button class="ovbtn${(NET.cap||8)===n?' autofocus':''}" ${B} data-act="cap" data-v="${n}">${ck((NET.cap||8)===n)}${n}人</button>`).join('')}</div>
+    <div class="row">${L('最大人数')}${[4,6,8].map(n=>`<button class="ovbtn${(NET.cap||8)===n?' autofocus':''}" ${B.replace('width:14.5em','width:9em')} data-act="cap" data-v="${n}">${ck((NET.cap||8)===n)}${n}人</button>`).join('')}</div>
     <div class="row">${L('bot人数')}<button class="ovbtn" ${B} data-act="rbot">${NET.bots||0}人 ▾</button></div>
     <div class="row">${L('モード')}${mb('casual')}${DEV?mb('tour'):''}${mb('quick')}${DEV?mb('score'):''}</div>
     <div class="row">${L('キッチン')}<button class="ovbtn${NET.kit==='layout'?' autofocus':''}" ${B} data-act="rkit" data-v="layout">${ck(NET.kit==='layout')}自分で並べる</button><button class="ovbtn${NET.kit==='layout'?'':' autofocus'}" ${B} data-act="rkit" data-v="preset">${ck(NET.kit!=='layout')}初期配置済み</button>${note('自分で並べる＝支給器具を自分で配置<br>初期配置済み＝配置済みで開始')}</div>
@@ -7399,11 +7400,11 @@ function hostGuests(){
   return ps.sort((a,b)=>NET.order.indexOf(a.peer)-NET.order.indexOf(b.peer));
 }
 // the lobby shows every seat of the room: a chef icon where someone is in, an empty frame where not, and who is still choosing
-const lobbyList=()=>[SKILL_ANIMAL[PSKILL[0]]].concat(hostGuests().slice(0,ROOM_CAP-1).map(p=>SKILL_ANIMAL[p.presence.skill]||'beaver'));
+const lobbyList=()=>[SKILL_ANIMAL[PSKILL[0]]+'|'+MYNICK].concat(hostGuests().slice(0,ROOM_CAP-1).map(p=>(SKILL_ANIMAL[p.presence.skill]||'beaver')+'|'+guestNick(p)));
 function lobbySlots(list,cap){
   const icon=an=>{const src=typeof CHEF_IMG_SRC==='object'&&an?CHEF_IMG_SRC[an+'_icon']:null;return src?`<img src="${src}" alt="">`:''};
   const full=list.length>=cap;
-  return `<div class="lslots">${Array.from({length:cap},(_,i)=>{const an=list[i];return `<span class="lslot${an?' on':''}" style="${an?'border-color:'+PCOL[i]:''}"><i>${an?icon(String(an).replace(/[^a-z]/g,'')):''}</i><b>P${i+1}</b></span>`}).join('')}</div>${full?'<p class="good" style="text-align:center">全員そろいました！</p>':''}`;
+  return `<div class="lslots">${Array.from({length:cap},(_,i)=>{const [an,nk]=String(list[i]||'').split('|');return `<span class="lslot${an?' on':''}" style="${an?'border-color:'+PCOL[i]:''}"><i>${an?icon(String(an).replace(/[^a-z]/g,'')):''}</i><b>${(an&&cleanNick(nk))||'P'+(i+1)}</b></span>`}).join('')}</div>${full?'<p class="good" style="text-align:center">全員そろいました！</p>':''}`;
 }
 // keep the host's seat icons in step while it waits (a guest may change its chef without anyone joining or leaving)
 setInterval(()=>{
@@ -7418,7 +7419,7 @@ function showHostLobby(){
   NET.lobby.presence({host:{code:NET.code,n:1+Math.min(ROOM_CAP-1,g.length),open:true,cap:ROOM_CAP}}).catch(()=>{});
   if(NET.room)NET.room.presence({s:null,lb:1+Math.min(ROOM_CAP-1,g.length),cap:ROOM_CAP,lc:list}).catch(()=>{});
   paintOv(`<div class="box"><h2>${NET.peer?'部屋'+(NET.pw?' 🔒':''):'部屋 '+NET.code}</h2>
-    <p>あなたは P1（ホスト）です。（最大${ROOM_CAP}人・${MODE==='tour'?'グランドツアー':MODE==='quick'?'クイック':MODE==='score'?'スコアアタック':'カジュアル'}・${NET.kit==='layout'?'自分で並べる':'初期配置済み'}）</p><div id="hostSlots">${lobbySlots(list,ROOM_CAP)}</div>
+    <p>あなたは ${MYNICK||'P1'}（ホスト）です。（最大${ROOM_CAP}人・${MODE==='tour'?'グランドツアー':MODE==='quick'?'クイック':MODE==='score'?'スコアアタック':'カジュアル'}・${NET.kit==='layout'?'自分で並べる':'初期配置済み'}）</p><div id="hostSlots">${lobbySlots(list,ROOM_CAP)}</div>
     <p class="mut">${NET.peer?(NET.beaconSlot!=null?`ロビーに部屋を出しました。フレンドはタイトルの「ロビーへ入る」から参加できます。${NET.pw?'パスワード：<b>'+NET.pw.replace(/[<>&"]/g,'')+'</b>':'パスワードなし'}`:'ロビーに部屋を出しています…'):`友だちはこのページを開き、タイトルの「部屋 ${NET.code} に参加」を押します。`}</p>
     <div class="row"><button class="ovbtn autofocus" data-act="hgo">キャラ選択へ（みんなで選ぶ）</button><button class="ovbtn" data-act="hcancel">やめる</button></div></div>`);
 }

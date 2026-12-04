@@ -6724,6 +6724,7 @@ function drawMission(x,y,zm){
   if(blink>0){ctx.shadowColor='rgba(255,216,74,'+(0.5+0.5*blink)+')';ctx.shadowBlur=18*blink+4}
   ctx.fillStyle=M.ok?'rgba(40,90,50,.92)':'rgba(16,26,30,.9)';rr(0,0,w,24,12);ctx.fill();ctx.strokeStyle=blink>0.5?'#ffd84a':M.ok?'#7fe0a0':'#9fd8ff';ctx.lineWidth=blink>0?2.5:1.5;ctx.stroke();ctx.shadowBlur=0;
   text(lab,10,12,12,'#fff',800,'left');
+  if(S.stop===0&&!M.ok){const hint='達成すると、次のパワーアップと器具屋の品ぞろえが1つ増える';ctx.font=`700 10px ${FNT}`;const hw=ctx.measureText(hint).width+14;ctx.fillStyle='rgba(16,26,30,.85)';rr(0,27,hw,16,8);ctx.fill();text(hint,7,35,10,'#ffe08a',700,'left')}   // a small note, first town only
   S.players.forEach((q,i)=>{const cx=lw+22+i*20,on=(M.d[q.i]||0)>=need;ctx.beginPath();ctx.arc(cx,12,7,0,7);
     if(on){ctx.fillStyle=PCOL[q.i];ctx.fill()}ctx.strokeStyle=on?'#fff':PCOL[q.i];ctx.lineWidth=2;ctx.stroke()});
   ctx.restore();return w*zm;

@@ -5544,12 +5544,13 @@ function drawKidsAway(){
     if(c.kidAway===1){const s=1+0.12*Math.sin(S.t*6);ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(X,Y-21,8*s,0,7);ctx.fill();text('!',X,Y-20,13*s,'#e2504a',900)}
   }
 }
-function drawCustomers(onlyWait){   // onlyWait: the waiting line drawn again on top of the side panel
-  if(!onlyWait)drawKidsAway();
+function drawCustomers(onlyWait,inside){   // onlyWait: the waiting line drawn again on top of the side panel; inside: only the customers being led through the truck (drawn after the truck, so it never covers them)
+  if(!onlyWait&&!inside)drawKidsAway();
   for(const c of S.cust){
     const [px,py]=custPos(c),X=px*T,f=c.pat/c.max,col=f>0.5?'#7fd893':f>0.25?'#ffd25a':'#ff6d6d';
     if(c.st==='seat'||c.st==='eat')continue;
     if(onlyWait&&c.st!=='wait')continue;
+    if(!!inside!==(c.st==='follow'&&inTruck(Math.floor(px),Math.floor(py))))continue;
     const Y=py*T;
     drawCustBody(X,Y,c);
     if(c.st==='wait'&&c.type==='takeout'){const top=Y-58,bs=30;ctx.fillStyle='#fff';rr(X-bs/2,top,bs,bs,8);ctx.fill();
@@ -6962,6 +6963,7 @@ function drawWorld(arr){
   drawCab(false);
   drawFires();drawWarpExit();drawBursts();drawSmileFx();
   drawEvtTall();
+  if(S.cust.length)drawCustomers(false,true);   // a customer led into the truck walks in front of the truck, behind the chefs
   drawPlayers();
   drawClimbBox();
   drawBotLabels();

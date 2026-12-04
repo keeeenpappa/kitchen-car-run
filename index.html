@@ -53,7 +53,7 @@ canvas{display:block;width:100%;height:auto;aspect-ratio:16/9}
 /* phone held upright: the 16:9 picture is only ~200px tall, so the title menu goes below it instead of being squeezed (and cut) inside it */
 /* title: local-play buttons sit on a fixed grid so the right edges line up (the mode button never changes width) */
 .expiry{position:absolute;top:12px;right:14px;z-index:5;padding:8px 16px;border-radius:12px;background:rgba(20,28,34,.82);border:2px solid #ffd84a;color:#ffd84a;font-weight:800;font-size:clamp(11px,1.5vw,16px);line-height:1.5;text-align:left;max-width:min(96%,40em);pointer-events:none}   /* the handed-out link only (not ?dev=1) */
-@media (max-height:520px){.expiry{font-size:9px;padding:4px 9px;top:5px;right:8px;max-width:26em;line-height:1.35;border-width:1px}}
+@media (max-height:520px){.expiry{font-size:8px;padding:4px 7px;top:5px;right:6px;width:128px;max-width:128px;line-height:1.35;border-width:1px;box-sizing:border-box}}
 .tgrid{display:grid;grid-template-columns:12.5em 17em auto;gap:8px;justify-content:start}
 .tgrid>.ovbtn{width:100%;white-space:nowrap}
 .tgrid2{display:grid;grid-template-columns:calc(8.5em - 8px) 12.5em 12.5em;gap:8px;justify-content:start;align-items:center}   /* online: label | 部屋を作る | ロビーへ入る (the same widths as the grid above) */
@@ -1644,7 +1644,7 @@ function drawBotUI(){
   if(S.botHold&&!S.botMenu){const q=S.players[S.botHold.i];if(q)bar(q.x*T-18,q.y*T-34,36,S.botHold.t/BOT_CALL_HOLD,'#ffd84a')}
   const M=S.botMenu;if(!M)return;
   const q=S.players[M.i];if(!q)return;
-  const w=130,rh=20,h=BOT_ORDERS.length*rh+24,top=camZoom()!==1?CAM.y*T:0;let x=q.x*T-w/2,y=q.y*T-h-30;if(y<top+4)y=q.y*T+34;   // near the top of the screen the list opens below the bot
+  const w=130,rh=20,h=BOT_ORDERS.length*rh+24,top=camZoom()!==1?CAM.y*T:0;let x=q.x*T-w/2,y=q.y*T-h-30;const bot=top+(VH-boardH())*T/camZoom()-4;if(y<top+4)y=q.y*T+34;y=Math.max(top+4,Math.min(y,bot-h));   // above the bot if it fits, else below, and never off the screen (top or bottom)
   x=Math.max(4,Math.min(GW*T-w-4,x));
   ctx.fillStyle='rgba(16,26,30,.92)';rr(x,y,w,h,10);ctx.fill();ctx.strokeStyle='#ffd84a';ctx.lineWidth=2;ctx.stroke();
   text('指示：bot'+M.i,x+w/2,y+11,11,'#ffd84a',800);
@@ -7283,7 +7283,7 @@ async function startHosting(){
 // guests try every id, ask each beacon for its room, and get the room code from it (after the password, if any)
 const LOBBY_N=10;
 function showRoomSetup(){
-  const ck=on=>on?'<span style="position:absolute;left:12px;top:50%;transform:translateY(-50%)">✔</span>':'';   // the tick sits at the left edge, so the label stays centred and the width never changes
+  const ck=on=>on?'<span style="position:absolute;left:12px;top:50%;transform:translateY(-50%);color:#ffd84a;font-size:22px;font-weight:900;font-family:sans-serif;text-shadow:0 0 3px #000">✔︎</span>':'';   // the tick sits at the left edge, so the label stays centred and the width never changes
   const L=t=>`<span style="align-self:center;min-width:6em">${t}</span>`,B='style="width:14.5em;height:42px;padding:0 8px;box-sizing:border-box;white-space:nowrap"';   // every button here is the same size
   const md=NET.mode||'casual',mdN={casual:'カジュアル（4町）',quick:'クイック（1町だけ）',tour:'グランドツアー（全'+Object.keys(TOWNS).length+'町）',score:'スコアアタック（固定の1町）'};
   const mb=k=>`<button class="ovbtn${md===k?' autofocus':''}" data-act="rmode" data-v="${k}" ${B}>${ck(md===k)}${mdN[k]}</button>`;

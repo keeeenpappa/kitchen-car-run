@@ -7439,7 +7439,7 @@ const NICK_OK=/[ぁ-ゖー゛゜ァ-ヺヽヾA-Za-z0-9Ａ-Ｚａ-ｚ０-９]/;
 const nickW=c=>/[A-Za-z0-9]/.test(c)?0.5:1;
 function cleanNick(v){let o='',w=0;for(const c of String(v||'')){if(!NICK_OK.test(c))continue;if(w+nickW(c)>4)break;o+=c;w+=nickW(c)}return o}
 let MYNICK='';try{MYNICK=cleanNick(localStorage.getItem('kcr-nick')||'')}catch(_){}
-const pname=i=>{const p=S&&S.players&&S.players[i];return (p&&p.nick)||'P'+(i+1)};
+const pname=i=>{const p=S&&S.players&&S.players[i];if(p&&p.nick)return p.nick;const b=S&&S.bots?[...S.bots].sort((x,y)=>x-y).indexOf(i):-1;return b>=0?'bot'+(b+1):'P'+(i+1)};
 const guestNick=p=>cleanNick(p&&p.presence&&p.presence.nick);
 const guestSkill=p=>{const k=p&&p.presence&&p.presence.skill;return SKILLS[k]?k:'knife'};
 // tie a guest to player slot k (its presses so far don't count)

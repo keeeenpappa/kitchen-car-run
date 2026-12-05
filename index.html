@@ -6932,6 +6932,7 @@ function drawKitchenLight(){
   ctx.restore();
 }
 function drawWorld(arr){
+  if(window.KCR3D&&window.KCR3D.on&&window.KCR3D.draw(S,ctx,GW*T,VH*T))return;   // the 3D build (kcr3d.js) draws the whole world itself; the 2D version never has KCR3D
   if(S.view==='layout')drawLayoutGround();
   else if(arr){
     // the road keeps rolling (slower and slower) while the town comes in from the right
@@ -6994,7 +6995,7 @@ function phoneStockHtml(){
   if(!S||!phoneView()||S.phase==='select'||!(window.matchMedia&&matchMedia('(pointer:coarse) and (orientation:landscape)').matches))return '';
   const twn=(S.phase==='stop'||!S.next)?S.town:S.next,ids=twn?townNeeds(twn):Object.keys(ING).filter(k=>(S.stock[k]||0)>0);
   const rd=twn&&regDish()?regNeeds(regDish()):[],all=[...new Set(ids.concat(rd))];
-  const st=all.map(k=>{const n=S.stock[k]||0;return (n?'':'<span class="dim">')+ING[k].e+ING[k].n+' '+n+(n?'':'</span>')}).join('　');
+  const st=all.map(k=>{const n=S.stock[k]||0;return (n?'':'<span class="dim">')+itok(k)+ING[k].n+' '+n+(n?'':'</span>')}).join('　');
   const sd=Object.keys(ING).filter(k=>(S.seeds[k]||0)>0).map(k=>'🌱'+ING[k].n+' '+S.seeds[k]).join('　');
   return '<br><b style="color:#9fd8ff">'+(twn?twn.e+twn.n+'の在庫':'在庫')+'</b><br>'+(st||'なし')+(sd?'<br><b style="color:#9fd893">種</b><br>'+sd:'');
 }

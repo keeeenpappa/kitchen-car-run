@@ -2674,7 +2674,7 @@ const TUT=[
   {t:p=>'焼けたら、手ぶらでオーブンに向かって '+BL(p,'pick')+'（ボウルごと持つ。パン2個が入っている。入れっぱなしだと焦げる）',tg:()=>tileOf('oven'),ok:p=>!!p.hold&&p.hold.kind==='cw'&&!!p.hold.item&&p.hold.item.id==='bread'},
   {t:p=>'ボウルを持ったまま、ウォーマーに向かって '+BL(p,'pick')+'（パンが全部入って保管される）',tg:()=>tileOf('warmer'),ok:p=>{const g=tileOf('warmer');return !!g&&(S.map[g[1]][g[0]].vs||[]).length>0}},
   {t:p=>'シンクで '+BL(p,'pick')+'（きれいな皿を1枚取る。空のボウルはミキサーに戻しておいた）',tg:()=>tileOf('sink'),enter:()=>{const q=S.players[0];if(q.hold&&q.hold.kind==='cw'){const g=tileOf('blender'),c=g&&S.map[g[1]][g[0]];if(c&&!c.cw){c.cw='bowl';c.item=null;c.prog=0;c.burn=0}q.hold=null}},ok:p=>!!p.hold&&p.hold.kind==='plate'},
-  {t:p=>'皿を持ったまま、ウォーマーに向かって '+BL(p,'pick')+' →「パン」を選ぶと、1個だけ皿にのる',tg:()=>tileOf('warmer'),ok:p=>!!p.hold&&p.hold.kind==='plate'&&p.hold.items.some(x=>x.id==='bread')},
+  {t:p=>'皿を持ったまま、ウォーマーに向かって '+BL(p,'pick')+' →「パン」を選ぶと、1個だけ皿にのる',tg:()=>tileOf('warmer'),wait:2.2,ok:p=>!!p.hold&&p.hold.kind==='plate'&&p.hold.items.some(x=>x.id==='bread')},
   // ---- garden: seed → plant → water → (grows fast here) → harvest ----
   {t:p=>'次は「菜園」。種袋に向かって '+BL(p,'pick')+' → 「レタスの種」を選んで決定',tg:()=>tileOf('seedbox'),enter:()=>{const q=S.players[0];if(q.hold&&q.hold.kind==='plate')q.hold=null},ok:p=>!!p.hold&&p.hold.kind==='seed'},
   {t:p=>'菜園に向かって '+BL(p,'pick')+'（種を植える）',tg:()=>tutPlanterAny(),ok:p=>!!tutPlanted()},
@@ -2740,7 +2740,7 @@ function tutUpdate(dt){
   if(!st){T0.done=true;tutFinish();return}
   if(!T0.en){T0.en=true;if(st.enter)st.enter()}
   if(st.back&&st.back(p)){T0.i--;T0.en=true;return}   // en stays true: the layout setup (tutToLayout) must not run again
-  if(st.ok(p)){T0.i++;T0.en=false;sfx('confirm')}
+  if(st.ok(p)){if(st.wait&&(T0.w=(T0.w||0)+dt)<st.wait)return;T0.w=0;T0.i++;T0.en=false;sfx('confirm')}else T0.w=0   // st.wait: stay on the step a moment after it is done, so the player sees the result
 }
 function tutFinish(){
   try{localStorage.setItem('kcr-tutdone','1');TUTDONE=true}catch(_){}
@@ -2764,10 +2764,10 @@ function drawTutorial(){
   ctx.fillStyle='rgba(16,26,30,.92)';rr(x,y,w,40,20);ctx.fill();ctx.strokeStyle='#ffd84a';ctx.lineWidth=2.5;ctx.stroke();
   ctx.fillStyle='#ffd84a';rr(x+8,y+7,58,26,13);ctx.fill();text((T0.i+1)+'/'+TUT.length,x+37,y+20,14,'#3a2a00',900);
   text(msg,x+74,y+20,16,'#fff',800,'left');
-  if(st.legend)drawCookLegend(x,y);
+  if(st.legend){const g=st.tg&&st.tg();drawCookLegend(x,y,!!g&&g[1]>=3)}   /* target in the lower rows (oven): the legend goes to the top so it never covers it */
 }
 // the recipe in use and what the cooking marks mean, shown above the tutorial message while cooking
-function drawCookLegend(x,y){
+function drawCookLegend(x,y,top){
   const R=RECIPES.bakedapple,rows=[
     {ic:null,t:'レシピ「'+R.n+'」：りんご → 切る → 焼く'},
     {ic:'stp_chop',t:'ナイフのマーク ＝ 切る（作業ボタンを長押し）'},
@@ -2775,7 +2775,7 @@ function drawCookLegend(x,y){
     {ic:'stp_pot',t:'鍋のマーク ＝ 煮る・炊く（米・じゃがいも・にんじんなどは鍋）'},
     {ic:'stp_oven',t:'オーブンのマーク ＝ オーブンで焼く（パン・スポンジ・えびグラタンのえび・焼きりんご）'}];
   ctx.font=`800 14px ${FNT}`;
-  const w=Math.min(GW*T-30,Math.max(...rows.map(r=>ctx.measureText(r.t).width))+84),h=rows.length*26+14,px=x+(0),py=y-h-8;
+  const w=Math.min(GW*T-30,Math.max(...rows.map(r=>ctx.measureText(r.t).width))+84),h=rows.length*26+14,px=x+(0),py=top?56:y-h-8;
   ctx.fillStyle='rgba(16,26,30,.92)';rr(px,py,w,h,12);ctx.fill();ctx.strokeStyle='#ffd84a';ctx.lineWidth=2;ctx.stroke();
   rows.forEach((r,i)=>{const cy=py+7+i*26+13;
     if(r.ic){const im=FOOD.img[r.ic];if(im&&im.complete&&im.naturalWidth)ctx.drawImage(im,px+12,cy-9,18,18)}

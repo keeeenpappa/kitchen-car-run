@@ -2760,6 +2760,20 @@ function drawTutMark(){
   const ay=cy-T*0.9-Math.abs(Math.sin(t*4))*8;ctx.fillStyle='#ffd84a';ctx.strokeStyle='#7a5a00';ctx.lineWidth=2;
   ctx.beginPath();ctx.moveTo(cx,ay+14);ctx.lineTo(cx-11,ay-4);ctx.lineTo(cx+11,ay-4);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();
 }
+// the target is off the screen (the camera follows the chef): a yellow arrow on the screen edge points that way
+function drawTutOffscreen(){
+  const T0=S&&S.tut;if(!T0||T0.done||!(S.phase==='stop'||S.phase==='layout'||S.phase==='drive')||(S.phase==='stop'&&S.arrT!=null&&S.arrT<ARRIVE_T))return;
+  const st=TUT[T0.i];if(!st||!st.tg)return;const g=st.tg();if(!g)return;
+  const z=camZoom(),W=GW*T,H=(VH-boardH())*T,cx=(g[0]+.5)*T,cy=(g[1]+.5)*T;
+  const sx=z!==1?(cx-CAM.x*T)*z:cx,sy=z!==1?(cy-CAM.y*T)*z:cy,m=T*.45;
+  if(sx>=-m&&sx<=W+m&&sy>=-m&&sy<=H+m)return;   // still (nearly) in view: the frame and the arrow over it are enough
+  const ox=W/2,oy=H/2,dx=sx-ox,dy=sy-oy,L=Math.hypot(dx,dy)||1,ux=dx/L,uy=dy/L,mx=34,mt=70,mb=34;   // the top bar sits above: more room there
+  const k=Math.min(ux?(ux>0?(W-mx-ox)/ux:(mx-ox)/ux):1e9,uy?(uy>0?(H-mb-oy)/uy:(mt-oy)/uy):1e9),ax=ox+ux*k,ay=oy+uy*k,t=S.t,pul=1+Math.sin(t*6)*.12;
+  ctx.save();ctx.translate(ax,ay);ctx.rotate(Math.atan2(uy,ux));ctx.scale(pul,pul);
+  ctx.fillStyle='#ffd84a';ctx.strokeStyle='#7a5a00';ctx.lineWidth=3;ctx.lineJoin='round';
+  ctx.beginPath();ctx.moveTo(24,0);ctx.lineTo(-6,-20);ctx.lineTo(-6,-8);ctx.lineTo(-22,-8);ctx.lineTo(-22,8);ctx.lineTo(-6,8);ctx.lineTo(-6,20);ctx.closePath();ctx.fill();ctx.stroke();
+  ctx.restore();
+}
 function drawTutorial(){
   const T0=S&&S.tut;if(!T0||T0.done||!(S.phase==='stop'||S.phase==='layout'||S.phase==='drive')||(S.phase==='stop'&&S.arrT!=null&&S.arrT<ARRIVE_T))return;
   const st=TUT[T0.i];if(!st)return;const p=S.players[0],msg=st.t(p);
@@ -6906,7 +6920,7 @@ function draw(){
   // the basket contents stay in front of the info panel too (like the waiting customers)
   if(S.players.some(q=>q.hold&&q.hold.kind==='basket'&&!isBotP(q))){ctx.save();ctx.beginPath();ctx.rect(0,0,GW*T,(VH-bh)*T);ctx.clip();if(z!==1){ctx.scale(z,z);ctx.translate(-CAM.x*T,-CAM.y*T)}for(const q of S.players)if(!isBotP(q))drawBasketTag(q,q.x*T,q.y*T+CHEF_DY);ctx.restore()}   // a bot's basket tag stays under the side panel
   drawStartBanner();
-  drawTutorial();
+  drawTutorial();drawTutOffscreen();
   ctx.save();if(z!==1){ctx.scale(z,z);ctx.translate(-CAM.x*T,-CAM.y*T)}flushMixBadges();drawMenus();drawBotUI();ctx.restore();
   drawWaiting();
   drawClosing();

@@ -7543,7 +7543,7 @@ function hostFrame(dt){
   if((!ov.hidden&&!personalPause())||!S)NET.inputs.forEach((r,i)=>{if(r){NET.lastPk[i]=r[3];NET.lastSw[i]=r[4];(NET.lastSk=NET.lastSk||[])[i]=+r[5]||0;(NET.lastBk=NET.lastBk||[])[i]=+r[9]||0}});
   if(!S)return;
   hostRoster();
-  NET.snapT-=dt; if(NET.snapT<=0){NET.snapT=1/15;sendSnap()}
+  NET.snapT-=dt; if(NET.snapT<=0){NET.snapT=1/12;sendSnap()}
   if(!ov.hidden&&!personalPause()&&performance.now()-NET.ovSentAt>2500)emitOv();
 }
 function hostOvChanged(html){NET.ovId++;NET.ovHtml=html;if(html)emitOv()}

@@ -1727,7 +1727,7 @@ const SKILLS={knife:{n:'ビーバー',e:'🦫',d:'自分の切る速さ×2倍',d
   tray:{n:'ゴリラ',e:'🦍',d:'料理が完成した皿を投げて提供する',dur:9,cd:40},
   fire:{n:'ちびドラゴン',e:'🐲',d:'コンロ・ミキサーの速度×2倍',dur:12,cd:45},
   boost:{n:'ウマ',e:'🐎',d:'走行中：「急ぐ」より少し速く走る＋燃料を消費しない',dur:10,cd:40,now:true},
-  nofire:{n:'ゾウ',e:'🐘',d:'使用時にまわり2マスにあるコンロ・ミキサーの料理が焦げなくなる＋火事を水で消す',dur:12,cd:45},
+  nofire:{n:'ゾウ',e:'🐘',d:'使用時にまわり2マスにあるコンロ・ミキサーの料理が焦げなくなる＋火事を水で消す＋菜園の種に水やり',dur:12,cd:45},
   combo:{n:'ライオン',e:'🦁',d:'コンボゲージが減らない',dur:12,cd:45},
   tidy:{n:'タコ',e:'🐙',d:'テーブルに残っている汚れた皿を全部集める',dur:0.6,cd:40,now:true},
   pouch:{n:'ハムスター',e:'🐹',d:'発動中、食材をスキルボタンでほお袋へ（最大2個）。切替ボタン長押しで取り出す（左右で選択）',dur:12,cd:40},
@@ -2493,7 +2493,10 @@ function fireUpdate(dt){
   for(const p of S.players){if(p.skill!=='nofire'||!((p.skT||0)>0))continue;
     for(let y=2;y<=6;y++)for(let x=2;x<=IX1;x++){const c=S.map[y][x];
       if(c.fire&&Math.max(Math.abs(x-p.tx),Math.abs(y-p.ty))<=2){c.fire=0;c.smoke=0;sfx('water');float(x+.5,y,'消えた！','#cdeeff')}}
-    if(!S.map.some(r=>r.some(t=>t.fire)))S.fireWarn=false}
+    if(!S.map.some(r=>r.some(t=>t.fire)))S.fireWarn=false
+    // also waters the garden seeds within 2 tiles (one watering per seed, no can needed)
+    for(let y=2;y<=6;y++)for(let x=2;x<=IX1;x++){const c=S.map[y][x];
+      if(c.t==='planter'&&c.plant&&!c.plant.watered&&c.plant.t<ING[c.plant.id].grow&&Math.max(Math.abs(x-p.tx),Math.abs(y-p.ty))<=2){c.plant.watered=true;sfx('water');float(x+.5,y,'💧','#9fd8ff')}}}
   for(let y=2;y<=6;y++)for(let x=2;x<=IX1;x++){const c=S.map[y][x];if(c.wet>0)c.wet-=dt;if(!c.fire)continue;
     const before=c.fire;c.fire+=dt;
     if(Math.floor(c.fire/FIRE_SPREAD)>Math.floor(before/FIRE_SPREAD)){

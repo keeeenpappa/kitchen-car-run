@@ -355,7 +355,7 @@ const ARRIVE_T=2.6; // seconds of the arrival scene (nothing runs meanwhile)
 const DRIVE=65, PREP=15, SERVICE=150, SPEED=0.45, STOPS=4, WMARGIN=1.2;
 // game modes: カジュアル (a trip of STOPS towns) and グランドツアー (every town once, then the trip ends)
 let MODE='casual';
-let EASY=false;const EASY_PAT=1.8,EASY_STOCK=2;   // やさしい: customers wait 1.8x, 2 dishes per town, and each town's ingredients (and seeds) are topped up to 2 on arrival
+let EASY=false,TUTSTART=false;const EASY_PAT=1.8,EASY_MONEY=1.5,EASY_STOCK=2;   // やさしい: customers wait 1.8x, 2 dishes per town, and each town's ingredients (and seeds) are topped up to 2 on arrival
 const SCORE_MONEY=100, SCORE_TOWN='busy', SCORE_PAY=1.1;   // スコアアタック: one fixed town, fixed money, fixed service time, no drive / upgrades / boss
 const QUICK_MONEY=150;   // the quick mode (one town) starts with more money: shopping comes before the layout
 const stopsN=()=>MODE==='tour'?Object.keys(TOWNS).length:MODE==='quick'||MODE==='score'?1:STOPS;
@@ -796,7 +796,7 @@ function presetExtras(np){
 }
 function newRun(np,mode,test,botList){
   if(MODE==='score')mode='layout';   // スコアアタック: the furniture is handed out, the layout is the players' own
-  EASY=MODE!=='score'&&(TSET.easy==null?!TUTDONE:!!TSET.easy);
+  EASY=MODE!=='score'&&!TUTSTART&&(TSET.easy==null?!TUTDONE:!!TSET.easy);
   LASTRUN=[np,mode];applyTruck(TX_FOR(np));
   S={np,money:40,hearts:HEART_MAX,fuel:FUEL_MAX,speed:1,dist:0,route:1,stop:0,stock:{flour:3,lettuce:2,tomato:2,rice:2},seeds:{lettuce:1,tomato:1},
     phase:'choose',view:'road',town:null,next:null,timer:0,sub:'',shops:[],cust:[],spawnT:0,
@@ -807,6 +807,7 @@ function newRun(np,mode,test,botList){
   S.map[4][8].item={kind:'can',water:3};
   if(MODE==='quick')S.money=QUICK_MONEY;
   if(MODE==='score')S.money=SCORE_MONEY;
+  if(EASY)S.money=Math.round(S.money*EASY_MONEY);   // やさしい: 1.5x starting money
   S.map[2][7].item={kind:'basket',items:[]};
   // the ready-made kitchen gets the same equipment counts as a self-made one (2+ players; the 1-player tutorial stays as it is)
   if(np>=2&&mode!=='layout')presetExtras(np);
@@ -3714,7 +3715,7 @@ function doOv(a,v){
   if(a==='pback'){paintOv(pauseHtml());if(NET.role==='guest')localizeOv();play('confirm');return}
   if(a==='skl'){cycleSkill(+v||0);const r=document.getElementById('skillRow');if(r){r.innerHTML=skillRowInner();ovSel=Math.max(0,ovButtons().findIndex(b=>b.dataset.act==='skl'&&b.dataset.v===String(v)));markSel()}play('confirm');return}
   if(a==='lang'){nextLang();return}
-  if(a==='tut'){MODE='casual';newRun(1,'preset');EASY=false;S.tut={i:0,en:false,done:false};return}
+  if(a==='tut'){MODE='casual';TUTSTART=true;newRun(1,'preset');TUTSTART=false;S.tut={i:0,en:false,done:false};return}
   if(a==='tutgo'){MODE='casual';newRun(1,'preset');return}
   if(a==='view'){cycleView();const r=document.getElementById('viewRow');if(r){r.innerHTML=viewRowInner();ovSel=Math.max(0,ovButtons().findIndex(b=>b.dataset.act==='view'));markSel()}play('confirm');return}
   if(a==='snd'){auInit();cycleSnd(v);const r=document.getElementById('sndRow');if(r){r.innerHTML=sndRowInner();ovSel=Math.max(0,ovButtons().findIndex(b=>b.dataset.act==='snd'&&b.dataset.v===String(v)));markSel()}play('confirm');return}

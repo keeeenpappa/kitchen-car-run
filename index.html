@@ -355,7 +355,7 @@ const ARRIVE_T=2.6; // seconds of the arrival scene (nothing runs meanwhile)
 const DRIVE=65, PREP=15, SERVICE=150, SPEED=0.45, STOPS=4, WMARGIN=1.2;
 // game modes: カジュアル (a trip of STOPS towns) and グランドツアー (every town once, then the trip ends)
 let MODE='casual';
-let EASY=false,TUTSTART=false;const EASY_PAT=1.8,EASY_MONEY=1.5,EASY_STOCK=2;   // やさしい: customers wait 1.8x, 2 dishes per town, and each town's ingredients (and seeds) are topped up to 2 on arrival
+let EASY=false,TUTSTART=false;const EASY_GROW=1.2,EASY_PAT=1.8,EASY_MONEY=1.5,EASY_STOCK=2;   // やさしい: customers wait 1.8x, 2 dishes per town, and each town's ingredients (and seeds) are topped up to 2 on arrival
 const SCORE_MONEY=100, SCORE_TOWN='busy', SCORE_PAY=1.1;   // スコアアタック: one fixed town, fixed money, fixed service time, no drive / upgrades / boss
 const QUICK_MONEY=150;   // the quick mode (one town) starts with more money: shopping comes before the layout
 const stopsN=()=>MODE==='tour'?Object.keys(TOWNS).length:MODE==='quick'||MODE==='score'?1:STOPS;
@@ -4052,7 +4052,7 @@ function update(dt){
     if(c.t==='lucky'){if(c.lk){c.lk.t-=dt;if(c.lk.t<=0)c.lk=null}if(c.item&&c.item.kind==='ing'&&!c.item.lucked){c.prog+=dt;if(c.prog>=LUCKY_T){c.prog=0;luckyRoll(c)}}continue}
     if(c.t==='planter'){
       // a plant grows once it has been watered (one watering per seed)
-      if(c.plant&&c.plant.t<ING[c.plant.id].grow&&c.plant.watered&&S.phase!=='layout')c.plant.t+=dt*(c.plant.gm||1)*growBoost(c)*S.up.grow*(c.pro===2?1.5:1)*(c.help?1/HELP_MUL:1)*Math.pow(1.3,upN(c,'grow'));
+      if(c.plant&&c.plant.t<ING[c.plant.id].grow&&c.plant.watered&&S.phase!=='layout')c.plant.t+=dt*(EASY?EASY_GROW:1)*(c.plant.gm||1)*growBoost(c)*S.up.grow*(c.pro===2?1.5:1)*(c.help?1/HELP_MUL:1)*Math.pow(1.3,upN(c,'grow'));
       continue}
     if(c.fire)continue;   // a burning unit does nothing until it is put out
     const it=c.item; if(!it){c.fast=false;c.herd=false;c.smoke=0;continue}

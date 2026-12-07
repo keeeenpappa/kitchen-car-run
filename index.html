@@ -355,6 +355,7 @@ const ARRIVE_T=2.6; // seconds of the arrival scene (nothing runs meanwhile)
 const DRIVE=65, PREP=15, SERVICE=150, SPEED=0.45, STOPS=4, WMARGIN=1.2;
 // game modes: カジュアル (a trip of STOPS towns) and グランドツアー (every town once, then the trip ends)
 let MODE='casual';
+let EASY=false;const EASY_PAT=1.8,EASY_STOCK=2;   // やさしい: customers wait 1.8x, 2 dishes per town, and each town's ingredients (and seeds) are topped up to 2 on arrival
 const SCORE_MONEY=100, SCORE_TOWN='busy', SCORE_PAY=1.1;   // スコアアタック: one fixed town, fixed money, fixed service time, no drive / upgrades / boss
 const QUICK_MONEY=150;   // the quick mode (one town) starts with more money: shopping comes before the layout
 const stopsN=()=>MODE==='tour'?Object.keys(TOWNS).length:MODE==='quick'||MODE==='score'?1:STOPS;
@@ -569,7 +570,7 @@ const RECIPES={
 // sell price (pay) and crowd (rate) are rolled each time a town is offered: see showChoose
 const EXTRA_FROM=2;   // casual: from the 3rd town of the trip, each town's menu has its extra dish too
 const extraFrom=()=>MODE==='tour'?4:MODE==='quick'||MODE==='score'?0:EXTRA_FROM;   // quick: the 4th dish from the start   // grand tour (8 towns): from the 5th town
-const townMenuOn=(k,withExtra)=>withExtra&&TOWNS[k].extra?TOWNS[k].menu.concat([TOWNS[k].extra]):TOWNS[k].menu.slice();
+const townMenuOn=(k,withExtra)=>EASY?TOWNS[k].menu.slice(0,2):withExtra&&TOWNS[k].extra?TOWNS[k].menu.concat([TOWNS[k].extra]):TOWNS[k].menu.slice();
 const TOWNS={
   port:{n:'港町',e:'⚓',menu:['fishset','soup','paella'],extra:'kaisendon',ground:'#cdb886',deco:'#4f97b8'},
   forest:{n:'森の町',e:'🌲',menu:['kinokocheese','applejuice','applecheese'],extra:'risotto',ground:'#6e9450',deco:'#3f6b35'},
@@ -795,6 +796,7 @@ function presetExtras(np){
 }
 function newRun(np,mode,test,botList){
   if(MODE==='score')mode='layout';   // スコアアタック: the furniture is handed out, the layout is the players' own
+  EASY=MODE!=='score'&&(TSET.easy==null?!TUTDONE:!!TSET.easy);
   LASTRUN=[np,mode];applyTruck(TX_FOR(np));
   S={np,money:40,hearts:HEART_MAX,fuel:FUEL_MAX,speed:1,dist:0,route:1,stop:0,stock:{flour:3,lettuce:2,tomato:2,rice:2},seeds:{lettuce:1,tomato:1},
     phase:'choose',view:'road',town:null,next:null,timer:0,sub:'',shops:[],cust:[],spawnT:0,
@@ -2880,6 +2882,7 @@ function arrive(){
   S.phase='stop';S.view='town';S.town=S.next;S.sub='prep';S.timer=PREP;S.cust=[];S.arrT=0;
   S.gatherLeft=[6+S.up.gatherPlus,6+S.up.gatherPlus];S.market=genMarket(S.town);S.earned=0;S.served=0;S.missed=0;S.shops=[];
   S.grpN0=S.grpN||0;S.bossDone=false;S.bossOk=false;S.evt=null;pickMission();
+  if(EASY&&!S.tut){for(const id of townNeeds(S.town)){if(!ING[id]||ING[id].mix)continue;if((S.stock[id]||0)<EASY_STOCK)S.stock[id]=EASY_STOCK;if(ING[id].grow&&(S.seeds[id]||0)<EASY_STOCK)S.seeds[id]=EASY_STOCK}}   // やさしい: what this town needs is in the fridge (and the seed box)
 }
 function spawnInterval(){return byNp(SPAWN_INT,S.np)/S.town.rate}
 // st: wait (in line) -> follow (led by player `by`) -> seat (at table tx,ty, order shown) -> eat (paid, leaves after EAT_T)
@@ -2953,7 +2956,7 @@ function spawnCust(){
   // the regular: the first customer of the run, then once in every later town (if they were served)
   const regNow=S.stop===0?(!S.reg&&S.timer<=(S.regAt||0)):(S.reg&&S.reg.st==='on'&&!S.regCame&&S.timer<=(S.regAt||0));
   let type=regNow?'regular':weighted(CTYPE_K.map(k=>({k,w:CTYPE[k].w*(k==='big'&&S.np===1?0.45:1)}))).k;   /* alone, big eaters are rarer */const CT=CTYPE[type];
-  const max=(S.np===1?85:70)*S.up.pat*(CT.pat||1);
+  const max=(S.np===1?85:70)*S.up.pat*(CT.pat||1)*(EASY?EASY_PAT:1);
   const c={type,order:type==='regular'&&S.reg?S.reg.order:pickMenu(),pat:max,max,hue:type==='regular'?REG_HUE:rnd(360),an:type==='regular'?'tanuki':pickAnimal(),st:'wait',by:-1,tx:0,ty:0,t:0};
   if(CT.two){c.order2=pickMenu();c.got=[false,false]}
   if(type==='regular'){if(!S.reg)S.reg={order:c.order,st:'cand'};else{S.regCame=true;S.toast={text:'🎫 '+REG_NAME+'が来た！ いつもの：'+RECIPES[c.order].n,t:0,life:3.5}}}
@@ -2965,7 +2968,7 @@ const BOSS_PT=150, BOSS_TICKET_P=0.3;   // the ticket chance is rolled for every
 const bossN=()=>(S.np||1)>=7?5:(S.np||1)>=5?4:3;   // the boss orders more dishes when there are more chefs
 function spawnBoss(){
   S.bossDone=true;S.sub='boss';
-  const CT=CTYPE.boss,NB0=bossN(),max=(S.np===1?85:70)*S.up.pat*CT.pat*(1+0.2*(NB0-3)),orders=[...S.town.menu].sort(()=>Math.random()-0.5);const NB=bossN();while(orders.length<NB)orders.push(pickMenu());orders.length=NB;orders.sort(()=>Math.random()-0.5);
+  const CT=CTYPE.boss,NB0=bossN(),max=(S.np===1?85:70)*S.up.pat*CT.pat*(1+0.2*(NB0-3))*(EASY?EASY_PAT:1),orders=[...S.town.menu].sort(()=>Math.random()-0.5);const NB=bossN();while(orders.length<NB)orders.push(pickMenu());orders.length=NB;orders.sort(()=>Math.random()-0.5);
   {   // farm / mountain: two of the boss's dishes always use the golden event's ingredient (carrot / mushroom), so both events are golden ones
     const g=({farm:'carrot',mountain:'mushroom'})[S.town.id];
     if(g){const has=r=>RECIPES[r].ings.some(x=>rid(x)===g),pool=S.town.menu.filter(has),want=Math.min(2,pool.length),cur=[...new Set(orders.filter(has))];
@@ -3319,7 +3322,7 @@ function bossTicket(tx,ty){
   SV.t++;SV.dry=0;saveSV();S.tkSeq=(S.tkSeq||0)+1;S.tkPop={x:tx+.5,y:ty,t:0};sfx('mystery');S.toast={text:'🎫 ガチャチケットを手に入れた！',t:0,life:3};
 }
 function spawnGroup(){
-  const G=S.grp,n=G.orders.length,max=byNp(GRP_PAT,S.np)||140;
+  const G=S.grp,n=G.orders.length,max=(byNp(GRP_PAT,S.np)||140)*(EASY?EASY_PAT:1);
   const c={type:'group',orders:G.orders.slice(),got:G.orders.map(()=>false),order:G.orders[0],pat:max,max,hue:rnd(360),an:pickAnimal(),st:'wait',by:-1,tx:0,ty:0,t:0,ans:[],hues:[]};
   for(let k=1;k<n;k++){c.ans.push(pickAnimal());c.hues.push(rnd(360))}
   S.cust.push(c);sfx('bell');S.toast={text:'👥 団体さんが来た！ テーブルに案内しよう',t:0,life:3};
@@ -3711,7 +3714,7 @@ function doOv(a,v){
   if(a==='pback'){paintOv(pauseHtml());if(NET.role==='guest')localizeOv();play('confirm');return}
   if(a==='skl'){cycleSkill(+v||0);const r=document.getElementById('skillRow');if(r){r.innerHTML=skillRowInner();ovSel=Math.max(0,ovButtons().findIndex(b=>b.dataset.act==='skl'&&b.dataset.v===String(v)));markSel()}play('confirm');return}
   if(a==='lang'){nextLang();return}
-  if(a==='tut'){MODE='casual';newRun(1,'preset');S.tut={i:0,en:false,done:false};return}
+  if(a==='tut'){MODE='casual';newRun(1,'preset');EASY=false;S.tut={i:0,en:false,done:false};return}
   if(a==='tutgo'){MODE='casual';newRun(1,'preset');return}
   if(a==='view'){cycleView();const r=document.getElementById('viewRow');if(r){r.innerHTML=viewRowInner();ovSel=Math.max(0,ovButtons().findIndex(b=>b.dataset.act==='view'));markSel()}play('confirm');return}
   if(a==='snd'){auInit();cycleSnd(v);const r=document.getElementById('sndRow');if(r){r.innerHTML=sndRowInner();ovSel=Math.max(0,ovButtons().findIndex(b=>b.dataset.act==='snd'&&b.dataset.v===String(v)));markSel()}play('confirm');return}
@@ -3728,7 +3731,7 @@ function ovAction(a,v){
   if(netAction(a,v))return;
   if(a==='np'){const [n,m]=String(v).split('|');newRun(+n,m||'preset')}
   if(a==='tcyc'){   // title settings: each is a plain button (stick/keys can reach it), pressing it steps to the next value
-    if(v==='mode')MODE=DEV?(MODE==='casual'?'tour':MODE==='tour'?'quick':MODE==='quick'?'score':'casual'):(MODE==='casual'?'quick':'casual');else if(v==='kit')TSET.kit=TSET.kit==='layout'?'preset':'layout';else if(v==='bot'){const L=[0,2,3,4,5,6,7];TSET.bot=L[(L.indexOf(TSET.bot)+1)%L.length]}
+    if(v==='mode')MODE=DEV?(MODE==='casual'?'tour':MODE==='tour'?'quick':MODE==='quick'?'score':'casual'):(MODE==='casual'?'quick':'casual');else if(v==='kit')TSET.kit=TSET.kit==='layout'?'preset':'layout';else if(v==='easy')TSET.easy=!(TSET.easy==null?!TUTDONE:TSET.easy);else if(v==='bot'){const L=[0,2,3,4,5,6,7];TSET.bot=L[(L.indexOf(TSET.bot)+1)%L.length]}
     showTitle();const i=ovButtons().findIndex(b=>b.dataset.act==='tcyc'&&b.dataset.v===v);ovSel=Math.max(0,i);markSel();play('confirm');return}
   if(a==='botpick'){   // the bot count list: 上下 to move, the button to choose
     showOv(`<div class="box tbox"><h2>bot人数</h2>${[0,1,2,3,4,5,6,7].map(n=>`<div class="row"><button class="ovbtn" data-act="botset" data-v="${n}" style="min-width:9em">${n}人${n===TSET.bot?'　✓':''}</button></div>`).join('')}</div>`);
@@ -3823,7 +3826,7 @@ function playAgain(){
   newRun(LASTRUN[0],LASTRUN[1]);
 }
 let TUTDONE=false;try{TUTDONE=localStorage.getItem('kcr-tutdone')==='1'}catch(_){}
-const TSET={kit:'layout',bot:0,items:null,dbg:false,open:null};   // dbg: debug on = the chosen items appear and the layout phase is 1.5x fast   // title settings: kitchen layout and number of bots (the mode is MODE)
+const TSET={kit:'layout',bot:0,items:null,dbg:false,open:null,easy:null};   // dbg: debug on = the chosen items appear and the layout phase is 1.5x fast   // title settings: kitchen layout and number of bots (the mode is MODE)
 function showTitle(){
   scanStop();
   if(NET.role!=='off')leaveOnline();
@@ -3839,7 +3842,7 @@ function showTitle(){
       return `<div class="tgrid"><button class="ovbtn tc-tut${first?' autofocus':''}" data-act="tut" style="grid-column:1/4;${first?'font-size:1.1em;padding:8px 18px;color:#fff':''}">📘 ${first?'はじめての人はここから　チュートリアル':'チュートリアル'}（1人・約5分）</button></div>`+
       H('ローカルプレイ')+
       `<div class="tgrid"><button class="ovbtn" data-act="tcyc" data-v="mode">${modeN}</button><button class="ovbtn" data-act="tcyc" data-v="kit">${kitN}</button><button class="ovbtn" data-act="botpick">bot人数：${TSET.bot}人 ▾</button>
-      <button class="ovbtn tc-start" data-act="tstart" style="grid-column:1/3;font-size:1.1em;padding:9px 18px;color:#fff">ゲームをはじめる</button></div>`+
+      <button class="ovbtn tc-start" data-act="tstart" style="grid-column:1/3;font-size:1.1em;padding:9px 18px;color:#fff">ゲームをはじめる</button><button class="ovbtn" data-act="tcyc" data-v="easy">難易度：${(TSET.easy==null?!TUTDONE:TSET.easy)?'やさしい':'ふつう'}</button></div>`+
       H('オンライン')+
       `<div class="tgrid2" style="grid-template-columns:calc(8.5em - 8px) 12.5em 12.5em 1fr"><span>キャラ</span><button class="ovbtn" data-act="tchar" style="grid-column:2">${(()=>{const k=SKILLS[PSKILL[0]]?PSKILL[0]:'knife',an=SKILL_ANIMAL[k],src=typeof CHEF_IMG_SRC==='object'?CHEF_IMG_SRC[an+'_icon']:null;return (src?`<img src="${src}" alt="" style="width:26px;height:26px;vertical-align:middle"> `:SKILLS[k].e+' ')+SKILLS[k].n})()} ▾</button><input id="nickIn" class="ovbtn pwin nickin" data-act="nickfocus" maxlength="8" placeholder="ニックネーム" value="${MYNICK}" autocomplete="off" spellcheck="false" aria-label="ニックネーム" style="grid-column:3;width:100%;min-width:0;box-sizing:border-box;font-size:15px;padding:8px"><span style="grid-column:4;font-size:11px;line-height:1.35;opacity:.8;white-space:nowrap">全角4文字<br>半角英数字8文字まで</span></div>`;
     })()}
@@ -7623,7 +7626,7 @@ function sendSnap(){
     tk:S.tkSeq||0,tp:S.tkPop?[Math.round(S.tkPop.x*100),Math.round(S.tkPop.y*100)]:0,
     to:S.toast?[S.toast.text,Math.round(S.toast.t*10),Math.round(S.toast.life*10)]:0,
     sc:S.phase==='select'?Math.round((S.selT||0)*10):-1,sh2:S.phase==='select'?Math.round((S.selHold||0)*100):0,
-    fu:Math.round(S.fuel*10),sp:S.speed,di:Math.round(S.dist*10),rt:Math.round(S.route*10),sl:NET.slots,ot:(S.phase==='upgrade'||S.phase==='equip'||S.phase==='pup')?Math.max(0,Math.ceil(S.ovT||0)):-1};
+    fu:Math.round(S.fuel*10),sp:S.speed,di:Math.round(S.dist*10),rt:Math.round(S.route*10),sl:NET.slots,ez:EASY?1:0,ot:(S.phase==='upgrade'||S.phase==='equip'||S.phase==='pup')?Math.max(0,Math.ceil(S.ovT||0)):-1};
   d.gp=S.grp?[S.grp.st,Math.round(S.grp.ann*10),S.grp.orders.map(o=>REC_K.indexOf(o))]:0;
   d.ms=S.msn?[S.msn.k,S.msn.d,S.msn.ok?1:0]:0;
   d.wt=S.waitN||0;d.tx=TX;d.cap=ROOM_CAP;d.md=MODE==='tour'?1:MODE==='quick'?2:MODE==='score'?3:0;d.cb=[S.combo||0,Math.round((S.comboT||0)*10),Math.round((S.comboMax||0)*10)];d.ns=S.phase==='stop'&&S.sub==='service'?Math.round(Math.max(0,S.spawnT)*10):0;
@@ -7765,7 +7768,7 @@ function applySnap(d){
   const n=v=>+v||0;
   // a guest remembers the animal it played once the select screen is over
   if(S.phase==='select'&&String(d.ph)!=='select'&&NET.mySlot>=0&&S.players[NET.mySlot]){PSKILL[0]=S.players[NET.mySlot].skill;try{localStorage.setItem('kcr-skill',JSON.stringify(PSKILL))}catch(_){}}
-  S.phase=String(d.ph);S.view=String(d.v);S.sub=String(d.sb);S.timer=n(d.tm)/10;S.money=n(d.m);S.hearts=n(d.h);S.stop=n(d.st);S.np=n(d.np);if(d.cap)ROOM_CAP=n(d.cap);MODE=n(d.md)===3?'score':n(d.md)===2?'quick':n(d.md)?'tour':'casual';{const ntx=d.tx!=null?n(d.tx):TX_FOR(S.np);if(ntx!==TX){applyTruck(ntx);S.map=buildMap()}}
+  EASY=!!d.ez;S.phase=String(d.ph);S.view=String(d.v);S.sub=String(d.sb);S.timer=n(d.tm)/10;S.money=n(d.m);S.hearts=n(d.h);S.stop=n(d.st);S.np=n(d.np);if(d.cap)ROOM_CAP=n(d.cap);MODE=n(d.md)===3?'score':n(d.md)===2?'quick':n(d.md)?'tour':'casual';{const ntx=d.tx!=null?n(d.tx):TX_FOR(S.np);if(ntx!==TX){applyTruck(ntx);S.map=buildMap()}}
   S.roadOff=n(d.ro)/100;S.arrT=n(d.ar)>=0?n(d.ar)/100:null;S.bonus=n(d.bn);S.paused=!!d.pa;S.bursts=(Array.isArray(d.bu)?d.bu:[]).map(a=>({x:n(a[0])/100,y:n(a[1])/100,t:n(a[2])/100,k:n(a[3])}));S.pupI=n(d.pi)>=0?n(d.pi):null;
   S.grp=Array.isArray(d.gp)?{st:n(d.gp[0]),ann:n(d.gp[1])/10,orders:(d.gp[2]||[]).slice(0,4).map(x=>REC_K[n(x)]||'burger')}:null;
   S.msn=Array.isArray(d.ms)&&MSN[d.ms[0]]?{k:d.ms[0],d:(Array.isArray(d.ms[1])?d.ms[1]:[]).slice(0,4).map(n),ok:!!d.ms[2]}:null;

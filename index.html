@@ -7282,6 +7282,7 @@ function netAction(a,v){
   if(a==='pjoin'){const el=document.getElementById('joinCode');joinRoom(String(el?el.value:'').toUpperCase());return true}
   if(a==='hstart'){hostStart(v);return true}
   if(a==='hgo'){hostStart(NET.kit==='layout'?'layout':'preset');return true}
+  if(a==='reasy'){TSET.easy=v==='1';keepSelDo(showRoomSetup);return true}
   if(a==='rkit'){NET.kit=v==='layout'?'layout':'preset';keepSelDo(showRoomSetup);return true}
   if(a==='hcancel'){showTitle();return true}
   return false;
@@ -7333,6 +7334,7 @@ function showRoomSetup(){
     <div class="row">${L('bot人数')}<button class="ovbtn" ${B} data-act="rbot">${NET.bots||0}人 ▾</button></div>
     <div class="row">${L('モード')}${mb('casual')}${DEV?mb('tour'):''}${mb('quick')}${DEV?mb('score'):''}</div>
     <div class="row">${L('キッチン')}<button class="ovbtn${NET.kit==='layout'?' autofocus':''}" ${B} data-act="rkit" data-v="layout">${ck(NET.kit==='layout')}自分で並べる</button><button class="ovbtn${NET.kit==='layout'?'':' autofocus'}" ${B} data-act="rkit" data-v="preset">${ck(NET.kit!=='layout')}初期配置済み</button>${note('自分で並べる＝支給器具を自分で配置<br>初期配置済み＝配置済みで開始')}</div>
+    <div class="row">${L('難易度')}${(ez=>[[1,'やさしい'],[0,'ふつう']].map(([k,t])=>`<button class="ovbtn${!!k===ez?' autofocus':''}" ${B} data-act="reasy" data-v="${k}">${ck(!!k===ez)}${t}</button>`).join(''))(TSET.easy==null?!TUTDONE:!!TSET.easy)}${note('やさしい＝客が待つ・在庫補充・菜園が速い')}</div>
     <div class="row"><button class="ovbtn" ${B} data-act="host">この設定で部屋を作る</button><button class="ovbtn" ${B} data-act="title">やめる</button></div></div>`);
 }
 const PHASE_N={pup:'個人強化',choose:'町選び',select:'キャラ選び',layout:'配置',drive:'走行中',upgrade:'買い物',equip:'買い物',end:'結果',over:'結果'};
@@ -7458,7 +7460,7 @@ function showHostLobby(){
   NET.lobby.presence({host:{code:NET.code,n:1+Math.min(ROOM_CAP-1,g.length),open:true,cap:ROOM_CAP}}).catch(()=>{});
   if(NET.room)NET.room.presence({s:null,lb:1+Math.min(ROOM_CAP-1,g.length),cap:ROOM_CAP,lc:list}).catch(()=>{});
   paintOv(`<div class="box"><h2>${NET.peer?'部屋'+(NET.pw?' 🔒':''):'部屋 '+NET.code}</h2>
-    <p>あなたは ${MYNICK||'P1'}（ホスト）です。（最大${ROOM_CAP}人・${MODE==='tour'?'グランドツアー':MODE==='quick'?'クイック':MODE==='score'?'スコアアタック':'カジュアル'}・${NET.kit==='layout'?'自分で並べる':'初期配置済み'}）</p><div id="hostSlots">${lobbySlots(list,ROOM_CAP)}</div>
+    <p>あなたは ${MYNICK||'P1'}（ホスト）です。（最大${ROOM_CAP}人・${MODE==='tour'?'グランドツアー':MODE==='quick'?'クイック':MODE==='score'?'スコアアタック':'カジュアル'}・${NET.kit==='layout'?'自分で並べる':'初期配置済み'}・${(TSET.easy==null?!TUTDONE:!!TSET.easy)?'やさしい':'ふつう'}）</p><div id="hostSlots">${lobbySlots(list,ROOM_CAP)}</div>
     <p class="mut">${NET.peer?(NET.beaconSlot!=null?`ロビーに部屋を出しました。フレンドはタイトルの「ロビーへ入る」から参加できます。${NET.pw?'パスワード：<b>'+NET.pw.replace(/[<>&"]/g,'')+'</b>':'パスワードなし'}`:'ロビーに部屋を出しています…'):`友だちはこのページを開き、タイトルの「部屋 ${NET.code} に参加」を押します。`}</p>
     <div class="row"><button class="ovbtn autofocus" data-act="hgo">キャラ選択へ（みんなで選ぶ）</button><button class="ovbtn" data-act="hcancel">やめる</button></div></div>`);
 }

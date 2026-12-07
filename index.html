@@ -2884,7 +2884,12 @@ function arrive(){
   S.phase='stop';S.view='town';S.town=S.next;S.sub='prep';S.timer=PREP;S.cust=[];S.arrT=0;
   S.gatherLeft=[6+S.up.gatherPlus,6+S.up.gatherPlus];S.market=genMarket(S.town);S.earned=0;S.served=0;S.missed=0;S.shops=[];
   S.grpN0=S.grpN||0;S.bossDone=false;S.bossOk=false;S.evt=null;pickMission();
-  if(EASY&&!S.tut){for(const id of townNeeds(S.town)){if(!ING[id]||ING[id].mix)continue;if((S.stock[id]||0)<EASY_STOCK)S.stock[id]=EASY_STOCK;if(ING[id].grow&&(S.seeds[id]||0)<EASY_STOCK)S.seeds[id]=EASY_STOCK}}   // やさしい: what this town needs is in the fridge (and the seed box)
+  easyTopUp(S.town);   // (also done when the town is chosen; this catches the other ways in)
+}
+// やさしい: what a town needs is in the fridge (and the seed box), at least EASY_STOCK of each: done as soon as the town is chosen
+function easyTopUp(town){
+  if(!EASY||S.tut||!town)return;
+  for(const id of townNeeds(town)){if(!ING[id]||ING[id].mix)continue;if((S.stock[id]||0)<EASY_STOCK)S.stock[id]=EASY_STOCK;if(ING[id].grow&&(S.seeds[id]||0)<EASY_STOCK)S.seeds[id]=EASY_STOCK}
 }
 function spawnInterval(){return byNp(SPAWN_INT,S.np)/S.town.rate}
 // st: wait (in line) -> follow (led by player `by`) -> seat (at table tx,ty, order shown) -> eat (paid, leaves after EAT_T)
@@ -3750,7 +3755,7 @@ function ovAction(a,v){
   if(a==='ditem'){const [i,d]=String(v).split('|').map(Number),cat=layoutCatalog(1+TSET.bot),g=cat[i];if(g){TSET.items=TSET.items||Object.fromEntries(cat.map(q=>[q.key,lyCount(q)]));TSET.items[g.key]=Math.max(0,Math.min(g.max,lyCount(g)+d))}showItemPicker(ovButtons().findIndex(b=>b.dataset.act==='ditem'&&b.dataset.v===String(v)));return}
   if(a==='topen'){TSET.open=!(TSET.open==null?TUTDONE:TSET.open);showTitle();ovSel=Math.max(0,ovButtons().findIndex(b=>b.dataset.act==='topen'));markSel();play('confirm');return}
   if(a==='tstart'){newRun(1+TSET.bot,TSET.kit,TSET.bot>0)}   // player 1 + the chosen number of bots
-  else if(a==='town'){S.next=chooseOpts[+v];confirmSeats();if(MODE==='quick'){S.qDay=true;const f=!!S.qFirst;S.qFirst=false;startDayLayout(f)}else if(S.stop===0){if(S.startMode==='layout'&&!S.tut)startDayLayout(true);else startDrive()}else startDayLayout()}
+  else if(a==='town'){S.next=chooseOpts[+v];easyTopUp(S.next);confirmSeats();if(MODE==='quick'){S.qDay=true;const f=!!S.qFirst;S.qFirst=false;startDayLayout(f)}else if(S.stop===0){if(S.startMode==='layout'&&!S.tut)startDayLayout(true);else startDrive()}else startDayLayout()}
   else if(a==='eqbuy'){
     if((S.eqBuys||0)>=3)return;
     const o=S.eqOffers[+v];if(!o||o.sold)return;const pr=eqPrice(o);o.sold=1;   /* bought: sold out, no second copy of the same card */

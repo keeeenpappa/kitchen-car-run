@@ -2791,10 +2791,10 @@ function drawTutorial(){
 function drawCookLegend(x,y,top){
   const R=RECIPES.bakedapple,rows=[
     {ic:null,t:'レシピ「'+R.n+'」：りんご → 切る → 焼く'},
-    {ic:'stp_chop',t:'ナイフのマーク ＝ 切る（作業ボタンを長押し）'},
-    {ic:'stp_pan',t:'フライパンのマーク ＝ 焼く（コンロに乗せたフライパンに入れて待つ。焼けたら皿にすくう）'},
-    {ic:'stp_pot',t:'鍋のマーク ＝ 煮る・炊く（米・じゃがいも・にんじんなどは鍋）'},
-    {ic:'stp_oven',t:'オーブンのマーク ＝ オーブンで焼く（パン・スポンジ・えびグラタンのえび・焼きりんご）'}];
+    {ic:'stp_chop',t:'ナイフのマーク ＝ 切る'},
+    {ic:'stp_pan',t:'フライパンのマーク ＝ 焼く'},
+    {ic:'stp_pot',t:'鍋のマーク ＝ 煮る・炊く'},
+    {ic:'stp_oven',t:'オーブンのマーク ＝ オーブンで焼く'}];
   ctx.font=`800 14px ${FNT}`;
   const w=Math.min(GW*T-30,Math.max(...rows.map(r=>ctx.measureText(r.t).width))+84),h=rows.length*26+14,px=x+(0),py=top?56:y-h-8;
   ctx.fillStyle='rgba(16,26,30,.92)';rr(px,py,w,h,12);ctx.fill();ctx.strokeStyle='#ffd84a';ctx.lineWidth=2;ctx.stroke();

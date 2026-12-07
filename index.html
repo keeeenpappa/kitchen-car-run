@@ -3882,7 +3882,8 @@ const crowdOf=p=>CROWD[Math.round((p-1)*100)]||1;
 function payLabel(p,withCrowd){const d=Math.round((p-1)*100);
   return (MOOD[d]||'')+'（売値'+(d===0?'±0':(d>0?'＋':'−')+Math.abs(d))+'％'+(withCrowd?'・客 '+crowdOf(p)+'倍':'')+'）'}
 function needLine(id,town){
-  const st=S.stock[id]||0, sd=S.seeds[id]||0, I=ING[id];
+  const I=ING[id],ez=EASY&&!S.tut&&!I.mix;   // やさしい: shown as it will be once the town is chosen (topped up to EASY_STOCK)
+  const st=Math.max(S.stock[id]||0,ez?EASY_STOCK:0), sd=Math.max(S.seeds[id]||0,ez&&I.grow?EASY_STOCK:0);
   const src=GATHERABLE.has(id)?'採取':'市場';   // where it comes from: （採取）or （市場）
   const cls=st>0?'ok':'ng';
   return `<span class="nl"><span class="${cls}">${ingOv(id)} ${I.n} 在庫${st}${sd?`・種${sd}`:''}</span> <span class="sub">（${src}）</span></span>`;

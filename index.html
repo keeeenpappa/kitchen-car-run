@@ -3338,12 +3338,13 @@ function clearKitchen(){
   for(const r of S.map)for(const c of r){c.fire=0;c.smoke=0}S.fireWarn=false;
   // leftovers from this town are thrown away (planters keep growing)
   // tools (watering can, basket) are kept; whatever is still in the basket is lost
-  const TOOL={can:1,basket:1,ext:1};
+  const TOOL={can:1,basket:1,ext:1,cw:1};   // cw = a pan / pot / bowl set down or carried (it is a tool: only the food inside is lost)
+  const emptyCw=h=>{if(h.item||h.item2)lost++;h.item=null;h.item2=null;h.cookP=0;h.cookB=0};
   let lost=0;
   for(const r of S.map)for(const c of r){
     if(c.item2)c.item2=null;
     if(!c.item)continue;
-    if(TOOL[c.item.kind]){if(c.item.kind==='basket'){lost+=c.item.items.length;c.item.items=[]}continue}
+    if(TOOL[c.item.kind]){if(c.item.kind==='basket'){lost+=c.item.items.length;c.item.items=[]}else if(c.item.kind==='cw')emptyCw(c.item);continue}
     if(c.item.kind==='station')continue; // bought equipment not installed yet is kept
     if(c.t==='counter'&&c.pro===5)continue;   // ★増やすカウンター keeps its stack
     // plates stay where they are: empty / dirty ones as they are, a dish loses its food and is left dirty
@@ -3359,7 +3360,7 @@ function clearKitchen(){
     if(!p.hold||p.hold.kind==='station')continue;
     if(p.hold.kind==='ext'){if(extStand())p.hold=null;else{S.stored.push(p.hold);p.hold=null}continue}
     if(TOOL[p.hold.kind]){
-      if(p.hold.kind==='basket'){lost+=p.hold.items.length;p.hold.items=[]}
+      if(p.hold.kind==='basket'){lost+=p.hold.items.length;p.hold.items=[]}else if(p.hold.kind==='cw')emptyCw(p.hold);
       // an empty counter someone can reach from the floor
       const ok=reachFloor(),spots=[];
       for(let y=2;y<=6;y++)for(let x=2;x<=IX1;x++){const c=S.map[y][x];if(c.t==='counter'&&!c.item&&touchesFloor(ok,x,y))spots.push(c)}

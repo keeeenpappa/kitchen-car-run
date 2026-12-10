@@ -837,7 +837,8 @@ function presetExtras(np){
 function newRun(np,mode,test,botList){
   if(MODE==='score')mode='layout';   // スコアアタック: the furniture is handed out, the layout is the players' own
   EASY=MODE!=='score'&&!TUTSTART&&(TSET.easy==null?!TUTDONE:!!TSET.easy);
-  if(MODE==='normal'&&(NET.role!=='off'||np>1||TUTSTART))MODE='casual';
+  if(MODE==='normal'&&TUTSTART)MODE='casual';
+  NRES=false;
   LASTRUN=[np,mode];applyTruck(TX_FOR(np));
   S={np,money:40,hearts:HEART_MAX,fuel:FUEL_MAX,speed:1,dist:0,route:1,stop:0,stock:{flour:3,lettuce:2,tomato:2,rice:2},seeds:{lettuce:1,tomato:1},
     phase:'choose',view:'road',town:null,next:null,timer:0,sub:'',shops:[],cust:[],spawnT:0,
@@ -3645,7 +3646,7 @@ function showEnd(){
   resultScreen(MODE==='score'?'スコアアタック終了':'旅の終わり',MODE==='score'?'営業おつかれさま！':`${stopsN()}つの町を回りきりました。`,true);
 }
 
-// ---------- ノーマル（ステージ制。今は スイーツの町 1-1〜1-5、1人用） ----------
+// ---------- スペシャリテ（内部名 normal。町ごとの5ステージ制） ----------
 // each stage = one day in the same town; dishes pile up; the state at the start of a stage is saved, so a failed stage is retried as it was.
 // stars: the hearts left at each clear add up (3 hearts = 1 star); each failure takes a star away, except on 1-1.
 const NMODE_ON=(()=>{try{return new URLSearchParams(location.search).has('normal')}catch(_){return false}})();   // test link ?normal=1 until the mode is released
@@ -3663,6 +3664,7 @@ const NCHAP={
 const NRATE=[0.8,0.9,1,1,1.1];
 let NT='sweets';   // the town being played
 const nCh=()=>Object.keys(NCHAP).indexOf(NT)+1;
+let NRES=false;   // the character select is for a saved run: load it afterwards with this roster
 let NALL={},NSAVE=null;   // saves, one per town; NSAVE = the current town's
 try{const v=JSON.parse(localStorage.getItem('kcr-normal')||'null');if(v&&typeof v==='object')NALL=v.snap||v.best||v.hearts?{sweets:v}:v}catch(_){}
 function nStore(){if(NSAVE)NALL[NT]=NSAVE;else delete NALL[NT];try{localStorage.setItem('kcr-normal',JSON.stringify(NALL))}catch(_){}}
@@ -3671,8 +3673,8 @@ function nTown(n){const ch=NCHAP[NT],menu=ch.slice(0,n).flat();return Object.ass
 function nTowns(){
   const cards=Object.keys(NCHAP).map((id,i)=>{const T0=TOWNS[id],v=NALL[id]||{};
     return `<button class="ovbtn" data-act="ntown" data-v="${id}" style="text-align:left">${i+1}. ${T0.e} ${T0.n}<br><span class="mut">${v.snap?'続き '+(i+1)+'-'+v.stage:v.best?'クリア':'まだ'}</span>${v.best?'<br>'+nStars(v.best):''}</button>`}).join('');
-  showOv(`<div class="box big"><h2>タウンマスター　町を選ぶ</h2><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">${cards}</div>
-    <div class="row"><button class="ovbtn" data-act="title">もどる</button></div></div>`);
+  showOv(`<div class="box big"><h2>スペシャリテ　町を選ぶ</h2><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">${cards}</div>
+    <div class="row"><button class="ovbtn" data-act="${NET.role==='host'?'nlobby':'title'}">もどる</button></div></div>`);
 }
 function nSnap(at){
   const keep=S.stations;delete S.stations;
@@ -3681,13 +3683,17 @@ function nSnap(at){
   S.stations=keep;nStore();
 }
 function nMenu(){
-  showOv(`<div class="box"><h2>タウンマスター　${TOWNS[NT].n}</h2><p>続きがあります（${nCh()}-${NSAVE.stage}）。</p>
+  showOv(`<div class="box"><h2>スペシャリテ　${TOWNS[NT].n}</h2><p>続きがあります（${nCh()}-${NSAVE.stage}）。</p>
     <div class="row"><button class="ovbtn autofocus" data-act="ncont">${nCh()}-${NSAVE.stage} から続ける</button><button class="ovbtn" data-act="nnew">${nCh()}-1 から始め直す</button><button class="ovbtn" data-act="title">もどる</button></div></div>`);
 }
-function nResume(){
+function nResume(cur){
   if(!NSAVE||!NSAVE.snap){showTitle();return}
-  MODE='normal';EASY=!!NSAVE.ez;LASTRUN=NSAVE.last;applyTruck(TX_FOR(1));
-  S=JSON.parse(NSAVE.snap);NT=S.nt||NT;rebuildStations();
+  MODE='normal';EASY=!!NSAVE.ez;LASTRUN=cur?LASTRUN:NSAVE.last;
+  S=JSON.parse(NSAVE.snap);NT=S.nt||NT;
+  if(cur){const old=S.players;   // progress comes from the save, the roster (people, bots, animals) from now
+    S.players=cur.players.map((c,i)=>Object.assign({},old[i]||Object.assign({},c,{hold:null,menu:null,pup:{}}),{i,skill:c.skill,nick:c.nick}));
+    S.bots=(cur.bots||[]).slice();S.botS={};S.np=S.players.length}
+  applyTruck(TX_FOR(S.tierNp||1));rebuildStations();
   if(NSAVE.at==='upg')openPersonal();else nIntro();
 }
 // after the character choice (1-1) or the upgrades (1-2 and on): save the start of the stage
@@ -3907,12 +3913,17 @@ function ovAction(a,v){
   if(a==='dall'||a==='dnone'){const cat=layoutCatalog(1+TSET.bot);TSET.items=a==='dall'?null:Object.fromEntries(cat.map(g=>[g.key,0]));showItemPicker();return}
   if(a==='ditem'){const [i,d]=String(v).split('|').map(Number),cat=layoutCatalog(1+TSET.bot),g=cat[i];if(g){TSET.items=TSET.items||Object.fromEntries(cat.map(q=>[q.key,lyCount(q)]));TSET.items[g.key]=Math.max(0,Math.min(g.max,lyCount(g)+d))}showItemPicker(ovButtons().findIndex(b=>b.dataset.act==='ditem'&&b.dataset.v===String(v)));return}
   if(a==='topen'){TSET.open=!(TSET.open==null?TUTDONE:TSET.open);showTitle();ovSel=Math.max(0,ovButtons().findIndex(b=>b.dataset.act==='topen'));markSel();play('confirm');return}
-  if(a==='nnew'){NSAVE=null;nStore();newRun(1,TSET.kit,false);return}
-  if(a==='ncont'||a==='nretry'){nResume();return}
+  const nBegin=()=>{if(NET.role==='host'){NET.picking=false;hostStart(NET.kit==='layout'?'layout':'preset')}else newRun(1+TSET.bot,TSET.kit,TSET.bot>0)};
+  if(a==='nnew'){NSAVE=null;nStore();nBegin();return}
+  if(a==='ncont'){   // same head count as the save (offline): straight back in; otherwise choose animals first
+    if(NET.role!=='host'){let sv=null;try{sv=JSON.parse(NSAVE.snap)}catch(_){}if(sv&&sv.players.length===1+TSET.bot){nResume(null);return}}
+    nBegin();NRES=true;return}
+  if(a==='nretry'){nResume(S);return}
+  if(a==='nlobby'){NET.picking=false;showHostLobby();return}
   if(a==='nstart'){nGo();return}
   if(a==='tstart'&&MODE==='normal'){nTowns();return}
-  if(a==='ntowns'){MODE='normal';S=null;nTowns();return}
-  if(a==='ntown'){MODE='normal';nPick(v);if(NSAVE&&NSAVE.snap)nMenu();else newRun(1,TSET.kit,false);return}
+  if(a==='ntowns'){MODE='normal';S=null;if(NET.role==='host'){hideOv();showHostLobby()}else nTowns();return}
+  if(a==='ntown'){MODE='normal';nPick(v);if(NSAVE&&NSAVE.snap)nMenu();else nBegin();return}
   if(a==='tstart'){newRun(1+TSET.bot,TSET.kit,TSET.bot>0)}   // player 1 + the chosen number of bots
   else if(a==='town'){S.next=chooseOpts[+v];easyTopUp(S.next);confirmSeats();if(MODE==='quick'){S.qDay=true;const f=!!S.qFirst;S.qFirst=false;startDayLayout(f)}else if(S.stop===0){if(S.startMode==='layout'&&!S.tut)startDayLayout(true);else startDrive()}else startDayLayout()}
   else if(a==='eqbuy'){
@@ -4002,7 +4013,7 @@ function showTitle(){
     ${PUBLIC_UNTIL?`<p style="text-align:center;font-size:1.7em;font-weight:800;color:#ffd84a;margin:0 0 8px">🕒 ${PUBLIC_UNTIL} まで遊べます</p>`:''}
     ${(()=>{
       const first=!TUTDONE;
-      const modeN=MODE==='normal'?'タウンマスター（ステージ制・1人）':MODE==='tour'?'グランドツアー（全'+Object.keys(TOWNS).length+'町）':MODE==='quick'?'クイック（1町だけ）':MODE==='score'?'スコアアタック（固定の1町）':'カジュアル（4町）';
+      const modeN=MODE==='normal'?'スペシャリテ（ステージ制）':MODE==='tour'?'グランドツアー（全'+Object.keys(TOWNS).length+'町）':MODE==='quick'?'クイック（1町だけ）':MODE==='score'?'スコアアタック（固定の1町）':'カジュアル（4町）';
       const kitN=MODE==='score'?'自分で並べる（支給器具を配置）':TSET.kit==='layout'?'自分で並べる（支給器具を配置）':'初期配置済み（配置済みで開始）';
       const H=t=>`<div style="font-weight:800;color:#ffd84a;margin:2px 0 -2px;border-bottom:1px solid var(--line);padding-bottom:1px">${t}</div>`;
       return `<div class="tgrid"><button class="ovbtn tc-tut${first?' autofocus':''}" data-act="tut" style="grid-column:1/4;${first?'font-size:1.1em;padding:8px 18px;color:#fff':''}">📘 ${first?'はじめての人はここから　チュートリアル':'チュートリアル'}（1人・約6分）</button></div>`+
@@ -4048,7 +4059,7 @@ function needLine(id,town){
   return `<span class="nl"><span class="${cls}">${ingOv(id)} ${I.n} 在庫${st}${sd?`・種${sd}`:''}</span> <span class="sub">（${src}）</span></span>`;
 }
 function showChoose(){
-  if(MODE==='normal'&&!S.tut){nNext();return}
+  if(MODE==='normal'&&!S.tut){if(NRES){NRES=false;nResume(S)}else nNext();return}
   S.phase='choose';
   // a town already visited on this trip is never offered again
   const been=new Set([...(S.townIds||[]),S.town&&S.town.id].filter(Boolean));
@@ -7441,7 +7452,7 @@ function netAction(a,v){
     paintOv(`<div class="box tbox"><h2>bot人数</h2>${Array.from({length:mx+1},(_,n)=>`<div class="row"><button class="ovbtn" data-act="rbotset" data-v="${n}" style="min-width:9em">${n}人${n===(NET.bots||0)?'　✓':''}</button></div>`).join('')}</div>`);
     ovSel=Math.max(0,Math.min(NET.bots||0,mx));markSel();return true}
   if(a==='rbotset'){NET.bots=+v||0;showRoomSetup();ovSel=Math.max(0,ovButtons().findIndex(b=>b.dataset.act==='rbot'));markSel();return true}
-  if(a==='rmode'){NET.mode=v==='tour'?'tour':v==='quick'?'quick':v==='score'?'score':'casual';keepSelDo(showRoomSetup);return true}
+  if(a==='rmode'){NET.mode=v==='normal'?'normal':v==='tour'?'tour':v==='quick'?'quick':v==='score'?'score':'casual';keepSelDo(showRoomSetup);return true}
   if(a==='host'){const el=document.getElementById('roomPw');NET.pw=NET.pwOn&&el?el.value.trim().slice(0,4):'';
     if(NET.pwOn&&!/^[A-Za-z0-9]{4}$/.test(NET.pw)){const e=document.getElementById('pwErr');if(e){e.textContent='パスワードは半角英数字4桁で入れてください';e.className='ng'}return true}
     startHosting();return true}
@@ -7452,6 +7463,7 @@ function netAction(a,v){
   if(a==='join'){joinRoom(String(v||''));return true}
   if(a==='pjoin'){const el=document.getElementById('joinCode');joinRoom(String(el?el.value:'').toUpperCase());return true}
   if(a==='hstart'){hostStart(v);return true}
+  if(a==='hgo'&&MODE==='normal'){NET.picking=true;nTowns();return true}
   if(a==='hgo'){hostStart(NET.kit==='layout'?'layout':'preset');return true}
   if(a==='reasy'){TSET.easy=v==='1';keepSelDo(showRoomSetup);return true}
   if(a==='rkit'){NET.kit=v==='layout'?'layout':'preset';keepSelDo(showRoomSetup);return true}
@@ -7477,7 +7489,7 @@ function myUid(){
 async function startHosting(){
   if(!NET.lobby)return;
   const code=Array.from({length:4},()=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[rnd(32)]).join('');
-  ROOM_CAP=NET.cap||MAXP;MODE=NET.mode==='tour'?'tour':NET.mode==='quick'?'quick':NET.mode==='score'?'score':'casual';
+  ROOM_CAP=NET.cap||MAXP;NET.picking=false;MODE=NET.mode==='normal'?'normal':NET.mode==='tour'?'tour':NET.mode==='quick'?'quick':NET.mode==='score'?'score':'casual';
   Object.assign(NET,{role:'host',code,order:[],slots:{},inputs:[],lastPk:[],lastSw:[],lastOc:{},mySlot:0,ovId:0,ovHtml:'',err:''});
   if(NET.peer)paintOv(`<div class="box"><h2>部屋を作っています…</h2></div>`);
   try{
@@ -7496,14 +7508,14 @@ const LOBBY_N=10;
 function showRoomSetup(){
   const ck=on=>on?'<span style="position:absolute;left:12px;top:50%;transform:translateY(-50%);color:#ffd84a;font-size:22px;font-weight:900;font-family:sans-serif;text-shadow:0 0 3px #000">✔︎</span>':'';   // the tick sits at the left edge, so the label stays centred and the width never changes
   const L=t=>`<span style="align-self:center;min-width:6em">${t}</span>`,B='style="width:14.5em;height:42px;padding:0 8px;box-sizing:border-box;white-space:nowrap"';   // every button here is the same size
-  const md=NET.mode||'casual',mdN={casual:'カジュアル（4町）',quick:'クイック（1町だけ）',tour:'グランドツアー（全'+Object.keys(TOWNS).length+'町）',score:'スコアアタック（固定の1町）'};
+  const md=NET.mode||'casual',mdN={casual:'カジュアル（4町）',quick:'クイック（1町だけ）',tour:'グランドツアー（全'+Object.keys(TOWNS).length+'町）',score:'スコアアタック（固定の1町）',normal:'スペシャリテ（ステージ制）'};
   const mb=k=>`<button class="ovbtn${md===k?' autofocus':''}" data-act="rmode" data-v="${k}" ${B}>${ck(md===k)}${mdN[k]}</button>`;
   const note=t=>`<span class="mut" style="flex:1;min-width:9em;align-self:center;font-size:12px;line-height:1.35">${t}</span>`;
   paintOv(`<div class="box" data-dw="720" style="max-width:940px"><h2>部屋を作る</h2>
     <div class="row">${L('パスワード')}<button class="ovbtn${NET.pwOn?'':' autofocus'}" ${B.replace('width:14.5em','width:9em')} data-act="pwmode" data-v="0">${ck(!NET.pwOn)}なし</button><button class="ovbtn${NET.pwOn?' autofocus':''}" ${B.replace('width:14.5em','width:9em')} data-act="pwmode" data-v="1">${ck(NET.pwOn)}あり</button><input id="roomPw" class="ovbtn pwin" data-act="pwfocus" maxlength="4" inputmode="latin" placeholder="半角英数字4桁" value="${(NET.pwVal||'').replace(/[^A-Za-z0-9]/g,'')}" ${NET.pwOn?'':'readonly'} autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="パスワード（半角英数字4桁）" style="width:10em;height:42px;padding:0 8px;font-size:1em;text-align:center;box-sizing:border-box"><span id="pwErr" class="mut" style="flex:1;min-width:9em;align-self:center;font-size:12px;line-height:1.35">Enter／パッドA で確定<br>Space で修正</span></div>
     <div class="row">${L('最大人数')}${[4,6,8].map(n=>`<button class="ovbtn${(NET.cap||8)===n?' autofocus':''}" ${B.replace('width:14.5em','width:9em')} data-act="cap" data-v="${n}">${ck((NET.cap||8)===n)}${n}人</button>`).join('')}</div>
     <div class="row">${L('bot人数')}<button class="ovbtn" ${B} data-act="rbot">${NET.bots||0}人 ▾</button></div>
-    <div class="row">${L('モード')}${mb('casual')}${DEV?mb('tour'):''}${mb('quick')}${DEV?mb('score'):''}</div>
+    <div class="row">${L('モード')}${mb('casual')}${DEV?mb('tour'):''}${mb('quick')}${DEV?mb('score'):''}${NMODE_ON||DEV?mb('normal'):''}</div>
     <div class="row">${L('キッチン')}<button class="ovbtn${NET.kit==='layout'?' autofocus':''}" ${B} data-act="rkit" data-v="layout">${ck(NET.kit==='layout')}自分で並べる</button><button class="ovbtn${NET.kit==='layout'?'':' autofocus'}" ${B} data-act="rkit" data-v="preset">${ck(NET.kit!=='layout')}初期配置済み</button>${note('自分で並べる＝支給器具を自分で配置<br>初期配置済み＝配置済みで開始')}</div>
     <div class="row">${L('難易度')}${(ez=>[[1,'やさしい'],[0,'ふつう']].map(([k,t])=>`<button class="ovbtn${!!k===ez?' autofocus':''}" ${B} data-act="reasy" data-v="${k}">${ck(!!k===ez)}${t}</button>`).join(''))(TSET.easy==null?!TUTDONE:!!TSET.easy)}${note('やさしい＝客が待つ・在庫補充・菜園が速い')}</div>
     <div class="row"><button class="ovbtn" ${B} data-act="host">この設定で部屋を作る</button><button class="ovbtn" ${B} data-act="title">やめる</button></div></div>`);
@@ -7511,9 +7523,9 @@ function showRoomSetup(){
 const PHASE_N={pup:'個人強化',choose:'町選び',select:'キャラ選び',layout:'配置',drive:'走行中',upgrade:'買い物',equip:'買い物',end:'結果',over:'結果'};
 function roomInfo(){
   let n,ch,where='',ph='メンバー待ち';
-  if(S){n=S.players.length;ch=S.players.map(p=>SKILL_ANIMAL[p.skill]);where=`町 ${Math.min(S.stop+1,stopsN())}/${stopsN()}`;ph=S.phase==='stop'?(S.sub==='prep'?'準備中':'営業中'):(PHASE_N[S.phase]||'')}
+  if(S){n=S.players.length;ch=S.players.map(p=>SKILL_ANIMAL[p.skill]);where=MODE==='normal'?`ステージ ${nCh()}-${Math.min(S.stop+1,5)}`:`町 ${Math.min(S.stop+1,stopsN())}/${stopsN()}`;ph=S.phase==='stop'?(S.sub==='prep'?'準備中':'営業中'):(PHASE_N[S.phase]||'')}
   else{const g=hostGuests().slice(0,ROOM_CAP-1);n=1+g.length;ch=[SKILL_ANIMAL[PSKILL[0]]].concat(g.map(p=>SKILL_ANIMAL[p.presence.skill]||'beaver'))}
-  return {pw:!!NET.pw,n,ch,where,ph,cap:ROOM_CAP,md:MODE==='tour'?'グランドツアー':MODE==='quick'?'クイック':MODE==='score'?'スコアアタック':'カジュアル'};
+  return {pw:!!NET.pw,n,ch,where,ph,cap:ROOM_CAP,md:MODE==='normal'?'スペシャリテ':MODE==='tour'?'グランドツアー':MODE==='quick'?'クイック':MODE==='score'?'スコアアタック':'カジュアル'};
 }
 function beaconStart(){
   beaconStop();const my=NET.beaconRun=(NET.beaconRun||0)+1;
@@ -7630,8 +7642,9 @@ function showHostLobby(){
   const g=hostGuests(),list=lobbyList();
   NET.lobby.presence({host:{code:NET.code,n:1+Math.min(ROOM_CAP-1,g.length),open:true,cap:ROOM_CAP}}).catch(()=>{});
   if(NET.room)NET.room.presence({s:null,lb:1+Math.min(ROOM_CAP-1,g.length),cap:ROOM_CAP,lc:list}).catch(()=>{});
+  if(NET.picking)return;   // the host is choosing a town; a join must not redraw over it
   paintOv(`<div class="box"><h2>${NET.peer?'部屋'+(NET.pw?' 🔒':''):'部屋 '+NET.code}</h2>
-    <p>あなたは ${MYNICK||'P1'}（ホスト）です。（最大${ROOM_CAP}人・${MODE==='tour'?'グランドツアー':MODE==='quick'?'クイック':MODE==='score'?'スコアアタック':'カジュアル'}・${NET.kit==='layout'?'自分で並べる':'初期配置済み'}・${(TSET.easy==null?!TUTDONE:!!TSET.easy)?'やさしい':'ふつう'}）</p><div id="hostSlots">${lobbySlots(list,ROOM_CAP)}</div>
+    <p>あなたは ${MYNICK||'P1'}（ホスト）です。（最大${ROOM_CAP}人・${MODE==='normal'?'スペシャリテ':MODE==='tour'?'グランドツアー':MODE==='quick'?'クイック':MODE==='score'?'スコアアタック':'カジュアル'}・${NET.kit==='layout'?'自分で並べる':'初期配置済み'}・${(TSET.easy==null?!TUTDONE:!!TSET.easy)?'やさしい':'ふつう'}）</p><div id="hostSlots">${lobbySlots(list,ROOM_CAP)}</div>
     <p class="mut">${NET.peer?(NET.beaconSlot!=null?`ロビーに部屋を出しました。フレンドはタイトルの「ロビーへ入る」から参加できます。${NET.pw?'パスワード：<b>'+NET.pw.replace(/[<>&"]/g,'')+'</b>':'パスワードなし'}`:'ロビーに部屋を出しています…'):`友だちはこのページを開き、タイトルの「部屋 ${NET.code} に参加」を押します。`}</p>
     <div class="row"><button class="ovbtn autofocus" data-act="hgo">キャラ選択へ（みんなで選ぶ）</button><button class="ovbtn" data-act="hcancel">やめる</button></div></div>`);
 }
@@ -7810,7 +7823,7 @@ function sendSnap(){
     fu:Math.round(S.fuel*10),sp:S.speed,di:Math.round(S.dist*10),rt:Math.round(S.route*10),sl:NET.slots,ez:EASY?1:0,ot:(S.phase==='upgrade'||S.phase==='equip'||S.phase==='pup')?Math.max(0,Math.ceil(S.ovT||0)):-1};
   d.gp=S.grp?[S.grp.st,Math.round(S.grp.ann*10),S.grp.orders.map(o=>REC_K.indexOf(o))]:0;
   d.ms=S.msn?[S.msn.k,S.msn.d,S.msn.ok?1:0]:0;
-  d.wt=S.waitN||0;d.tx=TX;d.cap=ROOM_CAP;d.md=MODE==='tour'?1:MODE==='quick'?2:MODE==='score'?3:0;d.cb=[S.combo||0,Math.round((S.comboT||0)*10),Math.round((S.comboMax||0)*10)];d.ns=S.phase==='stop'&&S.sub==='service'?Math.round(Math.max(0,S.spawnT)*10):0;
+  d.wt=S.waitN||0;d.tx=TX;d.cap=ROOM_CAP;d.nt=NT;d.md=MODE==='normal'?4:MODE==='tour'?1:MODE==='quick'?2:MODE==='score'?3:0;d.cb=[S.combo||0,Math.round((S.comboT||0)*10),Math.round((S.comboMax||0)*10)];d.ns=S.phase==='stop'&&S.sub==='service'?Math.round(Math.max(0,S.spawnT)*10):0;
   d.os=ov.hidden||S.localPause?0:[ovSel,ovHold.btn?Math.round(Math.min(1,ovHold.t/HOLD)*100):0];   // the host's cursor and long-press on its screen
   d.oc=ov.hidden||personalPause()||S.players.length<2?0:S.players.map((p,i)=>i===0?(S.localPause?-1:ovSel):(NET.inputs[i]&&NET.inputs[i][7]!=null?+NET.inputs[i][7]:-1));ovDots(d.oc||[]);
   const nowMs=performance.now();NET.fx=(NET.fx||[]).filter(e=>nowMs-e[2]<1500).slice(-24);d.fx=NET.fx.map(e=>[e[0],e[1]]);d.bu=(S.bursts||[]).map(b=>[Math.round(b.x*100),Math.round(b.y*100),Math.round(b.t*100),b.k]);
@@ -7949,13 +7962,14 @@ function applySnap(d){
   const n=v=>+v||0;
   // a guest remembers the animal it played once the select screen is over
   if(S.phase==='select'&&String(d.ph)!=='select'&&NET.mySlot>=0&&S.players[NET.mySlot]){PSKILL[0]=S.players[NET.mySlot].skill;try{localStorage.setItem('kcr-skill',JSON.stringify(PSKILL))}catch(_){}}
-  EASY=!!d.ez;S.phase=String(d.ph);S.view=String(d.v);S.sub=String(d.sb);S.timer=n(d.tm)/10;S.money=n(d.m);S.hearts=n(d.h);S.stop=n(d.st);S.np=n(d.np);if(d.cap)ROOM_CAP=n(d.cap);MODE=n(d.md)===3?'score':n(d.md)===2?'quick':n(d.md)?'tour':'casual';{const ntx=d.tx!=null?n(d.tx):TX_FOR(S.np);if(ntx!==TX){applyTruck(ntx);S.map=buildMap()}}
+  EASY=!!d.ez;S.phase=String(d.ph);S.view=String(d.v);S.sub=String(d.sb);S.timer=n(d.tm)/10;S.money=n(d.m);S.hearts=n(d.h);S.stop=n(d.st);S.np=n(d.np);if(d.cap)ROOM_CAP=n(d.cap);MODE=n(d.md)===4?'normal':n(d.md)===3?'score':n(d.md)===2?'quick':n(d.md)?'tour':'casual';{const ntx=d.tx!=null?n(d.tx):TX_FOR(S.np);if(ntx!==TX){applyTruck(ntx);S.map=buildMap()}}
   S.roadOff=n(d.ro)/100;S.arrT=n(d.ar)>=0?n(d.ar)/100:null;S.bonus=n(d.bn);S.paused=!!d.pa;S.bursts=(Array.isArray(d.bu)?d.bu:[]).map(a=>({x:n(a[0])/100,y:n(a[1])/100,t:n(a[2])/100,k:n(a[3])}));S.pupI=n(d.pi)>=0?n(d.pi):null;
   S.grp=Array.isArray(d.gp)?{st:n(d.gp[0]),ann:n(d.gp[1])/10,orders:(d.gp[2]||[]).slice(0,4).map(x=>REC_K[n(x)]||'burger')}:null;
   S.msn=Array.isArray(d.ms)&&MSN[d.ms[0]]?{k:d.ms[0],d:(Array.isArray(d.ms[1])?d.ms[1]:[]).slice(0,4).map(n),ok:!!d.ms[2]}:null;
   S.waitN=Math.max(0,Math.min(ROOM_CAP-1,n(d.wt)));if(Array.isArray(d.cb)){const nc=n(d.cb[0]);if(nc>(S.combo||0))S.comboPop=0;else if(!nc&&S.combo)S.comboBreak=0;S.combo=nc;S.comboT=n(d.cb[1])/10;S.comboMax=n(d.cb[2])/10}S.spawnT=n(d.ns)/10;S.selT=n(d.sc)>0?n(d.sc)/10:0;S.selHold=n(d.sh2)/100;
   S.fuel=n(d.fu)/10;S.speed=n(d.sp)===2?2:1;S.dist=n(d.di)/10;S.route=n(d.rt)/10||1;
-  const town=a=>Array.isArray(a)&&Object.hasOwn(TOWNS,a[0])?Object.assign({},TOWNS[a[0]],{id:a[0],pay:n(a[1])/100,menu:townMenuOn(a[0],n(a[2])>3,n(a[2])>=3)}):null;   // (a base menu is 3 dishes; a 4th means the extra is on)
+  if(MODE==='normal'&&Object.hasOwn(NCHAP,d.nt))NT=d.nt;
+  const town=a=>MODE==='normal'&&Array.isArray(a)&&Object.hasOwn(NCHAP,a[0])?Object.assign({},TOWNS[a[0]],{id:a[0],pay:1,menu:NCHAP[a[0]].flat().slice(0,n(a[2])),nw:NCHAP[a[0]][Math.max(0,Math.min(4,n(a[2])-2))]}):Array.isArray(a)&&Object.hasOwn(TOWNS,a[0])?Object.assign({},TOWNS[a[0]],{id:a[0],pay:n(a[1])/100,menu:townMenuOn(a[0],n(a[2])>3,n(a[2])>=3)}):null;   // (a base menu is 3 dishes; a 4th means the extra is on)
   S.town=town(d.tw);S.next=town(d.nx);
   const u=Array.isArray(d.up)?d.up:[];
   S.up={cook:n(u[0])||1,chop:n(u[1])||1,blend:n(u[2])||1,burn:n(u[3]),gatherSpd:n(u[4])||1,canCap:n(u[5])||3,basketCap:n(u[6])||4,pay:n(u[7])||1,tip:n(u[8])||1};

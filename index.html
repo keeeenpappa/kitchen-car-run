@@ -358,7 +358,7 @@ let MODE='casual';
 let EASY=false,TUTSTART=false;const EASY_GROW=1.2,EASY_PAT=1.8,EASY_MONEY=1.5,EASY_STOCK=2;   // やさしい: customers wait 1.8x, 2 dishes per town, and each town's ingredients (and seeds) are topped up to 2 on arrival
 const SCORE_MONEY=100, SCORE_TOWN='busy', SCORE_PAY=1.1;   // スコアアタック: one fixed town, fixed money, fixed service time, no drive / upgrades / boss
 const QUICK_MONEY=150;   // the quick mode (one town) starts with more money: shopping comes before the layout
-const stopsN=()=>MODE==='tour'?Object.keys(TOWNS).length:MODE==='quick'||MODE==='score'?1:STOPS;
+const stopsN=()=>MODE==='normal'?5:MODE==='tour'?Object.keys(TOWNS).length:MODE==='quick'||MODE==='score'?1:STOPS;
 const MAXP=8;   // most players in one room (more than 4 only online)
 let ROOM_CAP=MAXP;   // this room's player limit (4 / 6 / 8, chosen by the host when the room is made)
 const PCOL=['#ff6f61','#4aa8ff','#53c776','#b48cff','#ffb13b','#2fd0c8','#ff8ad1','#c3d84a'];
@@ -395,6 +395,9 @@ const ING={
   dough:{n:'パン生地',e:'🥣',steps:['blend','cook'],mix:true,m:'oven',two:true},
   whitesauce:{n:'ホワイトソース',e:'🥛',steps:['blend'],mix:true,two:true},
   tomatosauce:{n:'トマトソース',e:'🍅',steps:['blend'],mix:true,two:true},
+  // ノーマルモードの食材（nm: ほかのモードの店には出ない）
+  banana:{n:'バナナ',e:'🍌',steps:['chop','cook'],price:8,nm:1},
+  choco:{n:'チョコ',e:'🍫',steps:['chop','cook'],price:10,m:'pot',nm:1},
 };
 // the mixer takes several raw ingredients; once they make one of these it starts mixing
 const MIXES=[{in:['egg','flour'],out:'batter',m:'mixer'},{in:['milk','strawberry'],out:'smilkd',m:'juicer'},{in:['apple'],out:'ajuice',m:'juicer'},{in:['flour','water'],out:'dough',m:'mixer'},{in:['milk','flour'],out:'whitesauce',m:'mixer'},{in:['tomato','tomato'],out:'tomatosauce',m:'mixer'}];   /* m: the mixer (with its bowl) or the juicer */
@@ -510,7 +513,7 @@ function richText(t,x,y,s,col,w,align,stroke){
 const ingHtml=id=>{const s=FOOD.img[ingKey(id,0)];return s?`<img class="fic" src="${s.src}" alt="${ING[id].e}">`:ING[id].e};
 const potKey=it=>it.how==='pot'&&it.step>0&&ING[it.id].steps[it.step-1]==='cook'?it.id+(it.id==='apple'?'_stewed':'_boiled'):null;   /* cooked in a pot: its own picture (boiled / stewed) when there is one */
 const ingEmoji=it=>{const I=ING[it.id],pk=potKey(it);if(pk&&FOOD.img[pk])return FTOK+pk+FTOK+I.e;return FOOD.img[ingKey(it.id,it.step)]?ingIc(it.id,it.step):I.doneE&&isDone(it)?I.doneE:I.e};
-const BUYABLE=()=>Object.keys(ING).filter(k=>!ING[k].mix&&k!=='gmushroom'&&k!=='gcarrot'&&k!=='bread'&&k!=='water');
+const BUYABLE=()=>Object.keys(ING).filter(k=>!ING[k].mix&&(MODE==='normal'||!ING[k].nm)&&k!=='gmushroom'&&k!=='gcarrot'&&k!=='bread'&&k!=='water');
 const STEPN={chop:'切る',cook:'焼く',blend:'ミキサー'};
 // ---------- gathering: five fixed spots in every town, each with its own small action ----------
 //  fish: cast and wait, press 作業 when 「！」 shows / mash: tap 作業 repeatedly /
@@ -566,6 +569,9 @@ const RECIPES={
   onsentamago:{n:'温泉たまご丼',e:'🥚',ings:['rice','egg@pot'],price:24},
   jigokumushi:{n:'えびじゃが蒸し',e:'♨️',ings:['potato@pot','shrimp@pot'],price:30},
   onsenmanju:{n:'温泉まんじゅう',e:'🍘',ings:['batter','chestnut'],price:38},
+  // ノーマルモードの料理
+  bananayaki:{n:'焼きバナナ',e:'🍌',ings:['banana'],price:18},
+  chocofruit:{n:'チョコフルーツ',e:'🍫',ings:['banana:1','strawberry','choco@pot'],price:44},
 };
 // sell price (pay) and crowd (rate) are rolled each time a town is offered: see showChoose
 const EXTRA_FROM=2;   // casual: from the 3rd town of the trip, each town's menu has its extra dish too
@@ -798,6 +804,7 @@ function presetExtras(np){
 function newRun(np,mode,test,botList){
   if(MODE==='score')mode='layout';   // スコアアタック: the furniture is handed out, the layout is the players' own
   EASY=MODE!=='score'&&!TUTSTART&&(TSET.easy==null?!TUTDONE:!!TSET.easy);
+  if(MODE==='normal'&&(NET.role!=='off'||np>1||TUTSTART))MODE='casual';
   LASTRUN=[np,mode];applyTruck(TX_FOR(np));
   S={np,money:40,hearts:HEART_MAX,fuel:FUEL_MAX,speed:1,dist:0,route:1,stop:0,stock:{flour:3,lettuce:2,tomato:2,rice:2},seeds:{lettuce:1,tomato:1},
     phase:'choose',view:'road',town:null,next:null,timer:0,sub:'',shops:[],cust:[],spawnT:0,
@@ -2830,6 +2837,7 @@ function startDrive(){
   if(Math.random()<MYSTERY_CHANCE)list.splice(1+rnd(n),0,MYSTERY_SHOP);  // a bonus stall, never first
   list.push(GAS_SHOP);
   S.shops=list.map((ty,k)=>({x:FIRST_SHOP_X+k*SHOP_GAP,type:ty,items:genShopItems(ty)}));
+  if(MODE==='normal'&&S.next)townNeeds(S.next).filter(id=>ING[id].nm).forEach((id,k)=>{const sh=S.shops[k%Math.max(1,S.shops.length-1)];if(sh)sh.items.push(foodUp(pack(id)))});   // the new foods are sold on the road too
   S.dist=0;S.refT=0;S.actT=0;S.gasWarn=false;S.boostN=0;S.prevZone=false;
   // ひとっ走り can be used once on each drive
   for(const q of S.players)if(skillOf(q).perTown){q.skCD=0;q.skT=0}
@@ -2903,7 +2911,7 @@ function arrive(){
   S.boostN=0;for(const q of S.players)if(skillOf(q).perTown)q.skT=0;
   S.phase='stop';S.view='town';S.town=S.next;S.sub='prep';S.timer=PREP;S.cust=[];S.arrT=0;
   S.gatherLeft=[6+S.up.gatherPlus,6+S.up.gatherPlus];S.market=genMarket(S.town);S.earned=0;S.served=0;S.missed=0;S.shops=[];
-  S.grpN0=S.grpN||0;S.bossDone=false;S.bossOk=false;S.evt=null;pickMission();
+  S.grpN0=S.grpN||0;S.bossDone=false;S.bossOk=false;S.evt=null;if(MODE==='normal')S.msn=null;else pickMission();
   easyTopUp(S.town);   // (also done when the town is chosen; this catches the other ways in)
 }
 // やさしい: what a town needs is in the fridge (and the seed box), at least EASY_STOCK of each: done as soon as the town is chosen
@@ -2967,7 +2975,7 @@ const GRP_N=[0,0,3,4,4,4,4,4,4];            // people in the group, by player co
 const GRP_PAT=[0,0,150,140,130,125,120,115,110];    // how long they wait at the table (seconds), by player count
 const CTYPE_K=Object.keys(CTYPE);
 const ctypeOf=c=>CTYPE[c&&c.type]||CTYPE.normal;
-const pickMenu=()=>S.town.menu[rnd(S.town.menu.length)];
+const pickMenu=()=>{const n=S.town.nw;return n&&Math.random()<0.25?n[rnd(n.length)]:S.town.menu[rnd(S.town.menu.length)]};   // ノーマル: the stage's new dish comes up a bit more often
 const CUST_AN={port:['penguin','seal','gull'],forest:['bear','deer','owl'],ranch:['sheep','cow','chicken'],busy:['pigeon','dog','panda'],farm:['mole','frog','pig'],sweets:['hamster','hedgehog','alpaca'],mountain:['monkey','goat','boar'],onsen:['capybara2','raccoon','duck'],snow:['polarbear','reindeer','ermine']};
 // the boss customer of each town (never in the random pool); their tint is a fixed colour
 const BOSS_AN={port:'walrus',forest:'moose',ranch:'donkey',busy:'hippo',farm:'rabbit',sweets:'peacock',mountain:'tiger',snow:'snowleopard',onsen:'okami'};
@@ -2985,6 +2993,7 @@ function spawnCust(){
   let type=regNow?'regular':weighted(CTYPE_K.map(k=>({k,w:CTYPE[k].w*(k==='big'&&S.np===1?0.45:1)}))).k;   /* alone, big eaters are rarer */const CT=CTYPE[type];
   const max=(S.np===1?85:70)*S.up.pat*(CT.pat||1)*(EASY?EASY_PAT:1);
   const c={type,order:type==='regular'&&S.reg?S.reg.order:pickMenu(),pat:max,max,hue:type==='regular'?REG_HUE:rnd(360),an:type==='regular'?'tanuki':pickAnimal(),st:'wait',by:-1,tx:0,ty:0,t:0};
+  if(MODE==='normal'&&S.nq&&S.nq.length)c.order=S.nq.shift();   // the first guests of a stage order its new dishes
   if(CT.two){c.order2=pickMenu();c.got=[false,false]}
   if(type==='regular'){if(!S.reg)S.reg={order:c.order,st:'cand'};else{S.regCame=true;S.toast={text:'🎫 '+REG_NAME+'が来た！ いつもの：'+RECIPES[c.order].n,t:0,life:3.5}}}
   S.cust.push(c);sfx('bell');
@@ -2996,6 +3005,7 @@ const bossN=()=>(S.np||1)>=7?5:(S.np||1)>=5?4:3;   // the boss orders more dishe
 function spawnBoss(){
   S.bossDone=true;S.sub='boss';
   const CT=CTYPE.boss,NB0=bossN(),max=(S.np===1?85:70)*S.up.pat*CT.pat*(1+0.2*(NB0-3))*(EASY?EASY_PAT:1),orders=[...S.town.menu].sort(()=>Math.random()-0.5);const NB=bossN();while(orders.length<NB)orders.push(pickMenu());orders.length=NB;orders.sort(()=>Math.random()-0.5);
+  if(S.town.nw&&!orders.some(o=>S.town.nw.includes(o)))orders[0]=S.town.nw[0];
   {   // farm / mountain: two of the boss's dishes always use the golden event's ingredient (carrot / mushroom), so both events are golden ones
     const g=({farm:'carrot',mountain:'mushroom'})[S.town.id];
     if(g){const has=r=>RECIPES[r].ings.some(x=>rid(x)===g),pool=S.town.menu.filter(has),want=Math.min(2,pool.length),cur=[...new Set(orders.filter(has))];
@@ -3415,6 +3425,7 @@ function endStop(){
   const lost=clearKitchen();
   const last=S.stop>=stopsN();
   S.extraOffer=!!S.msnGift&&!last;S.msnGift=false;
+  if(MODE==='normal'){nClear(lost);return}
   showOv(`<div class="box"><h2>${S.town.e} ${S.town.n} 営業おわり</h2>
     <div class="stars big" style="text-align:center">${starsHtml(tst)}</div>
     <div class="bigscore">${tpts}<span>点</span></div>
@@ -3445,7 +3456,7 @@ const UPS=[
   {id:'gather',e:'🎣',n:'採取の名人',d:'採取がかんたんに（連打が少なく、釣りの待ちが短く、当たりが広い）',max:2,apply:u=>{u.gatherSpd*=1.4}},
   {id:'basket',e:'🧺',n:'カゴの改造',d:'カゴ1つに入る数 +2',max:2,tgt:'basket'},
   {id:'drive',e:'🛣️',n:'遠回りルート',d:'走行中の材料の店 +1軒（材料の店は商品が必ず3つ並ぶ）',max:2,apply:u=>u.drive+=1},
-  {id:'heart',e:'❤️',n:'いい口コミ',d:'評判 ♥ を1つ回復',max:9,cond:()=>S.hearts<HEART_MAX,apply:()=>{S.hearts++}},
+  {id:'heart',e:'❤️',n:'いい口コミ',d:'評判 ♥ を1つ回復',max:9,cond:()=>MODE!=='normal'&&S.hearts<HEART_MAX,apply:()=>{S.hearts++}},
 ];
 const TGTN={sink:'シンク',stove:'コンロ',board:'まな板',blender:'ミキサー／ジューサー',juicer:'ジューサー',planter:'菜園',can:'じょうろ',basket:'カゴ'};
 const upById=id=>UPS.find(u=>u.id===id);
@@ -3592,12 +3603,85 @@ function scoreResult(title,lead,sc,bk,old,rec){
 function gameOver(){
   ticketGameEnd();
   S.phase='over';sfx('over');ovKeyGuard=true;
+  if(MODE==='normal'){nFail();return}
   resultScreen('評判がなくなった…',`${S.stop+1}つ目の町でお店をたたむことになりました。`,false);
 }
 function showEnd(){
   ticketGameEnd();
   S.phase='end';sfx('finish');ovKeyGuard=true;
   resultScreen(MODE==='score'?'スコアアタック終了':'旅の終わり',MODE==='score'?'営業おつかれさま！':`${stopsN()}つの町を回りきりました。`,true);
+}
+
+// ---------- ノーマル（ステージ制。今は スイーツの町 1-1〜1-5、1人用） ----------
+// each stage = one day in the same town; dishes pile up; the state at the start of a stage is saved, so a failed stage is retried as it was.
+// stars: the hearts left at each clear add up (3 hearts = 1 star); each failure takes a star away, except on 1-1.
+const NMODE_ON=(()=>{try{return new URLSearchParams(location.search).has('normal')}catch(_){return false}})();   // test link ?normal=1 until the mode is released
+const NSTAGES=[
+  {nw:['fruitplate','bakedapple'],rate:0.8},
+  {nw:['shortcake'],rate:0.9},
+  {nw:['bananayaki'],rate:1},
+  {nw:['applepie'],rate:1},
+  {nw:['chocofruit'],rate:1.1}];
+let NSAVE=null;
+try{const v=JSON.parse(localStorage.getItem('kcr-normal')||'null');if(v&&typeof v==='object')NSAVE=v}catch(_){}
+function nStore(){try{if(NSAVE)localStorage.setItem('kcr-normal',JSON.stringify(NSAVE));else localStorage.removeItem('kcr-normal')}catch(_){}}
+function nTown(n){const st=NSTAGES[n-1],menu=NSTAGES.slice(0,n).flatMap(x=>x.nw);return Object.assign({},TOWNS.sweets,{id:'sweets',pay:1,rate:st.rate,menu,nw:st.nw})}
+function nSnap(at){
+  const keep=S.stations;delete S.stations;
+  const best=NSAVE&&NSAVE.best;
+  NSAVE=Object.assign({hearts:[],fails:0},NSAVE,{at,stage:S.stop+1,ez:EASY,last:LASTRUN,best,snap:JSON.stringify(S)});
+  S.stations=keep;nStore();
+}
+function nMenu(){
+  showOv(`<div class="box"><h2>ノーマル　スイーツの町</h2><p>続きがあります（1-${NSAVE.stage}）。</p>
+    <div class="row"><button class="ovbtn autofocus" data-act="ncont">1-${NSAVE.stage} から続ける</button><button class="ovbtn" data-act="nnew">1-1 から始め直す</button><button class="ovbtn" data-act="title">もどる</button></div></div>`);
+}
+function nResume(){
+  if(!NSAVE||!NSAVE.snap){showTitle();return}
+  MODE='normal';EASY=!!NSAVE.ez;LASTRUN=NSAVE.last;applyTruck(TX_FOR(1));
+  S=JSON.parse(NSAVE.snap);rebuildStations();
+  if(NSAVE.at==='upg')openPersonal();else nIntro();
+}
+// after the character choice (1-1) or the upgrades (1-2 and on): save the start of the stage
+function nNext(){
+  S.hearts=HEART_MAX;S.next=nTown(S.stop+1);nSnap('go');nIntro();
+}
+const nHow=x=>{const I=ING[rid(x)],st=I.steps.slice(0,rstep(x));return I.n+(st.length?'（'+st.map(k=>k==='chop'?'切る':k==='blend'?'ミキサー':rhow(x)==='oven'?'オーブン':rhow(x)==='pot'?'鍋':'フライパン').join('→')+'）':'')};
+function nIntro(){
+  S.phase='choose';const n=S.stop+1,T0=S.next;
+  showOv(`<div class="box"><h2>ステージ 1-${n}　${T0.e} ${T0.n}</h2>
+    <p style="color:#ffd84a;font-weight:800">新しい料理</p>
+    ${T0.nw.map(r=>`<p style="font-size:1.15em">${dishOv(r)} <b>${RECIPES[r].n}</b>　<span class="mut">${RECIPES[r].ings.map(nHow).join(' ＋ ')}</span></p>`).join('')}
+    <p class="mut">出る料理：${T0.menu.map(r=>RECIPES[r].n).join('・')}${n===5?'<br>最後にボス客が来ます':''}</p>
+    ${NSAVE.hearts.length?`<p>ここまで ${nStars(nTotal(NSAVE))}</p>`:''}
+    <div class="row"><button class="ovbtn autofocus" data-act="nstart">はじめる</button><button class="ovbtn" data-act="title">タイトルへ</button></div></div>`);
+}
+function nGo(){
+  easyTopUp(S.next);confirmSeats();
+  S.nq=S.next.nw.slice();
+  if(S.stop===0){if(S.startMode==='layout')startDayLayout(true);else{hideOv();startDrive()}}else startDayLayout();
+}
+const nTotal=sv=>Math.max(0,sv.hearts.reduce((a,h)=>a+(h||0),0)-3*sv.fails);   // in thirds of a star
+function nStars(t){let h='';for(let i=0;i<5;i++){const f=Math.max(0,Math.min(1,(t-i*3)/3));h+=`<span style="display:inline-block;background:linear-gradient(90deg,#ffd84a ${Math.round(f*100)}%,#5a6a72 ${Math.round(f*100)}%);-webkit-background-clip:text;background-clip:text;color:transparent;font-size:1.6em">★</span>`}return h}
+function nClear(lost){
+  const n=S.stop;NSAVE=Object.assign({hearts:[],fails:0},NSAVE);NSAVE.hearts[n-1]=S.hearts;
+  const money=moneyBig(),day=`<p>売上 <b>${S.earned}G</b> ／ 提供 <b>${S.served}皿</b> ／ 怒って帰った客 <b>${S.missed}人</b></p><p>残ったハート <b style="color:#ff8a8a">${'♥'.repeat(S.hearts)}</b></p>`;
+  if(n<5){
+    const total=nTotal(NSAVE);S.phase='result';nSnap('upg');
+    showOv(`<div class="box"><h2>1-${n} クリア！</h2>${day}<p style="text-align:center">${nStars(total)}</p>${money}
+      <div class="row"><button class="ovbtn hold autofocus" data-act="upg">強化を選ぶ（${OVK()}）</button></div></div>`);
+    return}
+  const t=Math.max(3,nTotal(NSAVE));NSAVE.best=Math.max(NSAVE.best||0,t);
+  const fails=NSAVE.fails;NSAVE={best:NSAVE.best,hearts:[],fails:0};nStore();S.phase='end';sfx('finish');ovKeyGuard=true;
+  showOv(`<div class="box"><h2>スイーツの町 クリア！</h2>${day}<p style="text-align:center">${nStars(t)}</p>
+    <p class="mut" style="text-align:center">失敗 ${fails}回 ・ ベスト ${nStars(NSAVE.best)}</p>
+    <div class="row"><button class="ovbtn autofocus" data-act="title">タイトルへ</button></div></div>`);
+}
+function nFail(){
+  const n=S.stop+1;NSAVE=Object.assign({hearts:[],fails:0},NSAVE);if(n>1)NSAVE.fails++;nStore();
+  showOv(`<div class="box"><h2>評判がなくなった…</h2><p>1-${n} をもう一度。始めた時の状態に戻ります。</p>
+    <p class="mut">${n>1?'失敗1回につき、最後の星が1つ減ります。':'1-1 の失敗は星が減りません。'}</p>
+    <div class="row"><button class="ovbtn autofocus" data-act="nretry">もう一度</button><button class="ovbtn" data-act="title">タイトルへ</button></div></div>`);
 }
 
 // ---------- overlays ----------
@@ -3759,7 +3843,7 @@ function ovAction(a,v){
   if(netAction(a,v))return;
   if(a==='np'){const [n,m]=String(v).split('|');newRun(+n,m||'preset')}
   if(a==='tcyc'){   // title settings: each is a plain button (stick/keys can reach it), pressing it steps to the next value
-    if(v==='mode')MODE=DEV?(MODE==='casual'?'tour':MODE==='tour'?'quick':MODE==='quick'?'score':'casual'):(MODE==='casual'?'quick':'casual');else if(v==='kit')TSET.kit=TSET.kit==='layout'?'preset':'layout';else if(v==='easy')TSET.easy=!(TSET.easy==null?!TUTDONE:TSET.easy);else if(v==='bot'){const L=[0,2,3,4,5,6,7];TSET.bot=L[(L.indexOf(TSET.bot)+1)%L.length]}
+    if(v==='mode')MODE=DEV?(MODE==='casual'?'tour':MODE==='tour'?'quick':MODE==='quick'?'score':MODE==='score'?'normal':'casual'):(MODE==='casual'?'quick':MODE==='quick'&&NMODE_ON?'normal':'casual');else if(v==='kit')TSET.kit=TSET.kit==='layout'?'preset':'layout';else if(v==='easy')TSET.easy=!(TSET.easy==null?!TUTDONE:TSET.easy);else if(v==='bot'){const L=[0,2,3,4,5,6,7];TSET.bot=L[(L.indexOf(TSET.bot)+1)%L.length]}
     showTitle();const i=ovButtons().findIndex(b=>b.dataset.act==='tcyc'&&b.dataset.v===v);ovSel=Math.max(0,i);markSel();play('confirm');return}
   if(a==='botpick'){   // the bot count list: 上下 to move, the button to choose
     showOv(`<div class="box tbox"><h2>bot人数</h2>${[0,1,2,3,4,5,6,7].map(n=>`<div class="row"><button class="ovbtn" data-act="botset" data-v="${n}" style="min-width:9em">${n}人${n===TSET.bot?'　✓':''}</button></div>`).join('')}</div>`);
@@ -3775,6 +3859,10 @@ function ovAction(a,v){
   if(a==='dall'||a==='dnone'){const cat=layoutCatalog(1+TSET.bot);TSET.items=a==='dall'?null:Object.fromEntries(cat.map(g=>[g.key,0]));showItemPicker();return}
   if(a==='ditem'){const [i,d]=String(v).split('|').map(Number),cat=layoutCatalog(1+TSET.bot),g=cat[i];if(g){TSET.items=TSET.items||Object.fromEntries(cat.map(q=>[q.key,lyCount(q)]));TSET.items[g.key]=Math.max(0,Math.min(g.max,lyCount(g)+d))}showItemPicker(ovButtons().findIndex(b=>b.dataset.act==='ditem'&&b.dataset.v===String(v)));return}
   if(a==='topen'){TSET.open=!(TSET.open==null?TUTDONE:TSET.open);showTitle();ovSel=Math.max(0,ovButtons().findIndex(b=>b.dataset.act==='topen'));markSel();play('confirm');return}
+  if(a==='nnew'){NSAVE=null;nStore();newRun(1,TSET.kit,false);return}
+  if(a==='ncont'||a==='nretry'){nResume();return}
+  if(a==='nstart'){nGo();return}
+  if(a==='tstart'&&MODE==='normal'){if(NSAVE&&NSAVE.snap)nMenu();else newRun(1,TSET.kit,false);return}
   if(a==='tstart'){newRun(1+TSET.bot,TSET.kit,TSET.bot>0)}   // player 1 + the chosen number of bots
   else if(a==='town'){S.next=chooseOpts[+v];easyTopUp(S.next);confirmSeats();if(MODE==='quick'){S.qDay=true;const f=!!S.qFirst;S.qFirst=false;startDayLayout(f)}else if(S.stop===0){if(S.startMode==='layout'&&!S.tut)startDayLayout(true);else startDrive()}else startDayLayout()}
   else if(a==='eqbuy'){
@@ -3864,7 +3952,7 @@ function showTitle(){
     ${PUBLIC_UNTIL?`<p style="text-align:center;font-size:1.7em;font-weight:800;color:#ffd84a;margin:0 0 8px">🕒 ${PUBLIC_UNTIL} まで遊べます</p>`:''}
     ${(()=>{
       const first=!TUTDONE;
-      const modeN=MODE==='tour'?'グランドツアー（全'+Object.keys(TOWNS).length+'町）':MODE==='quick'?'クイック（1町だけ）':MODE==='score'?'スコアアタック（固定の1町）':'カジュアル（4町）';
+      const modeN=MODE==='normal'?'ノーマル（ステージ制・1人）':MODE==='tour'?'グランドツアー（全'+Object.keys(TOWNS).length+'町）':MODE==='quick'?'クイック（1町だけ）':MODE==='score'?'スコアアタック（固定の1町）':'カジュアル（4町）';
       const kitN=MODE==='score'?'自分で並べる（支給器具を配置）':TSET.kit==='layout'?'自分で並べる（支給器具を配置）':'初期配置済み（配置済みで開始）';
       const H=t=>`<div style="font-weight:800;color:#ffd84a;margin:2px 0 -2px;border-bottom:1px solid var(--line);padding-bottom:1px">${t}</div>`;
       return `<div class="tgrid"><button class="ovbtn tc-tut${first?' autofocus':''}" data-act="tut" style="grid-column:1/4;${first?'font-size:1.1em;padding:8px 18px;color:#fff':''}">📘 ${first?'はじめての人はここから　チュートリアル':'チュートリアル'}（1人・約6分）</button></div>`+
@@ -3910,6 +3998,7 @@ function needLine(id,town){
   return `<span class="nl"><span class="${cls}">${ingOv(id)} ${I.n} 在庫${st}${sd?`・種${sd}`:''}</span> <span class="sub">（${src}）</span></span>`;
 }
 function showChoose(){
+  if(MODE==='normal'&&!S.tut){nNext();return}
   S.phase='choose';
   // a town already visited on this trip is never offered again
   const been=new Set([...(S.townIds||[]),S.town&&S.town.id].filter(Boolean));
@@ -4180,7 +4269,7 @@ function update(dt){
     S.timer-=dt;if(S.tut)S.timer=999;
     if(S.sub==='prep'){if(S.timer<=0){
       const b=S.bonus||0;
-      S.sub='service';S.timer=Math.max(60,SERVICE+b);S.spawnT=1.5;S.combo=0;S.comboT=0;S.regCame=false;S.regAt=S.timer*(0.4+Math.random()*0.45);sfx('service');
+      S.sub='service';S.timer=Math.max(60,SERVICE+b);S.spawnT=1.5;S.combo=0;S.comboT=0;S.regCame=false;S.regAt=MODE==='normal'?-1:S.timer*(0.4+Math.random()*0.45);sfx('service');
       S.grp=byNp(GRP_N,S.np)?{st:0,ann:S.timer*(0.5+Math.random()*0.25),orders:Array.from({length:byNp(GRP_N,S.np)},pickMenu)}:null;
       if(b){S.toast={text:'営業時間 '+(b>0?'+':'−')+Math.abs(b)+'秒（配置と到着の早さ）',t:0,life:3};S.bonus=0}}}
     else if(S.sub==='closing'){S.timer=0;S.closeT-=dt;if(S.closeT<=0)endStop()}
@@ -4396,7 +4485,18 @@ function drawMixBadge0(ids,cx,cy,sz){   // what is in the mixer's bowl: big icon
   ctx.fillStyle='rgba(16,26,30,.88)';rr(cx-w/2,cy-h/2,w,h,h/2);ctx.fill();
   ids.forEach((id,k)=>drawItem({kind:'ing',id,step:0},cx-w/2+4+sz*(k+0.5),cy,sz*0.95));
 }
+// until their pictures are delivered, the ノーマル foods show the last step done as a small mark (chop / pan / pot) so the states can be told apart
+function drawStepBadge(it,cx,cy,s){
+  const I=ING[it.id];if(!I||!I.nm||!it.step||it.burnt||FOOD.img[ingKey(it.id,it.step)])return;
+  const im=FOOD.img[I.steps[it.step-1]==='chop'?'stp_chop':it.how==='pot'||cookM(it.id)==='pot'&&!it.how?'stp_pot':'stp_pan'];if(!im||!im.complete)return;
+  const r=Math.max(7,s*0.2),x=cx+s*0.26,y=cy+s*0.24;
+  ctx.fillStyle=I.steps[it.step-1]==='chop'?'rgba(16,26,30,.88)':'rgba(170,70,20,.95)';ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill();ctx.drawImage(im,x-r*0.7,y-r*0.7,r*1.4,r*1.4);
+}
 function drawItem(it,cx,cy,s,inHand){
+  if(it.kind==='ing'&&ING[it.id].nm){drawItemBase(it,cx,cy,s,inHand);drawStepBadge(it,cx,cy,s);return}
+  drawItemBase(it,cx,cy,s,inHand);
+}
+function drawItemBase(it,cx,cy,s,inHand){
   if(it.kind==='cow'){const im=fimg('ev_cow_held');if(im){ctx.drawImage(im,cx-s*0.55,cy-s*0.55,s*1.1,s*1.1);return}emoji('🐄',cx,cy,s*0.95);return}
   if(it.kind==='bucket'){const im=fimg('ev_bucket');if(im){ctx.drawImage(im,cx-s*0.5,cy-s*0.5,s,s);return}emoji('🪣',cx,cy,s*0.9);return}
   if(it.kind==='luggage'){const im=fimg('ev_luggage');if(im){ctx.drawImage(im,cx-s*0.6,cy-s*0.6,s*1.2,s*1.2);return}emoji('🧳',cx,cy,s*1.0);return}
@@ -6813,7 +6913,7 @@ function drawTopBar(){
   emoji(stIc('status_tip','🪙'),30,y,21);text(S.money+'G',48,y,20,'#ffe08a',800,'left');
   let hx=150;for(let k=0;k<HEART_MAX;k++)text('♥',hx+k*20,y,18,k<S.hearts?'#ff6d6d':'#3b5059',800);
   text('チップ×'+tipRate().toFixed(2).replace(/0$/,''),hx+HEART_MAX*20+2,y,12,'#ffcfcf',800,'left');
-  text('町 '+Math.min(S.stop+1,stopsN())+'/'+stopsN(),345,y,15,'#f4eedf',800,'left');
+  text(MODE==='normal'?'1-'+Math.min(S.stop+1,5):'町 '+Math.min(S.stop+1,stopsN())+'/'+stopsN(),345,y,15,'#f4eedf',800,'left');
   {const mw=drawMission(12,6+T*0.8+6,1.2);drawCombo(mw?Math.max(150,12+mw+12):150,6+T*0.8+4,1.5)}
   let ph='';
   if(S.phase==='layout')ph=MODE==='score'?'レイアウト（時間無制限）':S.timer>0?'レイアウト '+fmtT(S.timer):'時間切れ';
@@ -7185,7 +7285,7 @@ function renderHud(){
   else if(S.phase==='stop')phase=(S.sub==='prep'?'準備 ':'営業 ')+fmtT(S.timer);
   else if(S.phase==='choose')phase='町を選ぶ';
   else phase='—';
-  hudEl.innerHTML=`<span><span class="k">町</span>${Math.min(S.stop+1,stopsN())}/${stopsN()}</span><span><span class="k">所持金</span>${S.money}G</span><span><span class="k">評判</span><span style="color:var(--bad)">${'♥'.repeat(Math.max(0,S.hearts))}</span><span style="color:var(--line)">${'♥'.repeat(Math.max(0,HEART_MAX-S.hearts))}</span></span><span>${phase}</span>${S.paused?'<span>一時停止中</span>':''}`;
+  hudEl.innerHTML=`<span><span class="k">${MODE==='normal'?'ステージ':'町'}</span>${MODE==='normal'?'1-'+Math.min(S.stop+1,5):Math.min(S.stop+1,stopsN())+'/'+stopsN()}</span><span><span class="k">所持金</span>${S.money}G</span><span><span class="k">評判</span><span style="color:var(--bad)">${'♥'.repeat(Math.max(0,S.hearts))}</span><span style="color:var(--line)">${'♥'.repeat(Math.max(0,HEART_MAX-S.hearts))}</span></span><span>${phase}</span>${S.paused?'<span>一時停止中</span>':''}`;
   const tw=S.phase==='drive'?S.next:S.town;
   let info='',recLen=0;
   const SIC={chop:'stp_chop',cook:'stp_cook',blend:'stp_blend'};   // knife / frying pan or pot / swirl, side by side: no words, no arrows

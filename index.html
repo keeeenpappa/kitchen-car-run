@@ -3671,7 +3671,7 @@ function nTown(n){const ch=NCHAP[NT],menu=ch.slice(0,n).flat();return Object.ass
 function nTowns(){
   const cards=Object.keys(NCHAP).map((id,i)=>{const T0=TOWNS[id],v=NALL[id]||{};
     return `<button class="ovbtn" data-act="ntown" data-v="${id}" style="text-align:left">${i+1}. ${T0.e} ${T0.n}<br><span class="mut">${v.snap?'続き '+(i+1)+'-'+v.stage:v.best?'クリア':'まだ'}</span>${v.best?'<br>'+nStars(v.best):''}</button>`}).join('');
-  showOv(`<div class="box big"><h2>ノーマル　町を選ぶ</h2><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">${cards}</div>
+  showOv(`<div class="box big"><h2>タウンマスター　町を選ぶ</h2><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">${cards}</div>
     <div class="row"><button class="ovbtn" data-act="title">もどる</button></div></div>`);
 }
 function nSnap(at){
@@ -3681,7 +3681,7 @@ function nSnap(at){
   S.stations=keep;nStore();
 }
 function nMenu(){
-  showOv(`<div class="box"><h2>ノーマル　${TOWNS[NT].n}</h2><p>続きがあります（${nCh()}-${NSAVE.stage}）。</p>
+  showOv(`<div class="box"><h2>タウンマスター　${TOWNS[NT].n}</h2><p>続きがあります（${nCh()}-${NSAVE.stage}）。</p>
     <div class="row"><button class="ovbtn autofocus" data-act="ncont">${nCh()}-${NSAVE.stage} から続ける</button><button class="ovbtn" data-act="nnew">${nCh()}-1 から始め直す</button><button class="ovbtn" data-act="title">もどる</button></div></div>`);
 }
 function nResume(){
@@ -4002,7 +4002,7 @@ function showTitle(){
     ${PUBLIC_UNTIL?`<p style="text-align:center;font-size:1.7em;font-weight:800;color:#ffd84a;margin:0 0 8px">🕒 ${PUBLIC_UNTIL} まで遊べます</p>`:''}
     ${(()=>{
       const first=!TUTDONE;
-      const modeN=MODE==='normal'?'ノーマル（ステージ制・1人）':MODE==='tour'?'グランドツアー（全'+Object.keys(TOWNS).length+'町）':MODE==='quick'?'クイック（1町だけ）':MODE==='score'?'スコアアタック（固定の1町）':'カジュアル（4町）';
+      const modeN=MODE==='normal'?'タウンマスター（ステージ制・1人）':MODE==='tour'?'グランドツアー（全'+Object.keys(TOWNS).length+'町）':MODE==='quick'?'クイック（1町だけ）':MODE==='score'?'スコアアタック（固定の1町）':'カジュアル（4町）';
       const kitN=MODE==='score'?'自分で並べる（支給器具を配置）':TSET.kit==='layout'?'自分で並べる（支給器具を配置）':'初期配置済み（配置済みで開始）';
       const H=t=>`<div style="font-weight:800;color:#ffd84a;margin:2px 0 -2px;border-bottom:1px solid var(--line);padding-bottom:1px">${t}</div>`;
       return `<div class="tgrid"><button class="ovbtn tc-tut${first?' autofocus':''}" data-act="tut" style="grid-column:1/4;${first?'font-size:1.1em;padding:8px 18px;color:#fff':''}">📘 ${first?'はじめての人はここから　チュートリアル':'チュートリアル'}（1人・約6分）</button></div>`+

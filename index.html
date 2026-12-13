@@ -3667,7 +3667,7 @@ function showEnd(){
 // ---------- Town Master（内部名 normal。町ごとの5ステージ制） ----------
 // each stage = one day in the same town; dishes pile up; the state at the start of a stage is saved, so a failed stage is retried as it was.
 // stars: the hearts left at each clear add up (3 hearts = 1 star); each failure takes a star away, except on 1-1.
-const NMODE_ON=(()=>{try{return new URLSearchParams(location.search).has('normal')}catch(_){return false}})();   // test link ?normal=1 until the mode is released
+const NMODE_ON=true;   // Town Master is released to everyone
 // town → the dishes added by each stage (2,1,1,1,1). The order of this list is the chapter number (1-1, 2-1, …).
 const NCHAP={
   sweets:[['fruitplate','bakedapple'],['shortcake'],['bananayaki'],['applepie'],['chocofruit']],

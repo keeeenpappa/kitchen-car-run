@@ -3664,7 +3664,7 @@ function showEnd(){
   resultScreen(MODE==='score'?'スコアアタック終了':'旅の終わり',MODE==='score'?'営業おつかれさま！':`${stopsN()}つの町を回りきりました。`,true);
 }
 
-// ---------- スペシャリテ（内部名 normal。町ごとの5ステージ制） ----------
+// ---------- Town Mastery（内部名 normal。町ごとの5ステージ制） ----------
 // each stage = one day in the same town; dishes pile up; the state at the start of a stage is saved, so a failed stage is retried as it was.
 // stars: the hearts left at each clear add up (3 hearts = 1 star); each failure takes a star away, except on 1-1.
 const NMODE_ON=(()=>{try{return new URLSearchParams(location.search).has('normal')}catch(_){return false}})();   // test link ?normal=1 until the mode is released
@@ -3691,7 +3691,7 @@ function nTown(n){const ch=NCHAP[NT],menu=ch.slice(0,n).flat();return Object.ass
 function nTowns(){
   const cards=Object.keys(NCHAP).map((id,i)=>{const T0=TOWNS[id],v=NALL[id]||{};
     return `<button class="ovbtn" data-act="ntown" data-v="${id}" style="text-align:left">${i+1}. ${T0.e} ${T0.n}<br><span class="mut">${v.snap?'続き '+(i+1)+'-'+v.stage:v.best?'クリア':'まだ'}</span>${v.best?'<br>'+nStars(v.best):''}</button>`}).join('');
-  showOv(`<div class="box big"><h2>スペシャリテ　町を選ぶ</h2><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">${cards}</div>
+  showOv(`<div class="box big"><h2>Town Mastery　町を選ぶ</h2><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">${cards}</div>
     <div class="row"><button class="ovbtn" data-act="${NET.role==='host'?'nlobby':'title'}">もどる</button></div></div>`);
 }
 function nSnap(at){
@@ -3701,7 +3701,7 @@ function nSnap(at){
   S.stations=keep;nStore();
 }
 function nMenu(){
-  showOv(`<div class="box"><h2>スペシャリテ　${TOWNS[NT].n}</h2><p>続きがあります（${nCh()}-${NSAVE.stage}）。</p>
+  showOv(`<div class="box"><h2>Town Mastery　${TOWNS[NT].n}</h2><p>続きがあります（${nCh()}-${NSAVE.stage}）。</p>
     <div class="row"><button class="ovbtn autofocus" data-act="ncont">${nCh()}-${NSAVE.stage} から続ける</button><button class="ovbtn" data-act="nnew">${nCh()}-1 から始め直す</button><button class="ovbtn" data-act="title">もどる</button></div></div>`);
 }
 function nResume(cur){
@@ -4041,7 +4041,7 @@ function showTitle(){
     ${PUBLIC_UNTIL?`<p style="text-align:center;font-size:1.7em;font-weight:800;color:#ffd84a;margin:0 0 8px">🕒 ${PUBLIC_UNTIL} まで遊べます</p>`:''}
     ${(()=>{
       const first=!TUTDONE;
-      const modeN=MODE==='normal'?'スペシャリテ（ステージ制）':MODE==='tour'?'グランドツアー（全'+Object.keys(TOWNS).length+'町）':MODE==='quick'?'クイック（1町だけ）':MODE==='score'?'スコアアタック（固定の1町）':'カジュアル（4町）';
+      const modeN=MODE==='normal'?'Town Mastery（ステージ制）':MODE==='tour'?'グランドツアー（全'+Object.keys(TOWNS).length+'町）':MODE==='quick'?'クイック（1町だけ）':MODE==='score'?'スコアアタック（固定の1町）':'カジュアル（4町）';
       const kitN=MODE==='score'?'自分で並べる（支給器具を配置）':TSET.kit==='layout'?'自分で並べる（支給器具を配置）':'初期配置済み（配置済みで開始）';
       const H=t=>`<div style="font-weight:800;color:#ffd84a;margin:2px 0 -2px;border-bottom:1px solid var(--line);padding-bottom:1px">${t}</div>`;
       return `<div class="tgrid"><button class="ovbtn tc-tut${first?' autofocus':''}" data-act="tut" style="grid-column:1/4;${first?'font-size:1.1em;padding:8px 18px;color:#fff':''}">📘 ${first?'はじめての人はここから　チュートリアル':'チュートリアル'}（1人・約6分）</button></div>`+
@@ -7542,7 +7542,7 @@ const LOBBY_N=10;
 function showRoomSetup(){
   const ck=on=>on?'<span style="position:absolute;left:12px;top:50%;transform:translateY(-50%);color:#ffd84a;font-size:22px;font-weight:900;font-family:sans-serif;text-shadow:0 0 3px #000">✔︎</span>':'';   // the tick sits at the left edge, so the label stays centred and the width never changes
   const L=t=>`<span style="align-self:center;min-width:6em">${t}</span>`,B='style="width:14.5em;height:42px;padding:0 8px;box-sizing:border-box;white-space:nowrap"';   // every button here is the same size
-  const md=NET.mode||'casual',mdN={casual:'カジュアル（4町）',quick:'クイック（1町だけ）',tour:'グランドツアー（全'+Object.keys(TOWNS).length+'町）',score:'スコアアタック（固定の1町）',normal:'スペシャリテ（ステージ制）'};
+  const md=NET.mode||'casual',mdN={casual:'カジュアル（4町）',quick:'クイック（1町だけ）',tour:'グランドツアー（全'+Object.keys(TOWNS).length+'町）',score:'スコアアタック（固定の1町）',normal:'Town Mastery（ステージ制）'};
   const mb=k=>`<button class="ovbtn${md===k?' autofocus':''}" data-act="rmode" data-v="${k}" ${B}>${ck(md===k)}${mdN[k]}</button>`;
   const note=t=>`<span class="mut" style="flex:1;min-width:9em;align-self:center;font-size:12px;line-height:1.35">${t}</span>`;
   paintOv(`<div class="box" data-dw="720" style="max-width:940px"><h2>部屋を作る</h2>
@@ -7559,7 +7559,7 @@ function roomInfo(){
   let n,ch,where='',ph='メンバー待ち';
   if(S){n=S.players.length;ch=S.players.map(p=>SKILL_ANIMAL[p.skill]);where=MODE==='normal'?`ステージ ${nCh()}-${Math.min(S.stop+1,5)}`:`町 ${Math.min(S.stop+1,stopsN())}/${stopsN()}`;ph=S.phase==='stop'?(S.sub==='prep'?'準備中':'営業中'):(PHASE_N[S.phase]||'')}
   else{const g=hostGuests().slice(0,ROOM_CAP-1);n=1+g.length;ch=[SKILL_ANIMAL[PSKILL[0]]].concat(g.map(p=>SKILL_ANIMAL[p.presence.skill]||'beaver'))}
-  return {pw:!!NET.pw,n,ch,where,ph,cap:ROOM_CAP,md:MODE==='normal'?'スペシャリテ':MODE==='tour'?'グランドツアー':MODE==='quick'?'クイック':MODE==='score'?'スコアアタック':'カジュアル'};
+  return {pw:!!NET.pw,n,ch,where,ph,cap:ROOM_CAP,md:MODE==='normal'?'Town Mastery':MODE==='tour'?'グランドツアー':MODE==='quick'?'クイック':MODE==='score'?'スコアアタック':'カジュアル'};
 }
 function beaconStart(){
   beaconStop();const my=NET.beaconRun=(NET.beaconRun||0)+1;
@@ -7678,7 +7678,7 @@ function showHostLobby(){
   if(NET.room)NET.room.presence({s:null,lb:1+Math.min(ROOM_CAP-1,g.length),cap:ROOM_CAP,lc:list}).catch(()=>{});
   if(NET.picking)return;   // the host is choosing a town; a join must not redraw over it
   paintOv(`<div class="box"><h2>${NET.peer?'部屋'+(NET.pw?' 🔒':''):'部屋 '+NET.code}</h2>
-    <p>あなたは ${MYNICK||'P1'}（ホスト）です。（最大${ROOM_CAP}人・${MODE==='normal'?'スペシャリテ':MODE==='tour'?'グランドツアー':MODE==='quick'?'クイック':MODE==='score'?'スコアアタック':'カジュアル'}・${NET.kit==='layout'?'自分で並べる':'初期配置済み'}・${(TSET.easy==null?!TUTDONE:!!TSET.easy)?'やさしい':'ふつう'}）</p><div id="hostSlots">${lobbySlots(list,ROOM_CAP)}</div>
+    <p>あなたは ${MYNICK||'P1'}（ホスト）です。（最大${ROOM_CAP}人・${MODE==='normal'?'Town Mastery':MODE==='tour'?'グランドツアー':MODE==='quick'?'クイック':MODE==='score'?'スコアアタック':'カジュアル'}・${NET.kit==='layout'?'自分で並べる':'初期配置済み'}・${(TSET.easy==null?!TUTDONE:!!TSET.easy)?'やさしい':'ふつう'}）</p><div id="hostSlots">${lobbySlots(list,ROOM_CAP)}</div>
     <p class="mut">${NET.peer?(NET.beaconSlot!=null?`ロビーに部屋を出しました。フレンドはタイトルの「ロビーへ入る」から参加できます。${NET.pw?'パスワード：<b>'+NET.pw.replace(/[<>&"]/g,'')+'</b>':'パスワードなし'}`:'ロビーに部屋を出しています…'):`友だちはこのページを開き、タイトルの「部屋 ${NET.code} に参加」を押します。`}</p>
     <div class="row"><button class="ovbtn autofocus" data-act="hgo">キャラ選択へ（みんなで選ぶ）</button><button class="ovbtn" data-act="hcancel">やめる</button></div></div>`);
 }

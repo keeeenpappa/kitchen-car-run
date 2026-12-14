@@ -535,7 +535,9 @@ function fillFood(root){for(const el of root.querySelectorAll('span.fi')){const 
 const ART={};
 function drawUt(k){   // a utensil with its pan / pot / bowl, on one tile at 0,0
   const [t,top]={board:['board'],oven:['oven'],pan:['stove','pan'],pot:['stove','pot'],blender:['blender','bowl'],juicer:['juicer'],warmer:['warmer']}[k];
-  unitBase({t,item:null,pro:0},0,0,true);if(top)drawCw(top,T/2,top==='bowl'?T/2-9:T/2-5,T*0.9)}
+  unitBase({t,item:null,pro:0},0,0,true);
+  const b=unitGeom(t,0,0);   // the same place and size as on the kitchen floor
+  if(top==='bowl'){const m=mixerGeom(b);artBowl(m.bx,m.bowlCy,T*0.44)}else if(top)drawCw(top,b.cx,b.cy+1-T*(top==='pan'?0.1:0.2),T*0.8)}
 function artPic(k){
   if(ART[k])return ART[k];
   const ren=(w,h,f)=>{const o=document.createElement('canvas');o.width=w*4;o.height=h*4;const old=ctx;ctx=o.getContext('2d');try{ctx.scale(4,4);f()}finally{ctx=old}return o.toDataURL()};

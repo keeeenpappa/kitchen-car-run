@@ -3711,24 +3711,24 @@ function showEnd(){
 // stars: the hearts left at each clear add up (3 hearts = 1 star); each failure takes a star away, except on 1-1.
 const NMODE_ON=true;   // Town Chef is released to everyone
 // town → the dishes added by each stage (2,1,1,1,1). The order of this list is the chapter number (1-1, 2-1, …).
-const NCHAP={
-  sweets:[['fruitplate','bakedapple'],['bananayaki'],['shortcake'],['chocofruit'],['applepie']],
-  farm:[['glace','yakicorn'],['salad'],['carrotsoup'],['pumpkincheese'],['sandwich']],
-  mountain:[['yakiguri','sansaiitame'],['kinokogohan'],['honeyguri'],['kurikinokocream'],['curry']],
-  port:[['fishset','ikayaki'],['soup'],['asari'],['paella'],['kaisendon']],
+const NCHAP={   // in the order of difficulty (town 1 = the gentlest), each town's stages from light to heavy
   ranch:[['yakicheese','boilsausage'],['smilk'],['strawyogurt'],['omelet'],['cheeseburger']],
-  forest:[['applejuice','berryplate'],['kinokocheese'],['walnutbread'],['applecheese'],['risotto']],
+  onsen:[['onsentamago','hiyayakko'],['matchamilk'],['onsenpotato'],['jigokumushi'],['onsenmanju']],
+  forest:[['applejuice','berryplate'],['walnutbread'],['applecheese'],['kinokocheese'],['risotto']],
+  port:[['ikayaki','asari'],['soup'],['fishset'],['kaisendon'],['paella']],
+  farm:[['glace','yakicorn'],['pumpkincheese'],['sandwich'],['carrotsoup'],['salad']],
   busy:[['fries','karaage'],['burger'],['napolitan'],['steakplate'],['omurice']],
-  snow:[['yakiebi','yakimochi'],['stew'],['hakusaicream'],['gratin'],['montblanc']],
-  onsen:[['onsentamago','hiyayakko'],['onsenpotato'],['matchamilk'],['jigokumushi'],['onsenmanju']]};
+  mountain:[['yakiguri','sansaiitame'],['honeyguri'],['kinokogohan'],['kurikinokocream'],['curry']],
+  snow:[['yakiebi','yakimochi'],['hakusaicream'],['montblanc'],['gratin'],['stew']],
+  sweets:[['bakedapple','bananayaki'],['fruitplate'],['shortcake'],['chocofruit'],['applepie']]};
 const NRATE=[0.8,0.9,1,1,1.1];
-let NT='sweets';   // the town being played
+let NT='ranch';   // the town being played
 const nCh=()=>Object.keys(NCHAP).indexOf(NT)+1;
 let NRES=false;   // the character select is for a saved run: load it afterwards with this roster
 let NALL={},NSAVE=null;   // saves, one per town; NSAVE = the current town's
 try{const v=JSON.parse(localStorage.getItem('kcr-normal')||'null');if(v&&typeof v==='object')NALL=v.snap||v.best||v.hearts?{sweets:v}:v}catch(_){}
 function nStore(){if(NSAVE)NALL[NT]=NSAVE;else delete NALL[NT];try{localStorage.setItem('kcr-normal',JSON.stringify(NALL))}catch(_){}}
-function nPick(id){NT=NCHAP[id]?id:'sweets';NSAVE=NALL[NT]||null}
+function nPick(id){NT=NCHAP[id]?id:'ranch';NSAVE=NALL[NT]||null}
 function nTown(n){const ch=NCHAP[NT],menu=ch.slice(0,n).flat();return Object.assign({},TOWNS[NT],{id:NT,pay:1,rate:NRATE[n-1],menu,nw:ch[n-1]})}
 function nTowns(){
   const cards=Object.keys(NCHAP).map((id,i)=>{const T0=TOWNS[id],v=NALL[id]||{};

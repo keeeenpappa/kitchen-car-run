@@ -1357,7 +1357,7 @@ if(isTouch)document.body.classList.add('touch');
   btn('bPause',()=>touch.pause=true);
 })();
 // online: this device is one player, so both key sets drive it; remote players come from the room
-// ---------- test bots: each bot has a job; the chef can change a bot's job (press 持つ / 作業 next to it) ----------
+// ---------- test bots: each bot has a job; the chef can change a bot's job (hold 持つ next to it) ----------
 // A bot walks (BFS over the tiles it can stand on) to the thing its job needs, faces it and presses 持つ / holds 作業.
 // Limits: bots do not handle the event obstacles (cows, trains, waves, snow, spring, the mountain's climb is the 採取 bot's only event).
 const BOT_JOBS=['採取','案内','皿洗い','菜園','提供','カット','市場'];   // (the 調理 job is parked: its code stays below but nobody gets it)
@@ -1674,11 +1674,11 @@ function botInput(i){
   else if(t.mode==='mash')out.act=blink(b,0.2,dt);
   else if(t.mode==='pull')out.act=true;
   return out}
-// ----- the chef's command list for a bot: press 持つ / 作業 next to a bot, move with the cross, 持つ chooses -----
-const BOT_CALL_DIST=0.65, BOT_CALL_HOLD=0.45;   // the chef must overlap the bot and hold 持つ / 作業 for a moment
+// ----- the chef's command list for a bot: hold 持つ next to a bot, move with the cross, 持つ chooses -----
+const BOT_CALL_DIST=0.65, BOT_CALL_HOLD=0.45;   // the chef must overlap the bot and hold 持つ for a moment
 const pickHeldNow=()=>KB.some(k=>k.pick.some(c=>held.has(c)))||!!(pads[0]&&pads[0].now.a)||!!touch.pickH;
-function botCallOpen(p,inp,dt){   // true when the chef has held 持つ / 作業 long enough on top of a bot
-  const ok=!S.botMenu&&(S.phase==='stop'||S.phase==='drive'||(S.phase==='layout'&&!p.hold))&&!p.menu&&!p.mk&&!p.g&&!p.seat&&!p.bn&&!p.cl&&(inp.act||pickHeldNow());
+function botCallOpen(p,inp,dt){   // true when the chef has held 持つ long enough on top of a bot
+  const ok=!S.botMenu&&(S.phase==='stop'||S.phase==='drive'||(S.phase==='layout'&&!p.hold))&&!p.menu&&!p.mk&&!p.g&&!p.seat&&!p.bn&&!p.cl&&pickHeldNow();
   let best=-1,bd=BOT_CALL_DIST;
   if(ok)S.players.forEach((q,i)=>{if(i===0||!S.bots||!S.bots.includes(i))return;const d=Math.hypot(q.x-p.x,q.y-p.y);if(d<bd){bd=d;best=i}});
   if(best<0){S.botHold=null;return false}
@@ -3670,7 +3670,7 @@ function showEnd(){
 const NMODE_ON=true;   // Town Master is released to everyone
 // town → the dishes added by each stage (2,1,1,1,1). The order of this list is the chapter number (1-1, 2-1, …).
 const NCHAP={
-  sweets:[['fruitplate','bakedapple'],['shortcake'],['bananayaki'],['applepie'],['chocofruit']],
+  sweets:[['fruitplate','bakedapple'],['bananayaki'],['shortcake'],['chocofruit'],['applepie']],
   farm:[['glace','yakicorn'],['salad'],['carrotsoup'],['pumpkincheese'],['sandwich']],
   mountain:[['yakiguri','sansaiitame'],['kinokogohan'],['honeyguri'],['kurikinokocream'],['curry']],
   port:[['fishset','ikayaki'],['soup'],['asari'],['paella'],['kaisendon']],

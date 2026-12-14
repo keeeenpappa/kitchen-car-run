@@ -2448,20 +2448,20 @@ const warmFull=()=>false;   // (no limit on how many: one pot of rice makes one 
 const warmClone=it=>({kind:'ing',id:it.id,step:it.step,burnt:false,how:it.how});
 function warmUse(p,c,tx,ty){
   const vs=c.vs||(c.vs=[]),h=p.hold;
-  const open=()=>{if(!vs.length){say(p,'ウォーマーは空（下拵えした物を入れる）');return}p.menu={kind:'warmer',sel:0,tx,ty};p.menuLast='0,0';p.menuRep=0};
+  const open=()=>{if(!vs.length){say(p,'ウォーマーは空（パン・スポンジ・ソース・ご飯を入れておける）');return}p.menu={kind:'warmer',sel:0,tx,ty};p.menuLast='0,0';p.menuRep=0};
   if(!h){open();return}
   if(h.kind==='cw'&&h.type==='bowl'){
-    const it=h.item;if(!warmable(it)){say(p,'入れられるのは下拵えした物だけ');return}
+    const it=h.item;if(!warmable(it)){say(p,'ウォーマーに入るのは パン・スポンジ・ソース・ご飯');return}
     for(let k=0;k<(it.q||1);k++)vs.push(warmClone(it));h.item=null;h.cookP=0;h.cookB=0;sfx('put');return}
   if(h.kind==='cw'&&h.type!=='bowl'&&h.item&&!h.item2){   // the cooked rice goes from the pot straight into the warmer (the pot stays in hand, empty)
-    if(!warmable(h.item)||warmFull(vs,h.item)){say(p,'入れられるのは下拵えした物だけ');return}
+    if(!warmable(h.item)||warmFull(vs,h.item)){say(p,'ウォーマーに入るのは パン・スポンジ・ソース・ご飯');return}
     vs.push(warmClone(h.item));h.item=null;h.cookP=0;h.cookB=0;sfx('put');return}
-  if(h.kind==='ing'){if(!warmable(h)||warmFull(vs,h)){say(p,'入れられるのは下拵えした物だけ');return}vs.push(warmClone(h));p.hold=null;sfx('put');return}
+  if(h.kind==='ing'){if(!warmable(h)||warmFull(vs,h)){say(p,'ウォーマーに入るのは パン・スポンジ・ソース・ご飯');return}vs.push(warmClone(h));p.hold=null;sfx('put');return}
   if(h.kind==='plate'&&!h.bare){
     if(h.items.length&&h.items.every(warmable)&&!h.items.some(x=>warmFull(vs,x))){for(const x of h.items)vs.push(warmClone(x));h.items=[];sfx('put');return}
     if(h.items.length<3){open();return}
     say(p,'皿がいっぱい');return}
-  say(p,'入れられるのは下拵えした物だけ');
+  say(p,'ウォーマーに入るのは パン・スポンジ・ソース・ご飯');
 }
 // taking number i out of the open list: onto a plate in hand (if it has room), or into the empty hands
 function warmTake(p,c,i){
@@ -4078,6 +4078,7 @@ function showTitleHelp(){
     <tr><td>P2</td><td>矢印キー</td><td><kbd>/</kbd> か <kbd>Enter</kbd></td><td><kbd>.</kbd></td><td><kbd>,</kbd></td><td><kbd>;</kbd></td></tr>
     <tr><td>パッド</td><td>スティック</td><td>A ／ PS × ／ Switch B</td><td>X ／ □ ／ Y</td><td>LB ／ L1 ／ L</td><td>Y ／ △ ／ X</td></tr></table>
     <p class="sub pconly" style="color:var(--muted)">ゲームパッドは1台目がP1、2台目がP2…に対応します。3〜4人はゲームパッドで。<kbd>Esc</kbd>（パッドはメニュー／OPTIONS／＋）で一時停止。画面のボタン表示は、使っている物に合わせて自動で切り替わります。合わないときは下で選べます。</p>
+    <p>🥘 <b>ウォーマー</b>に入れておけるもの：焼いたパン、焼いたスポンジ、ホワイトソース、トマトソース、炊いたご飯。入れておけば、注文が来てから皿に取り出せます。</p>
     ${isTouch?'':devRow()}
     ${sndRow()}
     ${viewRow()}

@@ -193,6 +193,10 @@ body.touch #pauseBtn{display:none}
 .cards.c3 .needs{font-size:13px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px 6px;line-height:1.3;align-items:start}
 .cards.c3 .pay{font-size:13px}
 .rwarm{font-size:13px;color:#ffd84a;text-align:center;margin-top:4px}
+/* the notice page: the recipes stay in place (hidden) and the message covers exactly their frame */
+.nbody{position:relative}.nnote .nbody>.rcards{visibility:hidden}
+.nmsg{position:absolute;inset:0;display:flex;justify-content:center;align-items:stretch}
+.nmsg>.rcard{display:flex;align-items:center;justify-content:center;text-align:center;width:100%;max-width:520px;margin:0;font-size:20px;font-weight:800;line-height:1.7;box-sizing:border-box;padding:12px 20px}
 .cards.c3 .needs .sub{display:block;padding-left:19px;font-size:11px;line-height:1.15}
 .ovbtn.dim{opacity:.45}
 .dsk img.skp{width:2.2em;height:2.2em;vertical-align:middle}
@@ -3742,13 +3746,13 @@ function nRecipe(r){
     return `<div class="rrow">${head}${steps}</div>`}).join('');
   return `<div class="rcard"><div class="rtit">レシピ「${R.n}」</div><div class="rbody"><div class="rrows">${rows}</div>${AR}${nCell(nPic('d_'+r,R.e),'できあがり',' rdish')}</div>${warmNames([r]).length?`<div class="rwarm">🥘 ${warmNames([r]).join('・')}はウォーマーに作り置きできます</div>`:''}</div>`;
 }
-function nIntro(){
+function nIntro(note){   // note: the second page before 1-1 (same frame as the recipes), about what is lost when a stage is cleared
   S.phase='choose';const n=S.stop+1,T0=S.next;
-  showOv(`<div class="box big wide"><h2>ステージ ${nCh()}-${n}　${T0.e} ${T0.n}　<span class="rnew">新しい料理</span></h2>
-    <div class="rcards">${T0.nw.map(nRecipe).join('')}</div>
+  showOv(`<div class="box big wide${note?' nnote':''}"><h2>ステージ ${nCh()}-${n}　${T0.e} ${T0.n}　<span class="rnew">${note?'おしらせ':'新しい料理'}</span></h2>
+    <div class="nbody">${note?'<div class="nmsg"><div class="rcard">ステージクリア時に、<br>外に出てる材料や料理は消えてしまいます。</div></div>':''}<div class="rcards">${T0.nw.map(nRecipe).join('')}</div></div>
     <p class="mut">出る料理：${T0.menu.map(r=>RECIPES[r].n).join('・')}${n===5?'　／　最後にボス客が来ます':''}</p>
     ${NSAVE.hearts.length?`<p>ここまで ${nStars(nTotal(NSAVE))}</p>`:''}
-    <div class="row"><button class="ovbtn hold autofocus" data-act="nstart">はじめる（${isTouch?'':OVK()+'を'}長押し）${NET.role==='host'?'<br><span class="mut">ホストが押すと始まります</span>':''}</button><button class="ovbtn" data-act="title">タイトルへ</button></div></div>`);
+    <div class="row"><button class="ovbtn hold autofocus" data-act="${n===1&&!note?'nnote':'nstart'}">${n===1&&!note?'次へ':'はじめる'}（${isTouch?'長押し':OVK()}）${NET.role==='host'?'<br><span class="mut">ホストが押すと始まります</span>':''}</button><button class="ovbtn" data-act="title">タイトルへ</button></div></div>`);
 }
 function nGo(){
   easyTopUp(S.next);confirmSeats();
@@ -3960,6 +3964,7 @@ function ovAction(a,v){
     nBegin();NRES=true;return}
   if(a==='nretry'){nResume(S);return}
   if(a==='nlobby'){NET.picking=false;showHostLobby();return}
+  if(a==='nnote'){nIntro(true);return}
   if(a==='nstart'){nGo();return}
   if(a==='tstart'&&MODE==='normal'){nTowns();return}
   if(a==='ntowns'){MODE='normal';S=null;if(NET.role==='host'){hideOv();showHostLobby()}else nTowns();return}

@@ -3978,7 +3978,7 @@ function ovAction(a,v){
   if(netAction(a,v))return;
   if(a==='np'){const [n,m]=String(v).split('|');newRun(+n,m||'preset')}
   if(a==='tcyc'){   // title settings: each is a plain button (stick/keys can reach it), pressing it steps to the next value
-    if(v==='mode')MODE=!rtOpen()?'normal':DEV?(MODE==='casual'?'tour':MODE==='tour'?'quick':MODE==='quick'?'score':MODE==='score'?'normal':'casual'):(MODE==='casual'?'quick':MODE==='quick'&&NMODE_ON?'normal':'casual');else if(v==='kit')TSET.kit=TSET.kit==='layout'?'preset':'layout';else if(v==='easy')TSET.easy=!(TSET.easy==null?!TUTDONE:TSET.easy);else if(v==='bot'){const L=[0,2,3,4,5,6,7];TSET.bot=L[(L.indexOf(TSET.bot)+1)%L.length]}
+    if(v==='mode')MODE=!rtOpen()?'normal':DEV?(MODE==='casual'?'tour':MODE==='tour'?'quick':MODE==='quick'?'score':MODE==='score'?'normal':'casual'):(MODE==='casual'&&NMODE_ON?'normal':'casual')   /* the public has Town Chef and Road Trip only */;else if(v==='kit')TSET.kit=TSET.kit==='layout'?'preset':'layout';else if(v==='easy')TSET.easy=!(TSET.easy==null?!TUTDONE:TSET.easy);else if(v==='bot'){const L=[0,2,3,4,5,6,7];TSET.bot=L[(L.indexOf(TSET.bot)+1)%L.length]}
     showTitle();const i=ovButtons().findIndex(b=>b.dataset.act==='tcyc'&&b.dataset.v===v);ovSel=Math.max(0,i);markSel();play('confirm');return}
   if(a==='botpick'){   // the bot count list: 上下 to move, the button to choose
     showOv(`<div class="box tbox"><h2>bot人数</h2>${[0,1,2,3,4,5,6,7].map(n=>`<div class="row"><button class="ovbtn" data-act="botset" data-v="${n}" style="min-width:9em">${n}人${n===TSET.bot?'　✓':''}</button></div>`).join('')}</div>`);
@@ -4098,7 +4098,7 @@ function showTitle(){
     ${PUBLIC_UNTIL?`<p style="text-align:center;font-size:1.7em;font-weight:800;color:#ffd84a;margin:0 0 8px">🕒 ${PUBLIC_UNTIL} まで遊べます</p>`:''}
     ${(()=>{
       const first=!TUTDONE;
-      if(!rtOpen())MODE='normal';
+      if(!rtOpen())MODE='normal';else if(!DEV&&MODE!=='normal')MODE='casual';
       const modeN=MODE==='normal'?'Town Chef（ステージ制）':MODE==='tour'?'グランドツアー（全'+Object.keys(TOWNS).length+'町）':MODE==='quick'?'クイック（1町だけ）':MODE==='score'?'スコアアタック（固定の1町）':'Road Trip（4町）';
       const kitN=MODE==='score'?'自分で並べる（支給器具を配置）':TSET.kit==='layout'?'自分で並べる（支給器具を配置）':'初期配置済み（配置済みで開始）';
       const H=t=>`<div style="font-weight:800;color:#ffd84a;margin:2px 0 -2px;border-bottom:1px solid var(--line);padding-bottom:1px">${t}</div>`;
@@ -7602,7 +7602,7 @@ const LOBBY_N=10;
 function showRoomSetup(){
   const ck=on=>on?'<span style="position:absolute;left:12px;top:50%;transform:translateY(-50%);color:#ffd84a;font-size:22px;font-weight:900;font-family:sans-serif;text-shadow:0 0 3px #000">✔︎</span>':'';   // the tick sits at the left edge, so the label stays centred and the width never changes
   const L=t=>`<span style="align-self:center;min-width:6em">${t}</span>`,B='style="width:14.5em;height:42px;padding:0 8px;box-sizing:border-box;white-space:nowrap"';   // every button here is the same size
-  if(!rtOpen())NET.mode='normal';
+  if(!rtOpen())NET.mode='normal';else if(!DEV&&NET.mode!=='normal')NET.mode='casual';
   const md=NET.mode||'casual',mdN={casual:'Road Trip（4町）',quick:'クイック（1町だけ）',tour:'グランドツアー（全'+Object.keys(TOWNS).length+'町）',score:'スコアアタック（固定の1町）',normal:'Town Chef（ステージ制）'};
   const mb=k=>`<button class="ovbtn${md===k?' autofocus':''}" data-act="rmode" data-v="${k}" ${B}>${ck(md===k)}${mdN[k]}</button>`;
   const note=t=>`<span class="mut" style="flex:1;min-width:9em;align-self:center;font-size:12px;line-height:1.35">${t}</span>`;
@@ -7610,7 +7610,7 @@ function showRoomSetup(){
     <div class="row">${L('パスワード')}<button class="ovbtn${NET.pwOn?'':' autofocus'}" ${B.replace('width:14.5em','width:9em')} data-act="pwmode" data-v="0">${ck(!NET.pwOn)}なし</button><button class="ovbtn${NET.pwOn?' autofocus':''}" ${B.replace('width:14.5em','width:9em')} data-act="pwmode" data-v="1">${ck(NET.pwOn)}あり</button><input id="roomPw" class="ovbtn pwin" data-act="pwfocus" maxlength="4" inputmode="latin" placeholder="半角英数字4桁" value="${(NET.pwVal||'').replace(/[^A-Za-z0-9]/g,'')}" ${NET.pwOn?'':'readonly'} autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="パスワード（半角英数字4桁）" style="width:10em;height:42px;padding:0 8px;font-size:1em;text-align:center;box-sizing:border-box"><span id="pwErr" class="mut" style="flex:1;min-width:9em;align-self:center;font-size:12px;line-height:1.35">Enter／パッドA で確定<br>Space で修正</span></div>
     <div class="row">${L('最大人数')}${[4,6,8].map(n=>`<button class="ovbtn${(NET.cap||8)===n?' autofocus':''}" ${B.replace('width:14.5em','width:9em')} data-act="cap" data-v="${n}">${ck((NET.cap||8)===n)}${n}人</button>`).join('')}</div>
     <div class="row">${L('bot人数')}<button class="ovbtn" ${B} data-act="rbot">${NET.bots||0}人 ▾</button></div>
-    <div class="row">${L('モード')}${rtOpen()?mb('casual'):''}${DEV?mb('tour'):''}${rtOpen()?mb('quick'):''}${DEV?mb('score'):''}${NMODE_ON||DEV?mb('normal'):''}</div>
+    <div class="row">${L('モード')}${rtOpen()?mb('casual'):''}${DEV?mb('tour'):''}${DEV?mb('quick'):''}${DEV?mb('score'):''}${NMODE_ON||DEV?mb('normal'):''}</div>
     <div class="row">${L('キッチン')}<button class="ovbtn${NET.kit==='layout'?' autofocus':''}" ${B} data-act="rkit" data-v="layout">${ck(NET.kit==='layout')}自分で並べる</button><button class="ovbtn${NET.kit==='layout'?'':' autofocus'}" ${B} data-act="rkit" data-v="preset">${ck(NET.kit!=='layout')}初期配置済み</button>${note('自分で並べる＝支給器具を自分で配置<br>初期配置済み＝配置済みで開始')}</div>
     <div class="row">${L('難易度')}${(ez=>[[1,'やさしい'],[0,'ふつう']].map(([k,t])=>`<button class="ovbtn${!!k===ez?' autofocus':''}" ${B} data-act="reasy" data-v="${k}">${ck(!!k===ez)}${t}</button>`).join(''))(TSET.easy==null?!TUTDONE:!!TSET.easy)}${note('やさしい＝客が待つ・在庫補充・菜園が速い')}</div>
     <div class="row"><button class="ovbtn" ${B} data-act="host">この設定で部屋を作る</button><button class="ovbtn" ${B} data-act="title">やめる</button></div></div>`);

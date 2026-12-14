@@ -192,6 +192,7 @@ body.touch #pauseBtn{display:none}
 .cards.c3 .tn{font-size:16px}.cards.c3 .menu{font-size:13px}
 .cards.c3 .needs{font-size:13px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px 6px;line-height:1.3;align-items:start}
 .cards.c3 .pay{font-size:13px}
+.rwarm{font-size:13px;color:#ffd84a;text-align:center;margin-top:4px}
 .cards.c3 .needs .sub{display:block;padding-left:19px;font-size:11px;line-height:1.15}
 .ovbtn.dim{opacity:.45}
 .dsk img.skp{width:2.2em;height:2.2em;vertical-align:middle}
@@ -2448,20 +2449,20 @@ const warmFull=()=>false;   // (no limit on how many: one pot of rice makes one 
 const warmClone=it=>({kind:'ing',id:it.id,step:it.step,burnt:false,how:it.how});
 function warmUse(p,c,tx,ty){
   const vs=c.vs||(c.vs=[]),h=p.hold;
-  const open=()=>{if(!vs.length){say(p,'ウォーマーは空（パン・スポンジ・ソース・ご飯を入れておける）');return}p.menu={kind:'warmer',sel:0,tx,ty};p.menuLast='0,0';p.menuRep=0};
+  const open=()=>{if(!vs.length){say(p,'ウォーマーは空（下拵えした物を入れる）');return}p.menu={kind:'warmer',sel:0,tx,ty};p.menuLast='0,0';p.menuRep=0};
   if(!h){open();return}
   if(h.kind==='cw'&&h.type==='bowl'){
-    const it=h.item;if(!warmable(it)){say(p,'ウォーマーに入るのは パン・スポンジ・ソース・ご飯');return}
+    const it=h.item;if(!warmable(it)){say(p,'入れられるのは下拵えした物だけ');return}
     for(let k=0;k<(it.q||1);k++)vs.push(warmClone(it));h.item=null;h.cookP=0;h.cookB=0;sfx('put');return}
   if(h.kind==='cw'&&h.type!=='bowl'&&h.item&&!h.item2){   // the cooked rice goes from the pot straight into the warmer (the pot stays in hand, empty)
-    if(!warmable(h.item)||warmFull(vs,h.item)){say(p,'ウォーマーに入るのは パン・スポンジ・ソース・ご飯');return}
+    if(!warmable(h.item)||warmFull(vs,h.item)){say(p,'入れられるのは下拵えした物だけ');return}
     vs.push(warmClone(h.item));h.item=null;h.cookP=0;h.cookB=0;sfx('put');return}
-  if(h.kind==='ing'){if(!warmable(h)||warmFull(vs,h)){say(p,'ウォーマーに入るのは パン・スポンジ・ソース・ご飯');return}vs.push(warmClone(h));p.hold=null;sfx('put');return}
+  if(h.kind==='ing'){if(!warmable(h)||warmFull(vs,h)){say(p,'入れられるのは下拵えした物だけ');return}vs.push(warmClone(h));p.hold=null;sfx('put');return}
   if(h.kind==='plate'&&!h.bare){
     if(h.items.length&&h.items.every(warmable)&&!h.items.some(x=>warmFull(vs,x))){for(const x of h.items)vs.push(warmClone(x));h.items=[];sfx('put');return}
     if(h.items.length<3){open();return}
     say(p,'皿がいっぱい');return}
-  say(p,'ウォーマーに入るのは パン・スポンジ・ソース・ご飯');
+  say(p,'入れられるのは下拵えした物だけ');
 }
 // taking number i out of the open list: onto a plate in hand (if it has room), or into the empty hands
 function warmTake(p,c,i){
@@ -3725,6 +3726,10 @@ function nResume(cur){
 function nNext(){
   S.hearts=HEART_MAX;S.nt=NT;S.next=nTown(S.stop+1);nSnap('go');nIntro();
 }
+// what the warmer keeps, among the ingredients of these dishes (written with the recipes)
+const WARM_N={bread:'パン',batter:'スポンジ',whitesauce:'ホワイトソース',tomatosauce:'トマトソース',rice:'ご飯'};
+const warmNames=list=>[...new Set(list.flatMap(r=>RECIPES[r].ings.map(rid)))].filter(i=>Object.hasOwn(WARM_N,i)).map(i=>WARM_N[i]);
+const warmLine=list=>{const w=warmNames(list);return w.length?`<span class="dim">🥘 ウォーマーに作り置きできる：${w.join('・')}</span><br>`:''};
 const nHow=x=>{const I=ING[rid(x)],st=I.steps.slice(0,rstep(x)),mx=I.mix&&mixOf(rid(x));return (mx?mx.in.map(i=>ING[i].n).join('＋'):I.n)+(st.length?'（'+st.map(k=>k==='chop'?'切る':k==='blend'?(mx&&mx.m==='juicer'?'ジューサー':'ミキサー'):rhow(x)==='oven'?'オーブン':rhow(x)==='pot'?'鍋':'フライパン').join('→')+'）':'')};
 function nPic(k,e){return FOOD.img[k]?`<span class="fi rpic fk-${k}"></span>`:`<span class="remo">${e}</span>`}
 const nCell=(pic,label,cls)=>`<div class="rcell${cls||''}">${pic}<div>${label}</div></div>`;
@@ -3735,7 +3740,7 @@ function nRecipe(r){
     const steps=I.steps.slice(0,rstep(x)).map(k=>{const how=rhow(x),m=k==='chop'?['stp_chop','切る']:k==='blend'?(mx&&mx.m==='juicer'?['stp_juice','ジューサー']:['stp_blend','ミキサー']):how==='oven'?['stp_oven','オーブン']:how==='pot'?['stp_pot','煮る']:['stp_pan','焼く'];
       return AR+nCell(nPic(m[0],''),m[1],' rstep')}).join('');
     return `<div class="rrow">${head}${steps}</div>`}).join('');
-  return `<div class="rcard"><div class="rtit">レシピ「${R.n}」</div><div class="rbody"><div class="rrows">${rows}</div>${AR}${nCell(nPic('d_'+r,R.e),'できあがり',' rdish')}</div></div>`;
+  return `<div class="rcard"><div class="rtit">レシピ「${R.n}」</div><div class="rbody"><div class="rrows">${rows}</div>${AR}${nCell(nPic('d_'+r,R.e),'できあがり',' rdish')}</div>${warmNames([r]).length?`<div class="rwarm">🥘 ${warmNames([r]).join('・')}はウォーマーに作り置きできます</div>`:''}</div>`;
 }
 function nIntro(){
   S.phase='choose';const n=S.stop+1,T0=S.next;
@@ -7400,6 +7405,7 @@ function renderHud(){
   if(tw&&(S.phase==='drive'||S.phase==='stop')){
     info+=(S.phase==='drive'?`<b style="color:#7fd893">次の町：${tw.e} ${tw.n}</b>　`:'')+`${tw.menu.map(r=>dtok(r)+RECIPES[r].n+MK+'（'+RECIPES[r].ings.map(stepTxt).join(' ＋ ')+'）').join('　')}<br>`;
     if(regDish())info+=`常連：${dtok(regDish())}${RECIPES[regDish()].n}${MK}（${RECIPES[regDish()].ings.map(stepTxt).join(' ＋ ')}）<br>`;
+    info+=warmLine(tw.menu.concat(regDish()?[regDish()]:[]));
     recLen=info.length;
     if(S.phase==='drive'){
       const ahead=S.shops.filter(s=>s.x+2+WMARGIN>3.5);
@@ -7415,7 +7421,7 @@ function renderHud(){
       `　<span class="dim">｜残り時間は次の町の営業時間にプラス（0になっても続けられます）</span>`;
   }
   // order in the panel: recipes, then the unit you are facing / holding (its power-ups), then 強化
-  if(S.phase==='layout'){if(S.next&&S.stop>0){const R='<b style="color:#7fd6d1">次の町のレシピ</b>　'+S.next.menu.map(r=>dtok(r)+RECIPES[r].n+MK+'（'+RECIPES[r].ings.map(stepTxt).join(' ＋ ')+'）').join('　')+'<br>';info=R+info;recLen=R.length}info+=upInfo()}
+  if(S.phase==='layout'){if(S.next&&S.stop>0){const R='<b style="color:#7fd6d1">次の町のレシピ</b>　'+S.next.menu.map(r=>dtok(r)+RECIPES[r].n+MK+'（'+RECIPES[r].ings.map(stepTxt).join(' ＋ ')+'）').join('　')+'<br>'+warmLine(S.next.menu);info=R+info;recLen=R.length}info+=upInfo()}
   // power-ups in the side panel: icon + the total effect only (full text is on the pick screen)
   {const pc=v=>Math.round(v*100),up=x=>'+'+pc(x-1)+'%',dn=x=>'-'+pc(1-x)+'%',ok=(S.phase==='drive'||S.phase==='stop'||S.phase==='layout');
    const GS={pat:n=>up(Math.pow(1.2,n)),tip:n=>'×'+(Math.round(Math.pow(1.5,n)*10)/10),pay:n=>up(Math.pow(1.1,n)),shopx:n=>'+'+n,disc:n=>dn(Math.pow(0.85,n)),shoes:n=>up(Math.pow(1.15,n)),gather:n=>'×'+(Math.round(Math.pow(1.4,n)*10)/10),drive:n=>'+'+n};

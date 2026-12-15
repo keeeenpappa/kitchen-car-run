@@ -2879,6 +2879,20 @@ function tutFinish(){
     <p class="mut">本番では、メニューがいくつもあり、ミキサーや菜園、採取、団体さんやボス客も出てきます。走っている間に窓口で買い物をして、町から町へ進みます。</p>
     <div class="row"><button class="ovbtn autofocus" data-act="tutgo">1人で本編を始める</button><button class="ovbtn" data-act="title">タイトルへ</button></div></div>`);
 }
+// layout: what the truck cannot leave without is marked like in the tutorial; once one of a kind stands, the marks on the rest of that kind go
+function drawNeedMarks(){
+  if(!S||S.phase!=='layout'||S.tut)return;
+  const have=new Set();let tableUp=false;
+  for(let y=1;y<=6;y++)for(let x=1;x<=16+TX;x++){const c=S.map[y][x];have.add(c.t);if(c.cw)have.add(c.cw);if(c.item&&c.item.kind){have.add(c.item.kind);if(c.item.type)have.add(c.item.type)}}
+  for(let y=7;y<GH;y++)for(let x=0;x<GW;x++)if(S.map[y][x].t==='table')tableUp=true;
+  const need=new Set(REQUIRED.filter(id=>!have.has(id)));if(!tableUp)need.add('table');
+  if(!need.size)return;
+  const t=S.t,k=0.5+0.5*Math.sin(t*5),bob=Math.abs(Math.sin(t*4))*6;
+  for(let y=7;y<GH;y++)for(let x=0;x<GW;x++){const c=S.map[y][x],o=c.t==='ground'&&c.item;if(!o||!lyProv(o).concat(o.type||[]).some(v=>need.has(v)))continue;
+    const cx=(x+.5)*T,ay=(y+.5)*T-T*0.72-bob;
+    ctx.save();ctx.strokeStyle=`rgba(255,216,74,${0.6+0.4*k})`;ctx.lineWidth=3;rr(x*T+2,y*T+2,T-4,T-4,10);ctx.stroke();
+    ctx.fillStyle='#ffd84a';ctx.strokeStyle='#7a5a00';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(cx,ay+9);ctx.lineTo(cx-8,ay-4);ctx.lineTo(cx+8,ay-4);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore()}
+}
 function drawTutMark(){
   const T0=S&&S.tut;if(!T0||T0.done||!(S.phase==='stop'||S.phase==='layout'||S.phase==='drive'))return;const st=TUT[T0.i];if(!st||!st.tg)return;const g=st.tg();if(!g)return;
   const t=S.t,cx=(g[0]+.5)*T,cy=(g[1]+.5)*T,k=0.5+0.5*Math.sin(t*5);
@@ -7322,6 +7336,7 @@ function drawWorld(arr){
   drawFlights();
   drawTutMark();
   if(S.phase==='layout'){
+    drawNeedMarks();
     // equipment nobody can reach from the door gets a red frame
     ctx.strokeStyle='#ff4d4d';ctx.lineWidth=3;
     for(const [x,y] of unreachable()){rr(x*T+2,y*T+2,T-4,T-4,6);ctx.stroke()}
@@ -7369,13 +7384,7 @@ function phoneStockHtml(){
   const sd=Object.keys(ING).filter(k=>(S.seeds[k]||0)>0).map(k=>'🌱'+ING[k].n+' '+S.seeds[k]).join('　');
   return '<br><b style="color:#9fd8ff">'+(twn?twn.e+twn.n+'の在庫':'在庫')+'</b><br>'+(st||'なし')+(sd?'<br><b style="color:#9fd893">種</b><br>'+sd:'');
 }
-function drawSidePanel(px,py,pw,phh){
-  const html=S.sideInfo||'';if(!html.replace(/<[^>]*>|　/g,'').trim())return;
-  const x0=px!=null?px:18.2*T,y0=py!=null?py:2.25*T,w=pw!=null?pw:GW*T-x0-8,h=phh!=null?phh:(S.phase==='layout'?7.35:6.85)*T-y0,pad=9;   // a little taller in the layout: six dishes and the warmer line
-  {const now=performance.now(),dt=Math.min(0.1,(now-SIDE_LT)/1000);SIDE_LT=now;SIDE_A+=((sideOverlap(x0,y0,w,h)?0.16:1)-SIDE_A)*Math.min(1,dt*10)}   // see-through while the chef is behind it
-  ctx.save();ctx.globalAlpha=SIDE_A;
-  ctx.fillStyle='rgba(16,26,30,.86)';rr(x0,y0,w,h,10);ctx.fill();
-  ctx.beginPath();ctx.rect(x0,y0,w,h);ctx.clip();
+function sideRuns(html){
   const BASE='#e8f0ee',runs=[],st=[{c:BASE,b:false}];
   const re=/<br\s*\/?>|<(\/?)(b|span)([^>]*)>|<[^>]*>|([^<]+)/g;let m;
   while((m=re.exec(html))){
@@ -7390,8 +7399,12 @@ function drawSidePanel(px,py,pw,phh){
     const top=st[st.length-1];
     m[4].replace(/&amp;/g,'&').split(/[　｜]/).forEach((seg,i)=>{if(i>0)runs.push(null);if(seg.trim())runs.push({t:seg,c:top.c,b:top.b})});
   }
+  return runs;
+}
+// one box of the side panel; draw=false only measures. Returns its height
+function sideBox(runs,x0,top,w,pad,draw){
   const lh=17,gap=5,right=x0+w-pad;   // lh: a wrapped line, gap: extra space between separate lines (each dish)
-  let x=x0+pad,y=y0+pad+8,empty=true;
+  let x=x0+pad,y=top+pad+8,empty=true;
   ctx.textBaseline='middle';ctx.textAlign='left';
   for(const r of runs){
     if(!r){if(!empty){y+=lh+gap;empty=true}x=x0+pad;continue}
@@ -7401,11 +7414,28 @@ function drawSidePanel(px,py,pw,phh){
     {const i=tt.indexOf(MK);if(i>=0){const hd=tt.slice(0,i),tl=tt.slice(i+1),wd=t=>chs(t).reduce((a,c)=>a+(c[0]===ITOK?17:ctx.measureText(c).width),0);tt=wd(hd)+wd(tl)<=right-x?hd+tl:hd+NL+tl}}
     for(const ch of chs(tt)){
       if(ch===NL){y+=lh;x=x0+pad+8;empty=false;continue}
-      if(ch[0]===ITOK){const im=fimg(ch.slice(1,-1)),cw=17;if(x+cw>right){y+=lh;x=x0+pad+8}if(im)ctx.drawImage(im,x-1,y-9,18,18);x+=cw;empty=false;continue}
+      if(ch[0]===ITOK){const im=fimg(ch.slice(1,-1)),cw=17;if(x+cw>right){y+=lh;x=x0+pad+8}if(im&&draw)ctx.drawImage(im,x-1,y-9,18,18);x+=cw;empty=false;continue}
       if(empty&&ch===' ')continue;
       const cw=ctx.measureText(ch).width;
       if(x+cw>right){y+=lh;x=x0+pad+8}
-      ctx.fillText(ch,x,y);x+=cw;empty=false}
+      if(draw)ctx.fillText(ch,x,y);x+=cw;empty=false}
+  }
+  return (empty?y-lh-gap:y)-top+8+pad;
+}
+function drawSidePanel(px,py,pw,phh){
+  const boxes=(S.sideBoxes||[]).filter(h=>h&&h.replace(/<[^>]*>|　/g,'').trim()).map(sideRuns);if(!boxes.length)return;
+  const x0=px!=null?px:18.2*T,y0=py!=null?py:2.25*T,w=pw!=null?pw:GW*T-x0-8,pad=9,space=6;
+  const maxB=phh!=null?y0+phh:(VH-boardHt())*T/1.2-4;
+  ctx.save();
+  const hs=boxes.map(r=>sideBox(r,x0,y0,w,pad,false)),total=hs.reduce((a,h)=>a+h+space,-space);
+  {const now=performance.now(),dt=Math.min(0.1,(now-SIDE_LT)/1000);SIDE_LT=now;SIDE_A+=((sideOverlap(x0,y0,w,Math.min(total,maxB-y0))?0.16:1)-SIDE_A)*Math.min(1,dt*10)}   // see-through while the chef is behind it
+  ctx.globalAlpha=SIDE_A;
+  let top=y0;
+  for(let i=0;i<boxes.length;i++){
+    const h=Math.min(hs[i],maxB-top);if(h<24)break;
+    ctx.save();ctx.fillStyle='rgba(16,26,30,.86)';rr(x0,top,w,h,10);ctx.fill();ctx.beginPath();ctx.rect(x0,top,w,h);ctx.clip();
+    sideBox(boxes[i],x0,top,w,pad,true);ctx.restore();
+    top+=h+space;
   }
   ctx.restore();
 }
@@ -7514,32 +7544,24 @@ function renderHud(){
   if(tw&&(S.phase==='drive'||S.phase==='stop')){
     info+=(S.phase==='drive'?`<b style="color:#7fd893">次の町：${tw.e} ${tw.n}</b>　`:'')+`${tw.menu.map(r=>dtok(r)+RECIPES[r].n+MK+'（'+RECIPES[r].ings.map(stepTxt).join(' ＋ ')+'）').join('　')}<br>`;
     if(regDish())info+=`常連：${dtok(regDish())}${RECIPES[regDish()].n}${MK}（${RECIPES[regDish()].ings.map(stepTxt).join(' ＋ ')}）<br>`;
-    info+=warmLine(tw.menu.concat(regDish()?[regDish()]:[]));
     recLen=info.length;
     if(S.phase==='drive'){
       const ahead=S.shops.filter(s=>s.x+2+WMARGIN>3.5);
       info+=`　<span class="dim">｜この先のお店 あと${ahead.length}軒</span>`;
     }
-    info+=upInfo();
   }
-  if(S.phase==='layout'){
-    const left=layoutLeft(), bad=unreachable().length, door=S.map[DOOR_FRONT[1]][DOOR_FRONT[0]].t!=='floor';
-    info=`<b>キッチンのレイアウト</b>　調理器具・台（カウンター）・菜園はトラックの床に、じょうろとカゴは台の上に、テーブルは外の広場に置きます。置いた物も持ち直せます。<br>`+
-      (door?`<span class="ng">ドアの前はあけておく</span>`:missingUnits().length?`<span class="ng">まだ置いていない：${missingUnits().map(reqName).join('・')}</span>`:bad?`<span class="ng">手が届かない器具 ${bad}個（赤い枠）</span>`:`<span class="ok">「準備完了」で出発できます</span>`)+
-      (left?`　<span class="dim">外に置いたままの ${left}個は持って行かず、次の配置のときにまた外に出ます</span>`:'')+
-      `　<span class="dim">｜残り時間は次の町の営業時間にプラス（0になっても続けられます）</span>`;
-  }
-  // order in the panel: recipes, then the unit you are facing / holding (its power-ups), then 強化
-  if(S.phase==='layout'){if(S.next&&!S.tut){const R='<b style="color:#7fd6d1">'+(MODE==='normal'?'次のステージのレシピ':'次の町のレシピ')+'</b>　'+S.next.menu.map(r=>dtok(r)+RECIPES[r].n+MK+'（'+RECIPES[r].ings.map(stepTxt).join(' ＋ ')+'）').join('　')+'<br>'+warmLine(S.next.menu);info=R+info;recLen=R.length}info+=upInfo()}
+  // three boxes down the right side: the recipes, the power-ups, then what the unit you hold / face does
+  if(S.phase==='layout'&&S.next&&!S.tut)info='<b style="color:#7fd6d1">'+(MODE==='normal'?'次のステージのレシピ':'次の町のレシピ')+'</b>　'+S.next.menu.map(r=>dtok(r)+RECIPES[r].n+MK+'（'+RECIPES[r].ings.map(stepTxt).join(' ＋ ')+'）').join('　');
+  let ups='';
   // power-ups in the side panel: icon + the total effect only (full text is on the pick screen)
   {const pc=v=>Math.round(v*100),up=x=>'+'+pc(x-1)+'%',dn=x=>'-'+pc(1-x)+'%',ok=(S.phase==='drive'||S.phase==='stop'||S.phase==='layout');
    const GS={pat:n=>up(Math.pow(1.2,n)),tip:n=>'×'+(Math.round(Math.pow(1.5,n)*10)/10),pay:n=>up(Math.pow(1.1,n)),shopx:n=>'+'+n,disc:n=>dn(Math.pow(0.85,n)),shoes:n=>up(Math.pow(1.15,n)),gather:n=>'×'+(Math.round(Math.pow(1.4,n)*10)/10),drive:n=>'+'+n};
    const PS={spd:n=>up(Math.pow(1.05,n)),hand:n=>'+'+n,scd:n=>dn(Math.pow(0.95,n)),sdur:n=>up(Math.pow(1.1,n)),chp:n=>dn(Math.pow(0.92,n)),ckb:n=>dn(Math.pow(0.92,n)),wsh:n=>dn(Math.pow(0.9,n)),gat:n=>'+'+(10*n)+'%',farm:n=>'+'+n+'・+'+(8*n)+'%',led:n=>'+'+(5*n)+'%',srv:n=>'+'+(2*n)+'G'};
    const gl=UPS.filter(u=>GS[u.id]&&S.upCount&&S.upCount[u.id]).map(u=>u.e+GS[u.id](S.upCount[u.id]));
    const lp=localP(),pl=lp?PUPS.filter(u=>PS[u.id]&&pupN(lp,u.id)).map(u=>u.e+PS[u.id](pupN(lp,u.id))):[];   // personal ones: shown only to that player
-   if(ok&&(gl.length||pl.length)){info+='<br><b style="color:#ffd84a">強化：</b>';
-     if(pl.length)info+='<br><span style="color:#7fd893">（個人）</span>'+pl.join('、');
-     if(gl.length)info+='<br><span style="color:#ffd84a">（全体）</span>'+gl.join('、')}}
+   if(ok&&(gl.length||pl.length)){ups='<b style="color:#ffd84a">強化</b>';
+     if(pl.length)ups+='<br><span style="color:#7fd893">（個人）</span>'+pl.join('、');
+     if(gl.length)ups+='<br><span style="color:#ffd84a">（全体）</span>'+gl.join('、')}}
   readyBtn.hidden=!(S.phase==='layout'&&ov.hidden);
   pauseBtn.hidden=!canPause();
   {const lp=localP(),K=lp&&skillOf(lp),bs=document.getElementById('bSkill');if(bs&&K){const act=(lp.skT||0)>0,cd=(lp.skCD||0)>0&&!act;
@@ -7551,8 +7573,8 @@ function renderHud(){
   pauseBtn.style.left=S.phase==='select'?'30%':'';
   if(!isTouch){const rt='準備完了（'+BTN_N.act+'（'+keyName(0,'act')+'）長押し）',pt='中断（'+keyName(0,'menu')+'）';
     if(readyBtn.textContent!==rt)readyBtn.textContent=rt;if(pauseBtn.textContent!==pt)pauseBtn.textContent=pt}
-  {const hi=holdInfo();if(hi)info=info.slice(0,recLen)+hi+(info.length>recLen?'<br>':'')+info.slice(recLen)}   // the held unit's power-up sits under the recipes, above the rest
-  {const h=tokHtml(info.split(MK).join(''))||'　';if(infoEl._h!==h){infoEl._h=h;infoEl.innerHTML=emoHtml(h);fillFood(infoEl)}}S.sideInfo=info+phoneStockHtml();
+  const unit=[holdInfo(),['drive','stop','layout'].includes(S.phase)?upInfo():''].map(t=>t.replace(/^<br>/,'')).filter(Boolean).join('<br>');
+  {const h=tokHtml([info,ups,unit].filter(Boolean).join('<br>').split(MK).join(''))||'　';if(infoEl._h!==h){infoEl._h=h;infoEl.innerHTML=emoHtml(h);fillFood(infoEl)}}S.sideBoxes=[info+phoneStockHtml(),ups,unit];
   const twn=(S.phase==='stop'||!S.next)?S.town:S.next;
   const ids=twn?townNeeds(twn):Object.keys(ING).filter(k=>(S.stock[k]||0)>0);
   const rd=twn&&regDish()?regNeeds(regDish()):[],menuIds=twn?ids.filter(k=>!rd.includes(k)||twn.menu.some(r=>RECIPES[r].ings.some(i0=>{const i=rid(i0);return i===k||(ING[i].mix&&mixOf(i).in.includes(k))}))):ids;

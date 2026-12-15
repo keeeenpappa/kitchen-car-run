@@ -3745,7 +3745,7 @@ function nTowns(){
   const cards=Object.keys(NCHAP).map((id,i)=>{const T0=TOWNS[id],v=NALL[id]||{};
     return `<button class="ovbtn" data-act="ntown" data-v="${id}" style="text-align:left">${i+1}. ${T0.e} ${T0.n}<br><span class="mut">${v.snap?'続き '+(i+1)+'-'+v.stage:v.best?'クリア':'まだ'}</span>${v.best?'<br>'+nStars(v.best):''}</button>`}).join('');
   showOv(`<div class="box big"><h2>Town Chef　町を選ぶ</h2><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">${cards}</div>
-    <div class="row"><button class="ovbtn" data-act="${NET.role==='host'?'nlobby':'title'}">もどる</button><button class="ovbtn" data-act="chmenu">⚔ スポット（1ステージだけ）</button></div></div>`);
+    <div class="row"><button class="ovbtn" data-act="${NET.role==='host'?'nlobby':'title'}">もどる</button><button class="ovbtn" data-act="chmenu">スポット（1ステージ）</button></div></div>`);
 }
 function nSnap(at){
   const keep=S.stations;delete S.stations;

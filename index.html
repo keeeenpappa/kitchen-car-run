@@ -7371,7 +7371,7 @@ function phoneStockHtml(){
 }
 function drawSidePanel(px,py,pw,phh){
   const html=S.sideInfo||'';if(!html.replace(/<[^>]*>|　/g,'').trim())return;
-  const x0=px!=null?px:18.2*T,y0=py!=null?py:2.25*T,w=pw!=null?pw:GW*T-x0-8,h=phh!=null?phh:6.85*T-y0,pad=9;
+  const x0=px!=null?px:18.2*T,y0=py!=null?py:2.25*T,w=pw!=null?pw:GW*T-x0-8,h=phh!=null?phh:(S.phase==='layout'?7.35:6.85)*T-y0,pad=9;   // a little taller in the layout: six dishes and the warmer line
   {const now=performance.now(),dt=Math.min(0.1,(now-SIDE_LT)/1000);SIDE_LT=now;SIDE_A+=((sideOverlap(x0,y0,w,h)?0.16:1)-SIDE_A)*Math.min(1,dt*10)}   // see-through while the chef is behind it
   ctx.save();ctx.globalAlpha=SIDE_A;
   ctx.fillStyle='rgba(16,26,30,.86)';rr(x0,y0,w,h,10);ctx.fill();
@@ -7530,7 +7530,7 @@ function renderHud(){
       `　<span class="dim">｜残り時間は次の町の営業時間にプラス（0になっても続けられます）</span>`;
   }
   // order in the panel: recipes, then the unit you are facing / holding (its power-ups), then 強化
-  if(S.phase==='layout'){if(S.next&&S.stop>0){const R='<b style="color:#7fd6d1">次の町のレシピ</b>　'+S.next.menu.map(r=>dtok(r)+RECIPES[r].n+MK+'（'+RECIPES[r].ings.map(stepTxt).join(' ＋ ')+'）').join('　')+'<br>'+warmLine(S.next.menu);info=R+info;recLen=R.length}info+=upInfo()}
+  if(S.phase==='layout'){if(S.next&&!S.tut){const R='<b style="color:#7fd6d1">'+(MODE==='normal'?'次のステージのレシピ':'次の町のレシピ')+'</b>　'+S.next.menu.map(r=>dtok(r)+RECIPES[r].n+MK+'（'+RECIPES[r].ings.map(stepTxt).join(' ＋ ')+'）').join('　')+'<br>'+warmLine(S.next.menu);info=R+info;recLen=R.length}info+=upInfo()}
   // power-ups in the side panel: icon + the total effect only (full text is on the pick screen)
   {const pc=v=>Math.round(v*100),up=x=>'+'+pc(x-1)+'%',dn=x=>'-'+pc(1-x)+'%',ok=(S.phase==='drive'||S.phase==='stop'||S.phase==='layout');
    const GS={pat:n=>up(Math.pow(1.2,n)),tip:n=>'×'+(Math.round(Math.pow(1.5,n)*10)/10),pay:n=>up(Math.pow(1.1,n)),shopx:n=>'+'+n,disc:n=>dn(Math.pow(0.85,n)),shoes:n=>up(Math.pow(1.15,n)),gather:n=>'×'+(Math.round(Math.pow(1.4,n)*10)/10),drive:n=>'+'+n};

@@ -7062,6 +7062,12 @@ function drawShopPanelPhone(){
     const msg=AL(lp,'sw','切替')+'　'+AL(lp,'act','購入',1)+'　'+AL(lp,'pick','閉じる');ctx.font=`800 11px ${FNT}`;const w=ctx.measureText(msg).width+16;
     ctx.fillStyle='rgba(16,26,30,.9)';rr(fx-4,y+T*1.25+24,w,20,8);ctx.fill();text(msg,fx+4,y+T*1.25+34,11,'#ffe08a',800,'left')}
 }// the bar on a phone: fewer things, bigger (drawn at UZ)
+// business hours: the clock at the right end of the top bar stands in its own orange box
+function clockBox(ph,right,y,size,h){
+  ctx.font=`800 ${size}px ${FNT}`;const w=ctx.measureText(ph).width+24;
+  ctx.fillStyle='#ff9f1c';rr(right-w,y-h/2,w,h,h/2);ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.stroke();
+  text(ph,right-12,y+1,size,'#3a2000',900,'right');
+}
 function drawTopBarPhone(){
   const W=GW*T/UZ,y=22;
   ctx.fillStyle='rgba(16,26,30,.88)';rr(6,4,W-12,36,10);ctx.fill();
@@ -7078,6 +7084,7 @@ function drawTopBarPhone(){
   else if(S.phase==='stop')ph=S.sub==='boss'?'ボス客':S.sub==='last'||S.sub==='closing'?'ラストオーダー':(S.sub==='prep'?'準備 ':'営業 ')+fmtT(S.timer);
   if(lastCount()){const on=Math.floor(S.t*(S.timer<=2?4:2))%2===0;ctx.font=`800 19px ${FNT}`;const pw=ctx.measureText(ph).width+18;
     ctx.fillStyle=on?'#d63b3b':'#fff';rr(W-14-pw,9,pw,26,13);ctx.fill();text(ph,W-23,y,19,on?'#fff':'#d63b3b',800,'right')}
+  else if(S.phase==='stop')clockBox(ph,W-9,y,19,28);
   else text(ph,W-16,y,18,'#f4eedf',800,'right');
   // a small second line: the waiting line while open, fuel and the lever on the road
   const y2=50;
@@ -7171,7 +7178,8 @@ function drawTopBar(){
     ctx.font=`800 24px ${FNT}`;const tw=ctx.measureText(ph).width+20;
     ctx.fillStyle=on?'#d63b3b':'#fff';rr(GW*T-14-tw,y-15,tw+4,30,15);ctx.fill();
     text(ph,GW*T-22,y+1,24,on?'#fff':'#d63b3b',800,'right');
-  } else text(ph,GW*T-22,y,18,'#f4eedf',800,'right');
+  } else if(S.phase==='stop')clockBox(ph,GW*T-14,y,21,30);
+  else text(ph,GW*T-22,y,18,'#f4eedf',800,'right');
   // fuel gauge + lever setting, just under the bar on the right
   const fx=GW*T-232,fy=T*0.98;
   ctx.fillStyle='rgba(16,26,30,.85)';rr(fx,fy,222,24,8);ctx.fill();

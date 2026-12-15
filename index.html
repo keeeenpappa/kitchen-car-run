@@ -196,6 +196,7 @@ body.touch #pauseBtn{display:none}
 @media (max-height:520px){.box.choosebox{gap:5px;padding:8px 12px}.choosebox .shorthide{display:none}.choosebox .money{margin:0}.choosebox .money .mv{font-size:1.4em}
   .choosebox .cards.c3>.town{gap:2px;line-height:1.25;padding-top:6px;padding-bottom:6px}.choosebox .cards.c3 .needs{line-height:1.2}}
 @media (max-height:340px){.choosebox .foot{display:none}}
+.chm{display:flex;flex-direction:column;font-size:12.5px;font-weight:700;line-height:1.45;color:#cfe0e2}.chm>span{white-space:nowrap}
 .rwarm{font-size:13px;color:#ffd84a;text-align:center;margin-top:4px}
 /* the notice page: the recipes stay in place (hidden) and the message covers exactly their frame */
 .nbody{position:relative}.nnote .nbody{min-height:170px}.nnote .nbody>.rcards{visibility:hidden}
@@ -3792,9 +3793,8 @@ function chTowns(){
 function chStages(id){
   nPick(id);const T0=TOWNS[id],np=NET.role==='host'?0:1+TSET.bot;
   const cards=NCHAP[id].map((st,i)=>{const n=i+1,b=np&&CHBEST[chKey(id,n,np)];
-    return `<button class="ovbtn${i?'':' autofocus'}" data-act="chstage" data-v="${n}" style="text-align:left">${nCh()}-${n}　全${nTown(n).menu.length}品${n===5?'＋ボス':''}<br><span class="mut">${st.map(r=>RECIPES[r].n).join('・')}</span>${b?`<br>ベスト ${b}点`:''}</button>`}).join('');
-  showOv(`<div class="box big"><h2>スポット　${T0.e} ${T0.n}</h2><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">${cards}</div>
-    <div class="row"><button class="ovbtn" data-act="chmenu">もどる</button></div></div>`);
+    return `<button class="ovbtn${i?'':' autofocus'}" data-act="chstage" data-v="${n}" style="text-align:left;padding:6px 8px;display:flex;flex-direction:column;justify-content:flex-start">${nCh()}-${n}　全${nTown(n).menu.length}品${n===5?'＋ボス':''}<span class="chm">${nTown(n).menu.map(r=>`<span>${dishOv(r)} ${RECIPES[r].n}</span>`).join('')}</span>${b?`<span>ベスト ${b}点</span>`:''}</button>`}).join('');
+  showOv(`<div class="box big"><h2>スポット　${T0.e} ${T0.n}</h2><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">${cards}<div style="display:flex;align-items:flex-end"><button class="ovbtn" data-act="chmenu">もどる</button></div></div></div>`);
 }
 // after the character choice: everything needed is in stock, then the recipes
 function chBegin(){

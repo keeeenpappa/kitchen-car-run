@@ -192,6 +192,10 @@ body.touch #pauseBtn{display:none}
 .cards.c3 .tn{font-size:16px}.cards.c3 .menu{font-size:13px}
 .cards.c3 .needs{font-size:13px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px 6px;line-height:1.3;align-items:start}
 .cards.c3 .pay{font-size:13px}
+/* a phone lying down: the town cards of the later stops are tall, so the lines above them give way */
+@media (max-height:520px){.box.choosebox{gap:5px;padding:8px 12px}.choosebox .shorthide{display:none}.choosebox .money{margin:0}.choosebox .money .mv{font-size:1.4em}
+  .choosebox .cards.c3>.town{gap:2px;line-height:1.25;padding-top:6px;padding-bottom:6px}.choosebox .cards.c3 .needs{line-height:1.2}}
+@media (max-height:340px){.choosebox .foot{display:none}}
 .rwarm{font-size:13px;color:#ffd84a;text-align:center;margin-top:4px}
 /* the notice page: the recipes stay in place (hidden) and the message covers exactly their frame */
 .nbody{position:relative}.nnote .nbody{min-height:170px}.nnote .nbody>.rcards{visibility:hidden}
@@ -4225,13 +4229,13 @@ function showChoose(){
       <span class="menu">${t.menu.map(r=>dishOv(r)+' '+RECIPES[r].n).join('<br>')}</span>
       <span class="needs">${townNeeds(t).map(id=>needLine(id,t)).join('')}</span>
       <span class="pay">${MOOD[Math.round((t.pay-1)*100)]||""}<br>${payLabel(t.pay,true).replace(/^[^（]*/,"")}</span></button>`).join('');
-  showOv(`<div class="box big${chooseOpts.length>=5?' wide':''}"><h2>${MODE==='quick'?'遊ぶ町を選ぶ（1つの町だけ）':S.stop+1+'つ目の町を選ぶ（全'+stopsN()+'町）'}</h2>
-    <p>メニューは町で決まっています。今の在庫で回せそうな町を選びましょう。</p>${moneyBig()}
+  showOv(`<div class="box big choosebox${chooseOpts.length>=5?' wide':''}"><h2>${MODE==='quick'?'遊ぶ町を選ぶ（1つの町だけ）':S.stop+1+'つ目の町を選ぶ（全'+stopsN()+'町）'}</h2>
+    <p class="shorthide">メニューは町で決まっています。今の在庫で回せそうな町を選びましょう。</p>${moneyBig()}
     ${regDish()?`<p>常連：${dishOv(regDish())} ${RECIPES[regDish()].n}</p>`:''}
     ${S.bonus?`<p class="good">レイアウトボーナス：次の町の営業時間 +${S.bonus}秒</p>`:''}
-    ${MODE==='quick'?`<p class="mut">町を選んだら、配置（${S.qFirst?LAYOUT_TIME:DAY_LAYOUT_TIME}秒）→ 営業 → ボス客 の順に進みます。</p>`:S.stop>0||S.startMode==='layout'?`<p class="mut">町を選んだら、配置（${S.stop>0?DAY_LAYOUT_TIME:LAYOUT_TIME}秒）→ 走行 の順に進みます。</p>`:''}
+    ${MODE==='quick'?`<p class="mut shorthide">町を選んだら、配置（${S.qFirst?LAYOUT_TIME:DAY_LAYOUT_TIME}秒）→ 営業 → ボス客 の順に進みます。</p>`:S.stop>0||S.startMode==='layout'?`<p class="mut shorthide">町を選んだら、配置（${S.stop>0?DAY_LAYOUT_TIME:LAYOUT_TIME}秒）→ 走行 の順に進みます。</p>`:''}
     <div class="cards${chooseOpts.length===3?' c3':''}">${cards}</div>
-    <p class="mut">${isTouch?'カードを長押しで決定':`←→（または <kbd>1</kbd>〜<kbd>${n}</kbd>）で選んで <b>${OVK()}</b> で決定`}</p></div>`);
+    <p class="mut foot">${isTouch?'カードを長押しで決定':`←→（または <kbd>1</kbd>〜<kbd>${n}</kbd>）で選んで <b>${OVK()}</b> で決定`}</p></div>`);
 }
 let OVSTICK=0,OVSTICKY=0,ovVyHeld=false;
 function overlayInput(){

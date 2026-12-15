@@ -7512,8 +7512,9 @@ function upInfo(){
   if(held){o=h;id=h.kind==='station'?h.st:h.kind}
   else{const c=tile(p.tx,p.ty);if(!c)return '';const it=c.item;o=(it&&(it.kind==='can'||it.kind==='basket'||it.kind==='station'))?it:c;id=o.kind==='can'||o.kind==='basket'?o.kind:o.kind==='station'?o.st:c.t}
   const t=upsText(o),rare=o.pro?proInfo(id,o.pro):o.bonus?proInfo(id,1):null;
+  if(held)return t?'<br><b style="color:#ffd84a">↑</b> '+t:'';   // the name and what it does are already in holdInfo(): only the upgrades are added
   if(!t&&!rare)return '';
-  return `<br><span class="dim">${held?'持っている':'この'}${TGTN[id]||(EQUIP[id]&&EQUIP[id].n)||'器具'}：</span>`+
+  return `<br><span class="dim">この${TGTN[id]||(EQUIP[id]&&EQUIP[id].n)||'器具'}：</span>`+
     (rare?`<b style="color:#ff79b8">★特殊 ${rare.n}</b>（${rare.d}）　`:'')+(t?'<b style="color:#ffd84a">↑</b> '+t:'');
 }
 const readyBtn=document.getElementById('readyBtn');

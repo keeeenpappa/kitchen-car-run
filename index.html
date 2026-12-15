@@ -54,7 +54,7 @@ canvas{display:block;width:100%;height:auto;aspect-ratio:16/9}
 /* title: local-play buttons sit on a fixed grid so the right edges line up (the mode button never changes width) */
 .expiry{position:absolute;top:12px;right:14px;z-index:5;padding:8px 16px;border-radius:12px;background:rgba(20,28,34,.82);border:2px solid #ffd84a;color:#ffd84a;font-weight:800;font-size:clamp(11px,1.5vw,16px);line-height:1.5;text-align:left;max-width:min(96%,40em);pointer-events:none}   /* the handed-out link only (not ?dev=1) */
 @media (max-height:520px){.expiry{font-size:8px;padding:4px 7px;top:5px;right:6px;width:128px;max-width:128px;line-height:1.35;border-width:1px;box-sizing:border-box}}
-.tgrid{display:grid;grid-template-columns:12.5em 17em auto;gap:8px;justify-content:start}
+.tgrid{display:grid;grid-template-columns:16em 13.5em auto;gap:8px;justify-content:start}
 .tgrid>.ovbtn{width:100%;white-space:nowrap}
 .tgrid2{display:grid;grid-template-columns:calc(8.5em - 8px) 12.5em 12.5em;gap:8px;justify-content:start;align-items:center}   /* online: label | 部屋を作る | ロビーへ入る (the same widths as the grid above) */
 .tgrid2>.ovbtn{width:100%;white-space:nowrap}
@@ -197,7 +197,7 @@ body.touch #pauseBtn{display:none}
   .choosebox .cards.c3>.town{gap:2px;line-height:1.25;padding-top:6px;padding-bottom:6px}.choosebox .cards.c3 .needs{line-height:1.2}}
 @media (max-height:340px){.choosebox .foot{display:none}}
 .chm{display:flex;flex-direction:column;font-size:12.5px;font-weight:700;line-height:1.45;color:#cfe0e2}.chm>span{white-space:nowrap}
-.tgrid>.ovbtn.modebtn{padding-top:2px;padding-bottom:2px;line-height:1.2;display:flex;flex-direction:column;justify-content:center;align-items:center}.modebtn br{display:none}.modebtn .mut{font-size:11px}
+.tgrid>.ovbtn.modebtn{padding:2px 4px;line-height:1.2}
 .roombox .row>.ovbtn{line-height:1.15}@media (max-height:520px){.box.roombox{gap:6px;padding:8px 14px}.roombox .row>.ovbtn,.roombox .row>input{height:34px!important;padding-top:0!important;padding-bottom:0!important}.roombox h2{font-size:18px}}
 .rwarm{font-size:13px;color:#ffd84a;text-align:center;margin-top:4px}
 /* the notice page: the recipes stay in place (hidden) and the message covers exactly their frame */
@@ -4171,7 +4171,7 @@ function showTitle(){
       const H=t=>`<div style="font-weight:800;color:#ffd84a;margin:2px 0 -2px;border-bottom:1px solid var(--line);padding-bottom:1px">${t}</div>`;
       return `<div class="tgrid"><button class="ovbtn tc-tut${first?' autofocus':''}" data-act="tut" style="grid-column:1/4;${first?'font-size:1.1em;padding:8px 18px;color:#fff':''}">📘 ${first?'はじめての人はここから　チュートリアル':'チュートリアル'}（1人・約6分）</button></div>`+
       H('ローカルプレイ')+
-      `<div class="tgrid"><button class="ovbtn modebtn" data-act="tcyc" data-v="mode">${MODE==='normal'?(rtOpen()?'Town Chef<br><span class="mut">ステージ制</span>':'Town Chef'):MODE==='casual'?'Road Trip<br><span class="mut">4町</span>':modeN}${rtOpen()?'':'<br><span class="mut" style="font-size:11px">町を1つクリアで Road Trip 解放</span>'}</button><button class="ovbtn" data-act="tcyc" data-v="kit">${kitN}</button><button class="ovbtn" data-act="botpick">bot人数：${TSET.bot}人 ▾</button>
+      `<div class="tgrid"><button class="ovbtn modebtn" data-act="tcyc" data-v="mode">${modeN}${rtOpen()?'':'<br><span class="mut" style="font-size:11px">町を1つクリアで Road Trip 解放</span>'}</button><button class="ovbtn" data-act="tcyc" data-v="kit">${kitN}</button><button class="ovbtn" data-act="botpick">bot人数：${TSET.bot}人 ▾</button>
       <button class="ovbtn tc-start" data-act="tstart" style="grid-column:1/3;font-size:1.1em;padding:9px 18px;color:#fff">ゲームをはじめる</button><button class="ovbtn" data-act="tcyc" data-v="easy">難易度：${(TSET.easy==null?!TUTDONE:TSET.easy)?'やさしい':'ふつう'}</button></div>`+
       H('オンライン')+
       `<div class="tgrid2" style="grid-template-columns:calc(8.5em - 8px) 12.5em 12.5em 1fr"><span>キャラ</span><button class="ovbtn" data-act="tchar" style="grid-column:2">${(()=>{const k=SKILLS[PSKILL[0]]?PSKILL[0]:'knife',an=SKILL_ANIMAL[k],src=typeof CHEF_IMG_SRC==='object'?CHEF_IMG_SRC[an+'_icon']:null;return (src?`<img src="${src}" alt="" style="width:26px;height:26px;vertical-align:middle"> `:SKILLS[k].e+' ')+SKILLS[k].n})()} ▾</button><input id="nickIn" class="ovbtn pwin nickin" data-act="nickfocus" maxlength="8" placeholder="ニックネーム" value="${MYNICK}" autocomplete="off" spellcheck="false" aria-label="ニックネーム" style="grid-column:3;width:100%;min-width:0;box-sizing:border-box;font-size:15px;padding:8px"><span style="grid-column:4;font-size:11px;line-height:1.35;opacity:.8;white-space:nowrap">全角4文字<br>半角英数字8文字まで</span></div>`;
@@ -7670,8 +7670,8 @@ function showRoomSetup(){
   const ck=on=>on?'<span style="position:absolute;left:12px;top:50%;transform:translateY(-50%);color:#ffd84a;font-size:22px;font-weight:900;font-family:sans-serif;text-shadow:0 0 3px #000">✔︎</span>':'';   // the tick sits at the left edge, so the label stays centred and the width never changes
   const L=t=>`<span style="align-self:center;min-width:6em">${t}</span>`,B='style="width:14.5em;height:42px;padding:0 8px;box-sizing:border-box;white-space:nowrap"';   // every button here is the same size
   if(!rtOpen())NET.mode='normal';else if(!DEV&&NET.mode!=='normal')NET.mode='casual';
-  const md=NET.mode||'casual',mdN={casual:'Road Trip（4町）',quick:'クイック（1町だけ）',tour:'グランドツアー（全'+Object.keys(TOWNS).length+'町）',score:'スコアアタック（固定の1町）',normal:'Town Chef（ステージ制）'},md2={casual:['Road Trip','4町'],normal:['Town Chef','ステージ制']};
-  const mb=k=>`<button class="ovbtn${md===k?' autofocus':''}" data-act="rmode" data-v="${k}" ${B}>${ck(md===k)}${md2[k]?`${md2[k][0]}<br><span class="mut" style="font-size:11px">${md2[k][1]}</span>`:mdN[k]}</button>`;
+  const md=NET.mode||'casual',mdN={casual:'Road Trip（4町）',quick:'クイック（1町だけ）',tour:'グランドツアー（全'+Object.keys(TOWNS).length+'町）',score:'スコアアタック（固定の1町）',normal:'Town Chef（ステージ制）'};
+  const mb=k=>`<button class="ovbtn${md===k?' autofocus':''}" data-act="rmode" data-v="${k}" ${B.replace('width:14.5em','width:19.5em')}>${ck(md===k)}${mdN[k]}</button>`;
   const note=t=>`<span class="mut" style="flex:1;min-width:9em;align-self:center;font-size:12px;line-height:1.35">${t}</span>`;
   paintOv(`<div class="box roombox" data-dw="720" style="max-width:940px"><h2>部屋を作る</h2>
     <div class="row">${L('パスワード')}<button class="ovbtn${NET.pwOn?'':' autofocus'}" ${B.replace('width:14.5em','width:9em')} data-act="pwmode" data-v="0">${ck(!NET.pwOn)}なし</button><button class="ovbtn${NET.pwOn?' autofocus':''}" ${B.replace('width:14.5em','width:9em')} data-act="pwmode" data-v="1">${ck(NET.pwOn)}あり</button><input id="roomPw" class="ovbtn pwin" data-act="pwfocus" maxlength="4" inputmode="latin" placeholder="半角英数字4桁" value="${(NET.pwVal||'').replace(/[^A-Za-z0-9]/g,'')}" ${NET.pwOn?'':'readonly'} autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="パスワード（半角英数字4桁）" style="width:10em;height:42px;padding:0 8px;font-size:1em;text-align:center;box-sizing:border-box"><span id="pwErr" class="mut" style="flex:1;min-width:9em;align-self:center;font-size:12px;line-height:1.35">Enter／パッドA で確定<br>Space で修正</span></div>

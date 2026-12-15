@@ -2815,7 +2815,7 @@ const TUT=[
   {t:p=>'走行中！ 運転席へ行こう。緑の床（レバーの手前）で右向きに '+BL(p,'pick')+'（座る）',tg:()=>LEVER_FRONT,enter:()=>{S.speed=1},ok:p=>!!p.seat},
   {t:p=>AL(p,'act','スピード切替',1)+'で「急ぐ」に。急ぐと早く着くが燃料（⛽）を多く使う',tg:()=>null,ok:p=>S.speed===2},
   {t:p=>'もう一度 '+AL(p,'act','スピード切替',1)+'で「ふつう」に戻して、'+BL(p,'pick')+'で降りる。燃料は窓口のガススタンドで買える',tg:()=>null,ok:p=>S.speed===1&&!p.seat},
-  {t:p=>'右の窓口（窓口前）の前に立って、お店が来るのを待とう',tg:()=>tutWindow(),enter:()=>{S.money=Math.max(S.money,100)},ok:p=>S.shops.some(inWindowZone)&&nearTile(p,tutWindow(),1.8)},
+  {t:p=>'右の窓口の前に立って、お店が来るのを待とう',tg:()=>tutWindow(),enter:()=>{S.money=Math.max(S.money,100)},ok:p=>S.shops.some(inWindowZone)&&nearTile(p,tutWindow(),1.8)},
   {t:p=>AL(p,'sw','切替')+'でほしい物を選んで、'+AL(p,'act','購入',1)+'で買おう',tg:()=>tutWindow(),enter:()=>{S.tut.m0=S.money},ok:p=>S.money<S.tut.m0},
   // ---- the town: market, then gathering ----
   {t:p=>'町に着いた！ 左下の市場に向かって '+BL(p,'pick')+'（買い物画面が開く）',tg:()=>MKT,enter:()=>tutToTown(),ok:p=>!!p.mk},
@@ -5170,7 +5170,7 @@ function unitBase(c,X,Y,loose){
       const g=ctx.createLinearGradient(X,Y,X+T,Y+T);g.addColorStop(0,'#d8f1fa');g.addColorStop(0.5,'#8fcbe3');g.addColorStop(1,'#6fb3d1');
       ctx.fillStyle=g;rr(X+5,Y+5,T-10,T-10,4);ctx.fill();
       ctx.fillStyle='rgba(255,255,255,.55)';ctx.beginPath();ctx.moveTo(X+9,Y+T-9);ctx.lineTo(X+20,Y+7);ctx.lineTo(X+25,Y+7);ctx.lineTo(X+14,Y+T-9);ctx.closePath();ctx.fill();
-      text('窓口',X+T/2,Y+T*0.4,11,'#134',800);text(c.win,X+T/2,Y+T*0.7,11,'#134',800);
+      text('窓口',X+T/2,Y+T/2,11,'#134',800);
       break}
     default:
       ctx.fillStyle=TCOL[c.t]||'#ccc';rr(X+2,Y+2,T-4,T-4,6);ctx.fill();

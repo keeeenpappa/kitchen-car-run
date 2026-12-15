@@ -198,7 +198,7 @@ body.touch #pauseBtn{display:none}
 @media (max-height:340px){.choosebox .foot{display:none}}
 .chm{display:flex;flex-direction:column;font-size:12.5px;font-weight:700;line-height:1.45;color:#cfe0e2}.chm>span{white-space:nowrap}
 .tgrid>.ovbtn.modebtn{padding:2px 4px;line-height:1.2}
-.roombox .row>.ovbtn{line-height:1.15}@media (max-height:520px){.box.roombox{gap:6px;padding:8px 14px}.roombox .row>.ovbtn,.roombox .row>input{height:34px!important;padding-top:0!important;padding-bottom:0!important}.roombox h2{font-size:18px}}
+.roombox .row>.ovbtn{line-height:1.15}@media (max-height:520px){.box.roombox{gap:6px;padding:8px 14px}.roombox p{line-height:1.4}.roombox .lslot i{height:40px}.roombox .row>.ovbtn,.roombox .row>input{height:34px!important;padding-top:0!important;padding-bottom:0!important}.roombox h2{font-size:18px}}
 .rwarm{font-size:13px;color:#ffd84a;text-align:center;margin-top:4px}
 /* the notice page: the recipes stay in place (hidden) and the message covers exactly their frame */
 .nbody{position:relative}.nnote .nbody{min-height:170px}.nnote .nbody>.rcards{visibility:hidden}
@@ -7678,8 +7678,8 @@ function showRoomSetup(){
     <div class="row">${L('最大人数')}${[4,6,8].map(n=>`<button class="ovbtn${(NET.cap||8)===n?' autofocus':''}" ${B.replace('width:14.5em','width:9em')} data-act="cap" data-v="${n}">${ck((NET.cap||8)===n)}${n}人</button>`).join('')}</div>
     <div class="row">${L('bot人数')}<button class="ovbtn" ${B} data-act="rbot">${NET.bots||0}人 ▾</button></div>
     <div class="row">${L('モード')}${rtOpen()?mb('casual'):''}${DEV?mb('tour'):''}${DEV?mb('quick'):''}${DEV?mb('score'):''}${NMODE_ON||DEV?mb('normal'):''}</div>
-    <div class="row">${L('支給器具')}<button class="ovbtn${NET.kit==='layout'?' autofocus':''}" ${B} data-act="rkit" data-v="layout">${ck(NET.kit==='layout')}自分で並べる</button><button class="ovbtn${NET.kit==='layout'?'':' autofocus'}" ${B} data-act="rkit" data-v="preset">${ck(NET.kit!=='layout')}おまかせ</button>${note('自分で並べる＝器具を自分で配置<br>おまかせ＝配置済みで開始')}</div>
-    <div class="row">${L('難易度')}${(ez=>[[1,'やさしい'],[0,'ふつう']].map(([k,t])=>`<button class="ovbtn${!!k===ez?' autofocus':''}" ${B} data-act="reasy" data-v="${k}">${ck(!!k===ez)}${t}</button>`).join(''))(TSET.easy==null?!TUTDONE:!!TSET.easy)}${note('やさしい＝客が待つ・在庫補充・菜園が速い')}</div>
+    <div class="row">${L('支給器具')}<button class="ovbtn${NET.kit==='layout'?' autofocus':''}" ${B.replace('width:14.5em','width:12em')} data-act="rkit" data-v="layout">${ck(NET.kit==='layout')}自分で並べる</button><button class="ovbtn${NET.kit==='layout'?'':' autofocus'}" ${B.replace('width:14.5em','width:12em')} data-act="rkit" data-v="preset">${ck(NET.kit!=='layout')}おまかせ</button>${note('自分で並べる：器具を自分で配置します<br>おまかせ：配置済みですぐ始まります')}</div>
+    <div class="row">${L('難易度')}${(ez=>[[1,'やさしい'],[0,'ふつう']].map(([k,t])=>`<button class="ovbtn${!!k===ez?' autofocus':''}" ${B.replace('width:14.5em','width:12em')} data-act="reasy" data-v="${k}">${ck(!!k===ez)}${t}</button>`).join(''))(TSET.easy==null?!TUTDONE:!!TSET.easy)}${note('やさしい：客が長く待ってくれます<br>在庫が補充され、菜園も早く育ちます')}</div>
     <div class="row"><button class="ovbtn" ${B} data-act="host">この設定で部屋を作る</button><button class="ovbtn" ${B} data-act="title">やめる</button></div></div>`);
 }
 const PHASE_N={pup:'個人強化',choose:'町選び',select:'キャラ選び',layout:'配置',drive:'走行中',upgrade:'買い物',equip:'買い物',end:'結果',over:'結果'};
@@ -7805,9 +7805,10 @@ function showHostLobby(){
   NET.lobby.presence({host:{code:NET.code,n:1+Math.min(ROOM_CAP-1,g.length),open:true,cap:ROOM_CAP}}).catch(()=>{});
   if(NET.room)NET.room.presence({s:null,lb:1+Math.min(ROOM_CAP-1,g.length),cap:ROOM_CAP,lc:list}).catch(()=>{});
   if(NET.picking)return;   // the host is choosing a town; a join must not redraw over it
-  paintOv(`<div class="box roombox"><h2>${NET.peer?'部屋'+(NET.pw?' 🔒':''):'部屋 '+NET.code}</h2>
-    <p>あなたは ${MYNICK||'P1'}（ホスト）です。（最大${ROOM_CAP}人・${MODE==='normal'?'Town Chef':MODE==='tour'?'グランドツアー':MODE==='quick'?'クイック':MODE==='score'?'スコアアタック':'Road Trip'}・支給器具：${NET.kit==='layout'?'自分で並べる':'おまかせ'}・${(TSET.easy==null?!TUTDONE:!!TSET.easy)?'やさしい':'ふつう'}）</p><div id="hostSlots">${lobbySlots(list,ROOM_CAP)}</div>
-    <p class="mut">${NET.peer?(NET.beaconSlot!=null?`ロビーに部屋を出しました。フレンドはタイトルの「ロビーへ入る」から参加できます。${NET.pw?'パスワード：<b>'+NET.pw.replace(/[<>&"]/g,'')+'</b>':'パスワードなし'}`:'ロビーに部屋を出しています…'):`友だちはこのページを開き、タイトルの「部屋 ${NET.code} に参加」を押します。`}</p>
+  paintOv(`<div class="box roombox" data-dw="660"><h2>${NET.peer?'部屋'+(NET.pw?' 🔒':''):'部屋 '+NET.code}</h2>
+    <p>あなたは <b>${MYNICK||'P1'}</b> です。この部屋のホストです。</p>
+    <p>モード：<b>${MODE==='normal'?'Town Chef':MODE==='tour'?'グランドツアー':MODE==='quick'?'クイック':MODE==='score'?'スコアアタック':'Road Trip'}</b>　最大人数：<b>${ROOM_CAP}人</b><br>支給器具：<b>${NET.kit==='layout'?'自分で並べる':'おまかせ'}</b>　難易度：<b>${(TSET.easy==null?!TUTDONE:!!TSET.easy)?'やさしい':'ふつう'}</b></p><div id="hostSlots">${lobbySlots(list,ROOM_CAP)}</div>
+    <p class="mut">${NET.peer?(NET.beaconSlot!=null?`ロビーに部屋を出しました。<br>フレンドはタイトルの「ロビーへ入る」から参加できます。<br>${NET.pw?'パスワード：<b>'+NET.pw.replace(/[<>&"]/g,'')+'</b>':'パスワードなし'}`:'ロビーに部屋を出しています…'):`友だちはこのページを開いて、<br>タイトルの「部屋 ${NET.code} に参加」を押します。`}</p>
     <div class="row"><button class="ovbtn autofocus" data-act="hgo">キャラ選択へ（みんなで選ぶ）</button><button class="ovbtn" data-act="hcancel">やめる</button></div></div>`);
 }
 function hostStart(mode){

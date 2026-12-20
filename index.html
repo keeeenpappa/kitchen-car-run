@@ -3088,7 +3088,7 @@ const CTYPE={
   takeout:{n:'お持ち帰り',e:'🥡',w:1.1,takeout:true},  // stays in the line: bring the dish there; the plate comes back dirty at once
   vip:{n:'VIP',e:'👑',w:0.45,pat:0.7,pay:2},          // rare, short fuse, pays double
   regular:{n:'常連',e:'🎫',w:0,reg:true},              // never random: see S.reg
-  boss:{n:'ボス客',e:'🎩',w:0,pat:2,boss:true},        // never random: the last town only, after the last order: 3 dishes in one shared patience gauge
+  boss:{n:'ボス客',e:'🎩',w:0,pat:1.5,boss:true},        // never random: the last town only, after the last order: 3 dishes in one shared patience gauge
   group:{n:'団体',e:'👥',w:0,grp:true},                // never random: once per town (2+ players), announced first: see S.grp
 };
 // 団体客: announced GRP_LEAD seconds ahead with their orders (time to get cooking), then 3-4 arrive together and share one table

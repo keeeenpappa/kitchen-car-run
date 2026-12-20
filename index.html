@@ -3097,7 +3097,7 @@ const GRP_N=[0,0,3,4,4,4,4,4,4];            // people in the group, by player co
 const GRP_PAT=[0,0,150,140,130,125,120,115,110];    // how long they wait at the table (seconds), by player count
 const CTYPE_K=Object.keys(CTYPE);
 const ctypeOf=c=>CTYPE[c&&c.type]||CTYPE.normal;
-const pickMenu=()=>{const n=S.town.nw;return n&&Math.random()<0.25?n[rnd(n.length)]:S.town.menu[rnd(S.town.menu.length)]};   // ノーマル: the stage's new dish comes up a bit more often
+const pickMenu=()=>{const n=S.town.nw;return n&&Math.random()<0.1?n[rnd(n.length)]:S.town.menu[rnd(S.town.menu.length)]};   // ノーマル: the stage's new dish comes up slightly more often (10%)
 const CUST_AN={port:['penguin','seal','gull'],forest:['bear','deer','owl'],ranch:['sheep','cow','chicken'],busy:['pigeon','dog','panda'],farm:['mole','frog','pig'],sweets:['hamster','hedgehog','alpaca'],mountain:['monkey','goat','boar'],onsen:['capybara2','raccoon','duck'],snow:['polarbear','reindeer','ermine']};
 // the boss customer of each town (never in the random pool); their tint is a fixed colour
 const BOSS_AN={port:'walrus',forest:'moose',ranch:'donkey',busy:'hippo',farm:'rabbit',sweets:'peacock',mountain:'tiger',snow:'snowleopard',onsen:'okami'};

@@ -3548,7 +3548,7 @@ function endStop(){
   const last=S.stop>=stopsN();
   S.extraOffer=!!S.msnGift&&!last;S.msnGift=false;
   if(S.ch){chClear(tpts);return}
-  if(MODE==='normal'){nClear(lost);return}
+  if(MODE==='normal'){nClear(lost,tpts,grpDone,perf);return}
   showOv(`<div class="box"><h2>${S.town.e} ${S.town.n} 営業おわり</h2>
     <div class="stars big" style="text-align:center">${starsHtml(tst)}</div>
     <div class="bigscore">${tpts}<span>点</span></div>
@@ -3764,7 +3764,7 @@ function nPick(id){NT=NCHAP[id]?id:'ranch';NSAVE=NALL[NT]||null}
 function nTown(n){const ch=NCHAP[NT],menu=ch.slice(0,n).flat();return Object.assign({},TOWNS[NT],{id:NT,pay:1,rate:NRATE[n-1],menu,nw:ch[n-1]})}
 function nTowns(){
   const cards=Object.keys(NCHAP).map((id,i)=>{const T0=TOWNS[id],v=NALL[id]||{};
-    return `<button class="ovbtn" data-act="ntown" data-v="${id}" style="text-align:left">${i+1}. ${T0.e} ${T0.n}<br><span class="mut">${v.snap?'続き '+(i+1)+'-'+v.stage:v.best?'クリア':'まだ'}</span>${v.best?'<br>'+nStars(v.best):''}</button>`}).join('');
+    return `<button class="ovbtn" data-act="ntown" data-v="${id}" style="text-align:left">${i+1}. ${T0.e} ${T0.n}<br><span class="mut">${v.snap?'続き '+(i+1)+'-'+v.stage:v.best?'クリア':'まだ'}</span>${v.best?'<br>'+nStars(v.best):''}${v.bestPt?'<br><span class="mut">ベスト '+v.bestPt+'点</span>':''}</button>`}).join('');
   showOv(`<div class="box big"><h2>Town Chef　町を選ぶ</h2><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">${cards}</div>
     <div class="row"><button class="ovbtn" data-act="${NET.role==='host'?'nlobby':'title'}">もどる</button><button class="ovbtn" data-act="chmenu">スポット（好きなステージ）</button></div></div>`);
 }
@@ -3872,18 +3872,25 @@ function nGo(){
 }
 const nTotal=sv=>Math.max(0,sv.hearts.reduce((a,h)=>a+(h||0),0)-3*sv.fails);   // in thirds of a star
 function nStars(t){let h='';for(let i=0;i<5;i++)h+=`<span class="nst nst${Math.max(0,Math.min(3,t-i*3))}">★</span>`;return h}
-function nClear(lost){
-  const n=S.stop;NSAVE=Object.assign({hearts:[],fails:0},NSAVE);NSAVE.hearts[n-1]=S.hearts;
-  const money=moneyBig(),day=`<p>売上 <b>${S.earned}G</b> ／ 提供 <b>${S.served}皿</b> ／ 怒って帰った客 <b>${S.missed}人</b></p><p>残ったハート <b style="color:#ff8a8a">${'♥'.repeat(S.hearts)}</b></p>`;
+function nClear(lost,tpts,grpDone,perf){
+  const n=S.stop;NSAVE=Object.assign({hearts:[],fails:0,pts:[]},NSAVE);NSAVE.hearts[n-1]=S.hearts;
+  tpts=tpts||0;NSAVE.pts[n-1]=tpts;   // the stage's score (the same sum as Road Trip's per-town points)
+  const ptsSum=NSAVE.pts.reduce((a,b)=>a+(b||0),0);
+  const parts=['売上 '+S.earned,'提供 '+S.served+'皿×'+SERVE_PT];if(perf)parts.push('ノーミス +'+PERFECT_PT);if(grpDone>0)parts.push('団体さん +'+grpDone*GRP_PT);if(S.bossOk)parts.push('ボス客 +'+BOSS_PT);
+  const money=moneyBig(),day=`<p>売上 <b>${S.earned}G</b> ／ 提供 <b>${S.served}皿</b> ／ 怒って帰った客 <b>${S.missed}人</b></p><p>残ったハート <b style="color:#ff8a8a">${'♥'.repeat(S.hearts)}</b></p>
+    <p>スコア <b style="color:#ffe27a;font-size:1.25em">${tpts}点</b>${n>1?'　<span class="mut">ここまで合計 '+ptsSum+'点</span>':''}</p><p class="mut" style="font-size:.85em">${parts.join(' ＋ ')}</p>`;
   if(n<5){
     const total=nTotal(NSAVE);S.phase='result';nSnap('upg');
     showOv(`<div class="box"><h2>${nCh()}-${n} クリア！</h2>${day}<p style="text-align:center">${nStars(total)}</p>${money}
       <div class="row"><button class="ovbtn hold autofocus" data-act="upg">強化を選ぶ（${OVK()}）</button></div></div>`);
     return}
   const locked=!rtOpen(),t=Math.max(3,nTotal(NSAVE));NSAVE.best=Math.max(NSAVE.best||0,t);
-  const fails=NSAVE.fails;NSAVE={best:NSAVE.best,hearts:[],fails:0};nStore();S.phase='end';sfx('finish');ovKeyGuard=true;
+  const hp=S.hearts*HEART_PT,tot=ptsSum+hp+CLEAR_PT,newBest=tot>(NSAVE.bestPt||0),bestPt=Math.max(NSAVE.bestPt||0,tot);
+  const fails=NSAVE.fails;NSAVE={best:NSAVE.best,bestPt,hearts:[],fails:0};nStore();S.phase='end';sfx('finish');ovKeyGuard=true;
   showOv(`<div class="box"><h2>${TOWNS[NT].n} クリア！</h2>${locked?'<p class="good">🎉 Road Trip が遊べるようになりました！</p>':''}${day}<p style="text-align:center">${nStars(t)}</p>
-    <p class="mut" style="text-align:center">失敗 ${fails}回 ・ ベスト ${nStars(NSAVE.best)}</p>
+    <p style="text-align:center">合計スコア <b style="color:#ffe27a;font-size:1.4em">${tot}点</b>${newBest?' <span class="good">🎉ベスト更新</span>':''}</p>
+    <p class="mut" style="text-align:center;font-size:.85em">各ステージ ${ptsSum}点 ＋ 残りハート ${S.hearts}×${HEART_PT} ＋ クリアボーナス ${CLEAR_PT}</p>
+    <p class="mut" style="text-align:center">失敗 ${fails}回 ・ ベスト ${nStars(NSAVE.best)} ・ ベストスコア ${bestPt}点</p>
     <div class="row"><button class="ovbtn autofocus" data-act="ntowns">町を選ぶ</button><button class="ovbtn" data-act="title">タイトルへ</button></div></div>`);
 }
 function nFail(){

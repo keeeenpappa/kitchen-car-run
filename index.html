@@ -619,11 +619,16 @@ const TOWN_GATHER={
   forest:{tree:['apple','walnut']},
   port:{pond:['fish','shrimp','squid','clam']},
   busy:{barn:['egg','chicken']},
-  mountain:{tree:['chestnut','honey'],log:['mushroom','sansai']},
+  mountain:{log:['mushroom','sansai','honey']},
   sweets:{tree:['apple','banana']},
 };
-// Town Chef: the town's items replace the usual ones. Road Trip: the usual items stay and the town's specialities are added (so stocking up still works)
-const gatherItems=(town,k)=>{const sp=town&&TOWN_GATHER[town.id]&&TOWN_GATHER[town.id][k];if(!sp)return GOBJ_DEF[k];return MODE==='normal'?sp:[...new Set([...GOBJ_DEF[k],...sp])]};
+// Town Chef: the town's items replace the usual ones. Road Trip: every spot always offers the usual items plus every town's specialities (so they can be stocked ahead),
+// and in a town the speciality of that town comes up more often (see gatherPick).
+const ALL_SPECIAL=k=>[...new Set(Object.values(TOWN_GATHER).flatMap(t=>t[k]||[]))];
+const gatherItems=(town,k)=>{if(MODE==='normal'){const sp=town&&TOWN_GATHER[town.id]&&TOWN_GATHER[town.id][k];return sp||GOBJ_DEF[k]}return [...new Set([...GOBJ_DEF[k],...ALL_SPECIAL(k)])]};
+function gatherPick(O,k){const sp=(MODE!=='normal'&&S&&S.town&&TOWN_GATHER[S.town.id]&&TOWN_GATHER[S.town.id][k])||[];
+  const w=O.items.map(id=>GOBJ_DEF[k].includes(id)?1:sp.includes(id)?3:0.6);let r=Math.random()*w.reduce((a,b)=>a+b,0);
+  for(let n=0;n<w.length;n++){r-=w[n];if(r<=0)return O.items[n]}return O.items[0]}
 const gatherSet=town=>new Set(GOBJ_K.flatMap(k=>gatherItems(town,k)));
 function applyGather(town){for(const k of GOBJ_K)GOBJ[k].items=gatherItems(town,k).slice();GATHERABLE.clear();for(const k of GOBJ_K)GOBJ[k].items.forEach(i=>GATHERABLE.add(i))}
 const MASH_N=8, FISH_BITE=0.7, ARW=[[0,-1,'↑'],[0,1,'↓'],[-1,0,'←'],[1,0,'→']];
@@ -2716,7 +2721,7 @@ const forageMul=p=>(p.skT||0)>0&&p.skill==='forage'?2:1;   // 採りじょうず
 function gatherDone(p,n){
   const g=p.g,O=GOBJ[g.obj];
   sfx('catch');act(p,'g_'+g.obj);
-  if(O.items.length>1){g.item=O.items[rnd(O.items.length)];g.st=2;return}
+  if(O.items.length>1){g.item=gatherPick(O,g.obj);g.st=2;return}
   addToBasket(p,Array((n||1)*forageMul(p)).fill(O.items[0]));p.g=null;
 }
 function addToBasket(p,ids){
@@ -5614,8 +5619,8 @@ function drawTown(){
     drawGatherSpot(k,X,Y);
     {ctx.font=`800 10px ${FNT}`;const lw=ctx.measureText(O.n).width+10;ctx.fillStyle='rgba(16,26,30,.75)';rr(X+T/2-lw/2,Y+T-13,lw,13,6);ctx.fill();text(O.n,X+T/2,Y+T-6.5,10,'#fff',800)}
     {ctx.font=`800 11px ${FNT}`;const nm=O.items.map(id=>ING[id].n).join('・'),nw=ctx.measureText(nm).width+12;
-     ctx.fillStyle='rgba(16,26,30,.85)';rr(X+T/2-nw/2,Y-37,nw,16,8);ctx.fill();text(nm,X+T/2,Y-29,11,'#fff',800)}
-    O.items.forEach((id,j,a)=>{const bx=X+T/2+(j-(a.length-1)/2)*25,by=Y-7;ctx.fillStyle='rgba(255,255,255,.92)';ctx.beginPath();ctx.arc(bx,by,12,0,7);ctx.fill();ctx.strokeStyle='rgba(0,0,0,.25)';ctx.lineWidth=1.5;ctx.stroke();emoji(ingIc(id),bx,by+1,17)});
+     if(O.items.length<=3){ctx.fillStyle='rgba(16,26,30,.85)';rr(X+T/2-nw/2,Y-37,nw,16,8);ctx.fill();text(nm,X+T/2,Y-29,11,'#fff',800)}}
+    O.items.forEach((id,j,a)=>{const sm=a.length>3,bx=X+T/2+(j-(a.length-1)/2)*(sm?21:25),by=Y-7;ctx.fillStyle='rgba(255,255,255,.92)';ctx.beginPath();ctx.arc(bx,by,sm?10:12,0,7);ctx.fill();ctx.strokeStyle='rgba(0,0,0,.25)';ctx.lineWidth=1.5;ctx.stroke();emoji(ingIc(id),bx,by+1,sm?14:17)});
   }
   drawQueueMat();
   drawTables(true);   // stools, then the seated customers, then the table tops (so the stool never covers a face)

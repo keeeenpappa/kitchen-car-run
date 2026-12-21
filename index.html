@@ -460,10 +460,13 @@ const ING={
   matchad:{n:'抹茶ミルク',e:'🌮',steps:['blend'],mix:true,nm:1},
   cjuice:{n:'にんじんジュース',e:'🫗',steps:['blend'],mix:true,nm:1},
   bmilk:{n:'バナナミルク',e:'🫙',steps:['blend'],mix:true,nm:1},
+  lsmoothd:{n:'レタスりんごスムージー',e:'🧊',steps:['blend'],mix:true,nm:1},
+  tjuiced:{n:'トマトジュース',e:'🥫',steps:['blend'],mix:true,nm:1},
+  cmilkd:{n:'にんじんミルク',e:'🍶',steps:['blend'],mix:true,nm:1},
   hmilk:{n:'はちみつミルク',e:'🧉',steps:['blend'],mix:true,nm:1},
 };
 // the mixer takes several raw ingredients; once they make one of these it starts mixing
-const MIXES=[{in:['carrot'],out:'cjuice',m:'juicer'},{in:['milk','banana'],out:'bmilk',m:'juicer'},{in:['milk','honey'],out:'hmilk',m:'juicer'},{in:['milk','matcha'],out:'matchad',m:'juicer'},{in:['egg','flour'],out:'batter',m:'mixer'},{in:['milk','strawberry'],out:'smilkd',m:'juicer'},{in:['apple'],out:'ajuice',m:'juicer'},{in:['flour','water'],out:'dough',m:'mixer'},{in:['milk','flour'],out:'whitesauce',m:'mixer'},{in:['tomato','tomato'],out:'tomatosauce',m:'mixer'}];   /* m: the mixer (with its bowl) or the juicer */
+const MIXES=[{in:['carrot'],out:'cjuice',m:'juicer'},{in:['lettuce','apple'],out:'lsmoothd',m:'juicer'},{in:['tomato'],out:'tjuiced',m:'juicer'},{in:['milk','carrot'],out:'cmilkd',m:'juicer'},{in:['milk','banana'],out:'bmilk',m:'juicer'},{in:['milk','honey'],out:'hmilk',m:'juicer'},{in:['milk','matcha'],out:'matchad',m:'juicer'},{in:['egg','flour'],out:'batter',m:'mixer'},{in:['milk','strawberry'],out:'smilkd',m:'juicer'},{in:['apple'],out:'ajuice',m:'juicer'},{in:['flour','water'],out:'dough',m:'mixer'},{in:['milk','flour'],out:'whitesauce',m:'mixer'},{in:['tomato','tomato'],out:'tomatosauce',m:'mixer'}];   /* m: the mixer (with its bowl) or the juicer */
 const mixM=c=>c.t==='juicer'?'juicer':'mixer';
 const heatT=t=>t==='stove'||t==='blender'||t==='juicer'||t==='oven';   // units that cook / mix what stands in them
 const mixOut=id=>{const o=newIng(id);if(ING[id].two)o.q=2;return o};   // one batch = 2 portions for the prep mixes
@@ -691,6 +694,10 @@ const RECIPES={
   hiyayakko:{n:'冷ややっこ',e:'🍍',ings:['tofu'],price:14},
   matchamilk:{n:'抹茶ミルク',e:'🥭',ings:['matchad'],price:22},
   carrotjuice:{n:'にんじんジュース',e:'🫗',ings:['cjuice'],price:14},
+  lettucesmoothie:{n:'レタスりんごスムージー',e:'🧊',ings:['lsmoothd'],price:24},
+  tomatojuice:{n:'トマトジュース',e:'🥫',ings:['tjuiced'],price:20},
+  carrotmilk:{n:'にんじんミルク',e:'🍶',ings:['cmilkd'],price:20},
+  sausagecream:{n:'ソーセージのクリーム煮',e:'🥘',ings:['sausage','whitesauce'],price:30},
   bananamilk:{n:'バナナミルク',e:'🫙',ings:['bmilk'],price:18},
   honeymilk:{n:'はちみつミルク',e:'🧉',ings:['hmilk'],price:22},
 };
@@ -3781,14 +3788,14 @@ function showEnd(){
 const NMODE_ON=true;   // Town Chef is released to everyone
 // town → the dishes added by each stage (2,1,1,1,1). The order of this list is the chapter number (1-1, 2-1, …).
 const NCHAP={   // in the order of difficulty (town 1 = the gentlest), each town's stages from light to heavy
-  ranch:[['yakicheese','boilsausage'],['smilk'],['strawyogurt'],['omelet'],['cheeseburger']],
+  ranch:[['yakicheese','boilsausage'],['smilk'],['strawyogurt'],['sausagecream'],['cheeseburger']],
   onsen:[['onsentamago','hiyayakko'],['matchamilk'],['onsenpotato'],['jigokumushi'],['onsenmanju']],
   forest:[['applejuice','berryplate'],['walnutbread'],['applecheese'],['kinokocheese'],['risotto']],
-  port:[['ikayaki','asari'],['soup'],['fishset'],['kaisendon'],['paella']],
+  port:[['ikayaki','asari'],['soup'],['tomatojuice'],['kaisendon'],['paella']],
   farm:[['glace','yakicorn'],['pumpkincheese'],['sandwich'],['carrotsoup'],['salad']],
-  busy:[['fries','karaage'],['burger'],['napolitan'],['steakplate'],['omurice']],
+  busy:[['fries','karaage'],['burger'],['napolitan'],['lettucesmoothie'],['omurice']],
   mountain:[['yakiguri','sansaiitame'],['honeyguri'],['kinokogohan'],['kurikinokocream'],['curry']],
-  snow:[['yakiebi','yakimochi'],['hakusaicream'],['montblanc'],['gratin'],['stew']],
+  snow:[['yakiebi','yakimochi'],['hakusaicream'],['montblanc'],['carrotmilk'],['stew']],
   sweets:[['bakedapple','bananayaki'],['fruitplate'],['shortcake'],['chocofruit'],['applepie']]};
 const JUICE_ON=true;   // the three new juicer drinks (art/juicer-drinks-v1)
 if(JUICE_ON||DEV)for(const [town,from,to] of [['sweets','bananayaki','bananamilk'],['farm','glace','carrotjuice'],['mountain','honeyguri','honeymilk']])for(const st of NCHAP[town]){const i=st.indexOf(from);if(i>=0)st[i]=to}

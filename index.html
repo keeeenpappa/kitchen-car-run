@@ -1168,11 +1168,22 @@ function setupLayout(){
 const REQUIRED=['sink','planter','can','seedbox','fridge','board','stove','blender','juicer','oven','warmer','trash','basket','pan','pot','bowl'];
 const REQN={seedbox:'種箱',fridge:'冷蔵庫',pan:'フライパン',pot:'鍋',bowl:'ボウル'};
 const reqName=id=>REQN[id]||(EQUIP[id]&&EQUIP[id].n)||id;
+// the units this menu really needs: the mixer, the juicer and the oven only count when a dish of the next town / stage uses them (the rest are always needed)
+const MENU_UNITS=['blender','juicer','oven'];
+function requiredNow(){
+  const tw=S&&!S.tut?(S.phase==='layout'&&S.next?S.next:S.town):null;
+  if(!tw||!Array.isArray(tw.menu))return REQUIRED;
+  const need=new Set();
+  for(const r of tw.menu){const R=RECIPES[r];if(!R)continue;
+    for(const i0 of R.ings){let id=rid(i0);if(!ING[id])continue;if(ING[id].via)id=ING[id].via;const I=ING[id];if(!I||!I.mix)continue;
+      const mx=MIXES.find(x=>x.out===id);if(mx)need.add(mx.m==='juicer'?'juicer':'blender');if(I.m==='oven')need.add('oven')}}
+  return REQUIRED.filter(id=>!MENU_UNITS.includes(id)||need.has(id));
+}
 function missingUnits(){
   const have=new Set();
   for(let y=1;y<=6;y++)for(let x=1;x<=16+TX;x++){const c=S.map[y][x];have.add(c.t);if(c.cw)have.add(c.cw);if(c.item&&c.item.kind){have.add(c.item.kind);if(c.item.type)have.add(c.item.type)}}
   for(const q of S.players)if(q.hold){have.add(q.hold.kind);if(q.hold.st)have.add(q.hold.st);if(q.hold.type)have.add(q.hold.type)}
-  return REQUIRED.filter(id=>!have.has(id));
+  return requiredNow().filter(id=>!have.has(id));
 }
 function finishLayout(){
   if(!S||S.phase!=='layout')return;
@@ -2911,7 +2922,7 @@ function drawNeedMarks(){
   const have=new Set();let tableUp=false;
   for(let y=1;y<=6;y++)for(let x=1;x<=16+TX;x++){const c=S.map[y][x];have.add(c.t);if(c.cw)have.add(c.cw);if(c.item&&c.item.kind){have.add(c.item.kind);if(c.item.type)have.add(c.item.type)}}
   for(let y=7;y<GH;y++)for(let x=0;x<GW;x++)if(S.map[y][x].t==='table')tableUp=true;
-  const need=new Set(REQUIRED.filter(id=>!have.has(id)));if(!tableUp)need.add('table');
+  const need=new Set(requiredNow().filter(id=>!have.has(id)));if(!tableUp)need.add('table');
   if(!need.size)return;
   const t=S.t,k=0.5+0.5*Math.sin(t*5),bob=Math.abs(Math.sin(t*4))*6;
   for(let y=7;y<GH;y++)for(let x=0;x<GW;x++){const c=S.map[y][x],o=c.t==='ground'&&c.item;if(!o||!lyProv(o).concat(o.type||[]).some(v=>need.has(v)))continue;

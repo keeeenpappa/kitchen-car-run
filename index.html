@@ -694,14 +694,15 @@ const TOWNS={
 const pack=id=>({type:'pack',id,qty:3,price:Math.max(3,ING[id].price+rnd(4)-2)});
 const seedItem=id=>({type:'seed',id,qty:2,price:ING[id].seed+rnd(2)});
 // the newer foods (banana, squid, tofu …) are sold here too, so they are not market-only
-const SHOP_FRUIT={n:'果物とお菓子の店',e:'🍌',c:'#d9822b',w:2,gen:()=>pickN(['banana','choco','honey','walnut'],2+rnd(2)).map(pack)};
-const SHOP_WA={n:'和の店',e:'🍵',c:'#4f8a6a',w:2,gen:()=>pickN(['tofu','matcha','mochi','noodle'],2+rnd(2)).map(pack)};
+// ids: everything the shop can sell (Town Chef makes the shops that sell the next stage's ingredients come up a little more often)
+const SHOP_FRUIT={n:'果物とお菓子の店',e:'🍌',c:'#d9822b',w:2,ids:['banana','choco','honey','walnut'],gen:()=>pickN(SHOP_FRUIT.ids,2+rnd(2)).map(pack)};
+const SHOP_WA={n:'和の店',e:'🍵',c:'#4f8a6a',w:2,ids:['tofu','matcha','mochi','noodle'],gen:()=>pickN(SHOP_WA.ids,2+rnd(2)).map(pack)};
 const SHOPTYPES=[
-  {n:'八百屋',e:'🥕',c:'#4f9a4c',w:3,gen:()=>pickN(['potato','apple','carrot','sansai'],2+rnd(2)).map(pack)},
-  {n:'パンと米の店',e:'🍞',c:'#c98d3e',w:3,gen:()=>pickN(['rice','egg','flour','noodle','mochi'],2+rnd(2)).map(pack)},
-  {n:'肉とチーズの店',e:'🥩',c:'#b9484a',w:2,gen:()=>pickN(['meat','cheese','milk','sausage','chicken','yogurt'],2+rnd(2)).map(pack)},
-  {n:'魚屋',e:'🐟',c:'#3a7fae',w:2,gen:()=>pickN(['fish','shrimp','squid','clam'],2+rnd(2)).map(pack)},
-  {n:'種屋',e:'🌱',c:'#6f8f2f',w:3,gen:()=>pickN(['lettuce','tomato','strawberry','corn','pumpkin','blueberry','hakusai'],2+rnd(2)).map(seedItem)},
+  {n:'八百屋',e:'🥕',c:'#4f9a4c',w:3,ids:['potato','apple','carrot','sansai'],gen:()=>pickN(SHOPTYPES[0].ids,2+rnd(2)).map(pack)},
+  {n:'パンと米の店',e:'🍞',c:'#c98d3e',w:3,ids:['rice','egg','flour','noodle','mochi'],gen:()=>pickN(SHOPTYPES[1].ids,2+rnd(2)).map(pack)},
+  {n:'肉とチーズの店',e:'🥩',c:'#b9484a',w:2,ids:['meat','cheese','milk','sausage','chicken','yogurt'],gen:()=>pickN(SHOPTYPES[2].ids,2+rnd(2)).map(pack)},
+  {n:'魚屋',e:'🐟',c:'#3a7fae',w:2,ids:['fish','shrimp','squid','clam'],gen:()=>pickN(SHOPTYPES[3].ids,2+rnd(2)).map(pack)},
+  {n:'種屋',e:'🌱',c:'#6f8f2f',w:3,ids:['lettuce','tomato','strawberry','corn','pumpkin','blueberry','hakusai'],gen:()=>pickN(SHOPTYPES[4].ids,2+rnd(2)).map(seedItem)},
   SHOP_FRUIT,SHOP_WA,
 ];
 // not part of the 3–4 food shops: an occasional bonus stall, and the gas station that always comes last
@@ -2960,7 +2961,9 @@ function drawTutCard(st,P){
 function startDrive(){
   S.phase='drive';S.view='road';S.timer=0;
   const n=3+rnd(2)+S.up.drive,list=[];
-  for(let k=0;k<n;k++)list.push(weighted(SHOPTYPES));
+  // Town Chef: the dishes are fixed, so the shops that sell what the next stage needs come up a little more often (x1.5)
+  const nd=MODE==='normal'&&S.next?townNeeds(S.next):null,pool=nd?SHOPTYPES.map(t=>({k:t,w:t.w*(t.ids.some(i=>nd.includes(i))?1.5:1)})):null;
+  for(let k=0;k<n;k++)list.push(pool?weighted(pool).k:weighted(SHOPTYPES));
   if(Math.random()<MYSTERY_CHANCE)list.splice(1+rnd(n),0,MYSTERY_SHOP);  // a bonus stall, never first
   list.push(GAS_SHOP);
   S.shops=list.map((ty,k)=>({x:FIRST_SHOP_X+k*SHOP_GAP,type:ty,items:genShopItems(ty)}));

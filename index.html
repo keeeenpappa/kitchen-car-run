@@ -612,6 +612,19 @@ const GOBJ={
 };
 const GOBJ_K=Object.keys(GOBJ);
 const GATHERABLE=new Set(Object.values(GOBJ).flatMap(o=>o.items));
+// Town Chef: what the spots give depends on the town (the rest keep the usual items). What is gathered here is never sold at that town's market.
+const GOBJ_DEF=Object.fromEntries(GOBJ_K.map(k=>[k,GOBJ[k].items.slice()]));
+const TOWN_GATHER={
+  ranch:{barn:['milk','egg','yogurt']},
+  forest:{tree:['apple','walnut']},
+  port:{pond:['fish','shrimp','squid','clam']},
+  busy:{barn:['egg','chicken']},
+  mountain:{tree:['chestnut','honey'],log:['mushroom','sansai']},
+  sweets:{tree:['apple','banana']},
+};
+const gatherItems=(town,k)=>(MODE==='normal'&&town&&TOWN_GATHER[town.id]&&TOWN_GATHER[town.id][k])||GOBJ_DEF[k];
+const gatherSet=town=>new Set(GOBJ_K.flatMap(k=>gatherItems(town,k)));
+function applyGather(town){for(const k of GOBJ_K)GOBJ[k].items=gatherItems(town,k).slice();GATHERABLE.clear();for(const k of GOBJ_K)GOBJ[k].items.forEach(i=>GATHERABLE.add(i))}
 const MASH_N=8, FISH_BITE=0.7, ARW=[[0,-1,'↑'],[0,1,'↓'],[-1,0,'←'],[1,0,'→']];
 const RECIPES={
   sandwich:{n:'サンドイッチ',e:'🥪',ings:['bread','lettuce','tomato'],price:30},
@@ -910,7 +923,7 @@ function presetExtras(np){
   n=cnt(c=>c.t==='table');
   while(n<T.t){const a=[];for(let y=8;y<GH;y++)for(let x=0;x<GW;x++){const c=S.map[y][x];if(c.t==='ground'&&!c.item)a.push([x,y])}const p=pick(a);if(!p)break;put(p,'table');n++}
 }
-function newRun(np,mode,test,botList){
+function newRun(np,mode,test,botList){applyGather(null);
   if(MODE==='score')mode='layout';   // スコアアタック: the furniture is handed out, the layout is the players' own
   EASY=MODE!=='score'&&!TUTSTART&&(TSET.easy==null?!TUTDONE:!!TSET.easy);
   if(MODE==='normal'&&TUTSTART)MODE='casual';
@@ -2995,7 +3008,7 @@ function genShopItems(ty){
 function genMarket(town){
   const out=[],needs=townNeeds(town);
   for(const id of needs){
-    if(GATHERABLE.has(id)||ING[id].grow)continue;   // what is gathered or grown is never sold as a pack (a grown food only comes as a seed)
+    if(gatherSet(town).has(id)||ING[id].grow)continue;   // what is gathered or grown is never sold as a pack (a grown food only comes as a seed)
     out.push(foodUp({type:'pack',id,qty:2,price:Math.max(2,Math.round(ING[id].price*1.5*S.up.shopDisc))}));
   }
   // the market always sells every seed (needed ones first)
@@ -3040,7 +3053,7 @@ function arrive(){
     S.toast={text:delta>0?'予定より'+delta+'秒早く着いた！ 営業 +'+delta+'秒':'到着が'+(-delta)+'秒遅れた… 営業 −'+(-delta)+'秒',t:0,life:3.5}}
   sfx('arrive');
   S.boostN=0;for(const q of S.players)if(skillOf(q).perTown)q.skT=0;
-  S.phase='stop';S.view='town';S.town=S.next;S.sub='prep';S.timer=PREP;S.cust=[];S.arrT=0;
+  S.phase='stop';S.view='town';S.town=S.next;applyGather(S.town);S.sub='prep';S.timer=PREP;S.cust=[];S.arrT=0;
   S.gatherLeft=[6+S.up.gatherPlus,6+S.up.gatherPlus];S.market=genMarket(S.town);S.earned=0;S.served=0;S.missed=0;S.shops=[];
   S.grpN0=S.grpN||0;S.bossDone=false;S.bossOk=false;S.evt=null;if(MODE==='normal')S.msn=null;else pickMission();
   easyTopUp(S.town);   // (also done when the town is chosen; this catches the other ways in)
@@ -4238,7 +4251,7 @@ function payLabel(p,withCrowd){const d=Math.round((p-1)*100);
 function needLine(id,town){
   const I=ING[id],ez=EASY&&!S.tut&&!I.mix;   // やさしい: shown as it will be once the town is chosen (topped up to EASY_STOCK)
   const st=Math.max(S.stock[id]||0,ez?EASY_STOCK:0), sd=Math.max(S.seeds[id]||0,ez&&I.grow?EASY_STOCK:0);
-  const src=GATHERABLE.has(id)?'採取':'市場';   // where it comes from: （採取）or （市場）
+  const src=gatherSet(town).has(id)?'採取':'市場';   // where it comes from: （採取）or （市場）
   const cls=st>0?'ok':'ng';
   return `<span class="nl"><span class="${cls}">${ingOv(id)} ${I.n} 在庫${st}${sd?`・種${sd}`:''}</span> <span class="sub">（${src}）</span></span>`;
 }
@@ -8180,7 +8193,7 @@ function applySnap(d){
   S.fuel=n(d.fu)/10;S.speed=n(d.sp)===2?2:1;S.dist=n(d.di)/10;S.route=n(d.rt)/10||1;
   if(MODE==='normal'&&Object.hasOwn(NCHAP,d.nt))NT=d.nt;
   const town=a=>MODE==='normal'&&Array.isArray(a)&&Object.hasOwn(NCHAP,a[0])?Object.assign({},TOWNS[a[0]],{id:a[0],pay:1,menu:NCHAP[a[0]].flat().slice(0,n(a[2])),nw:NCHAP[a[0]][Math.max(0,Math.min(4,n(a[2])-2))]}):Array.isArray(a)&&Object.hasOwn(TOWNS,a[0])?Object.assign({},TOWNS[a[0]],{id:a[0],pay:n(a[1])/100,menu:Array.isArray(a[3])?a[3].filter(r=>Object.hasOwn(RECIPES,r)).slice(0,6):townMenuOn(a[0],n(a[2])>3,n(a[2])>=3)}):null;   // (a base menu is 3 dishes; a 4th means the extra is on)
-  S.town=town(d.tw);S.next=town(d.nx);
+  S.town=town(d.tw);S.next=town(d.nx);applyGather(S.town);
   const u=Array.isArray(d.up)?d.up:[];
   S.up={cook:n(u[0])||1,chop:n(u[1])||1,blend:n(u[2])||1,burn:n(u[3]),gatherSpd:n(u[4])||1,canCap:n(u[5])||3,basketCap:n(u[6])||4,pay:n(u[7])||1,tip:n(u[8])||1};
   ING_K.forEach((k,i)=>{S.stock[k]=n((d.sk||[])[i]);S.seeds[k]=n((d.sd||[])[i])});

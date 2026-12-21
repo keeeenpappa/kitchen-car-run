@@ -456,7 +456,7 @@ const ING={
   mochi:{n:'もち',e:'🍡',steps:['cook'],price:8,nm:1},
   hakusai:{n:'白菜',e:'🥦',steps:['chop','cook'],price:8,m:'pot',grow:55,seed:5,nm:1},
   tofu:{n:'豆腐',e:'🥙',steps:['chop'],price:8,nm:1},
-  matcha:{n:'抹茶',e:'🍵',steps:[],price:10,nm:1},
+  matcha:{n:'抹茶',e:'🍵',steps:[],price:10,grow:55,seed:5,nm:1},   // the tea bush: a seed for the hot-spring town (only the matcha changes; the menus stay)
   matchad:{n:'抹茶ミルク',e:'🌮',steps:['blend'],mix:true,nm:1},
   cjuice:{n:'にんじんジュース',e:'🫗',steps:['blend'],mix:true,nm:1},
   bmilk:{n:'バナナミルク',e:'🫙',steps:['blend'],mix:true,nm:1},
@@ -702,9 +702,10 @@ const SHOPTYPES=[
   {n:'パンと米の店',e:'🍞',c:'#c98d3e',w:3,ids:['rice','egg','flour','noodle','mochi'],gen:()=>pickN(SHOPTYPES[1].ids,2+rnd(2)).map(pack)},
   {n:'肉とチーズの店',e:'🥩',c:'#b9484a',w:2,ids:['meat','cheese','milk','sausage','chicken','yogurt'],gen:()=>pickN(SHOPTYPES[2].ids,2+rnd(2)).map(pack)},
   {n:'魚屋',e:'🐟',c:'#3a7fae',w:2,ids:['fish','shrimp','squid','clam'],gen:()=>pickN(SHOPTYPES[3].ids,2+rnd(2)).map(pack)},
-  {n:'種屋',e:'🌱',c:'#6f8f2f',w:3,ids:['lettuce','tomato','strawberry','corn','pumpkin','blueberry','hakusai'],gen:()=>pickN(SHOPTYPES[4].ids,2+rnd(2)).map(seedItem)},
+  {n:'種屋',e:'🌱',c:'#6f8f2f',w:3,ids:['lettuce','tomato','strawberry','corn','pumpkin','blueberry','hakusai','matcha'],gen:()=>pickN(SHOPTYPES[4].ids,2+rnd(2)).map(seedItem)},
   SHOP_FRUIT,SHOP_WA,
 ];
+SHOP_WA.ids=['tofu','mochi','noodle'];   // matcha is a seed now (the seed shop sells it)
 // not part of the 3–4 food shops: an occasional bonus stall, and the gas station that always comes last
 const MYSTERY_SHOP={n:'あやしい露店',e:'🎁',c:'#6d4f9e',w:0,gen:()=>[{type:'mystery',price:9},{type:'mystery',price:9}]};
 const GAS_SHOP={n:'ガソリンスタンド',e:'⛽',c:'#c0392b',w:0,gas:true,gen:()=>[{type:'fuel',qty:2,price:8},{type:'fuel',qty:5,price:18}]};
@@ -2967,7 +2968,7 @@ function startDrive(){
   if(Math.random()<MYSTERY_CHANCE)list.splice(1+rnd(n),0,MYSTERY_SHOP);  // a bonus stall, never first
   list.push(GAS_SHOP);
   S.shops=list.map((ty,k)=>({x:FIRST_SHOP_X+k*SHOP_GAP,type:ty,items:genShopItems(ty)}));
-  if(S.next)townNeeds(S.next).filter(id=>ING[id].nm).forEach((id,k)=>{const sh=S.shops[k%Math.max(1,S.shops.length-1)];if(sh)sh.items.push(foodUp(pack(id)))});   // the new foods are sold on the road too
+  if(S.next)townNeeds(S.next).filter(id=>ING[id].nm).forEach((id,k)=>{const sh=S.shops[k%Math.max(1,S.shops.length-1)];if(sh)sh.items.push(foodUp(ING[id].grow?seedItem(id):pack(id)))});   // the new foods are sold on the road too (a grown one as a seed)
   S.dist=0;S.refT=0;S.actT=0;S.gasWarn=false;S.boostN=0;S.prevZone=false;
   // ひとっ走り can be used once on each drive
   for(const q of S.players)if(skillOf(q).perTown){q.skCD=0;q.skT=0}
@@ -2994,7 +2995,7 @@ function genShopItems(ty){
 function genMarket(town){
   const out=[],needs=townNeeds(town);
   for(const id of needs){
-    if(GATHERABLE.has(id)||ING[id].grow&&!ING[id].nm)continue;
+    if(GATHERABLE.has(id)||ING[id].grow)continue;   // what is gathered or grown is never sold as a pack (a grown food only comes as a seed)
     out.push(foodUp({type:'pack',id,qty:2,price:Math.max(2,Math.round(ING[id].price*1.5*S.up.shopDisc))}));
   }
   // the market always sells every seed (needed ones first)

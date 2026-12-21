@@ -622,7 +622,8 @@ const TOWN_GATHER={
   mountain:{tree:['chestnut','honey'],log:['mushroom','sansai']},
   sweets:{tree:['apple','banana']},
 };
-const gatherItems=(town,k)=>(MODE==='normal'&&town&&TOWN_GATHER[town.id]&&TOWN_GATHER[town.id][k])||GOBJ_DEF[k];
+// Town Chef: the town's items replace the usual ones. Road Trip: the usual items stay and the town's specialities are added (so stocking up still works)
+const gatherItems=(town,k)=>{const sp=town&&TOWN_GATHER[town.id]&&TOWN_GATHER[town.id][k];if(!sp)return GOBJ_DEF[k];return MODE==='normal'?sp:[...new Set([...GOBJ_DEF[k],...sp])]};
 const gatherSet=town=>new Set(GOBJ_K.flatMap(k=>gatherItems(town,k)));
 function applyGather(town){for(const k of GOBJ_K)GOBJ[k].items=gatherItems(town,k).slice();GATHERABLE.clear();for(const k of GOBJ_K)GOBJ[k].items.forEach(i=>GATHERABLE.add(i))}
 const MASH_N=8, FISH_BITE=0.7, ARW=[[0,-1,'↑'],[0,1,'↓'],[-1,0,'←'],[1,0,'→']];

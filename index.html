@@ -693,17 +693,22 @@ const TOWNS={
 };
 const pack=id=>({type:'pack',id,qty:3,price:Math.max(3,ING[id].price+rnd(4)-2)});
 const seedItem=id=>({type:'seed',id,qty:2,price:ING[id].seed+rnd(2)});
+// the newer foods (banana, squid, tofu …) are sold here too, so they are not market-only
+const SHOP_FRUIT={n:'果物とお菓子の店',e:'🍌',c:'#d9822b',w:2,gen:()=>pickN(['banana','choco','honey','walnut'],2+rnd(2)).map(pack)};
+const SHOP_WA={n:'和の店',e:'🍵',c:'#4f8a6a',w:2,gen:()=>pickN(['tofu','matcha','mochi','noodle'],2+rnd(2)).map(pack)};
 const SHOPTYPES=[
-  {n:'八百屋',e:'🥕',c:'#4f9a4c',w:3,gen:()=>pickN(['potato','apple','carrot'],2+rnd(2)).map(pack)},
-  {n:'パンと米の店',e:'🍞',c:'#c98d3e',w:3,gen:()=>pickN(['rice','egg','flour'],2+rnd(2)).map(pack)},
-  {n:'肉とチーズの店',e:'🥩',c:'#b9484a',w:2,gen:()=>pickN(['meat','cheese','milk'],2).map(pack)},
-  {n:'魚屋',e:'🐟',c:'#3a7fae',w:1,gen:()=>['fish','shrimp'].map(pack)},
-  {n:'種屋',e:'🌱',c:'#6f8f2f',w:3,gen:()=>pickN(['lettuce','tomato','strawberry'],2+rnd(2)).map(seedItem)},
+  {n:'八百屋',e:'🥕',c:'#4f9a4c',w:3,gen:()=>pickN(['potato','apple','carrot','sansai'],2+rnd(2)).map(pack)},
+  {n:'パンと米の店',e:'🍞',c:'#c98d3e',w:3,gen:()=>pickN(['rice','egg','flour','noodle','mochi'],2+rnd(2)).map(pack)},
+  {n:'肉とチーズの店',e:'🥩',c:'#b9484a',w:2,gen:()=>pickN(['meat','cheese','milk','sausage','chicken','yogurt'],2+rnd(2)).map(pack)},
+  {n:'魚屋',e:'🐟',c:'#3a7fae',w:2,gen:()=>pickN(['fish','shrimp','squid','clam'],2+rnd(2)).map(pack)},
+  {n:'種屋',e:'🌱',c:'#6f8f2f',w:3,gen:()=>pickN(['lettuce','tomato','strawberry','corn','pumpkin','blueberry','hakusai'],2+rnd(2)).map(seedItem)},
+  SHOP_FRUIT,SHOP_WA,
 ];
 // not part of the 3–4 food shops: an occasional bonus stall, and the gas station that always comes last
 const MYSTERY_SHOP={n:'あやしい露店',e:'🎁',c:'#6d4f9e',w:0,gen:()=>[{type:'mystery',price:9},{type:'mystery',price:9}]};
 const GAS_SHOP={n:'ガソリンスタンド',e:'⛽',c:'#c0392b',w:0,gas:true,gen:()=>[{type:'fuel',qty:2,price:8},{type:'fuel',qty:5,price:18}]};
-const ALLSHOPS=[...SHOPTYPES,MYSTERY_SHOP,GAS_SHOP];
+// (the order is part of the online format: new shops are only ever appended after the gas station)
+const ALLSHOPS=[...SHOPTYPES.slice(0,5),MYSTERY_SHOP,GAS_SHOP,SHOP_FRUIT,SHOP_WA];
 // ---------- driving: distance, speed lever, fuel ----------
 // While a shop is in front of a window the truck always rolls at WIN_SPEED (buying time never changes);
 // between shops it runs at the lever's speed. Arriving earlier/later than at ふつう changes the service time.

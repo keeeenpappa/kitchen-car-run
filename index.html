@@ -612,6 +612,7 @@ const GOBJ={
   log:{n:'原木',e:'🪵',items:['mushroom'],act:'timing',x:17,col:'#6b4a2f'},
   barn:{n:'畜舎',e:'🐄',items:['milk','egg'],act:'arrows',x:19,col:'#b8834f'},
   field:{n:'畑',e:'🌱',items:['potato','carrot'],act:'pull',x:21,col:'#7a5a34'},
+  rock:{n:'岩場',e:'🦑',items:[],act:'fish',x:11,col:'#4a6f86'},   // 港の町だけ: イカ・貝はここ（釣り堀は魚とエビだけ）。品がない町では出ない
 };
 const GOBJ_K=Object.keys(GOBJ);
 const GATHERABLE=new Set(Object.values(GOBJ).flatMap(o=>o.items));
@@ -620,7 +621,7 @@ const GOBJ_DEF=Object.fromEntries(GOBJ_K.map(k=>[k,GOBJ[k].items.slice()]));
 const TOWN_GATHER={
   ranch:{barn:['milk','egg','yogurt']},
   forest:{tree:['apple','walnut']},
-  port:{pond:['fish','shrimp','squid','clam']},
+  port:{rock:['squid','clam']},
   busy:{barn:['egg','chicken']},
   mountain:{log:['mushroom','sansai','honey']},
   sweets:{tree:['apple','banana']},
@@ -1527,7 +1528,7 @@ function bGatherSpot(i){
   const bt=botTown(),need=bt?townNeeds(bt,false):[];   // gathering counts every dish (the people use the prep dishes' milk, flour, tomato too)
   const opts=[];
   for(const k of GOBJ_K)for(const it of GOBJ[k].items)if(need.includes(it))opts.push([S.stock[it]||0,k]);
-  if(!opts.length)return GOBJ_K[i%GOBJ_K.length];
+  if(!opts.length){const on=GOBJ_K.filter(k=>GOBJ[k].items.length);return on[i%on.length]}
   opts.sort((a,b)=>a[0]-b[0]);return opts[0][1]}
 // what the job needs right now: {tx,ty,mode:'pick'|'hold'} (+ want: an item to take from a menu), or null
 let BOT_EVT_HOLD=false;   // a bot waits about 3 s after an event starts before it reacts
@@ -1852,7 +1853,7 @@ function solid(x,y){
     case 'counter':return c.pro!==3;   /* ★透過カウンター can be walked over */
     case 'door':return !out;
     case 'ground':return !out||y>=GH-1||!!c.item||!!evObsAt(x,y);   /* the left and right edge columns are on screen: open; only the half-shown bottom row is closed */
-    case 'gather':if(!out)return true;return !lay;
+    case 'gather':if(!out)return true;return !lay&&!!(GOBJ[c.obj]&&GOBJ[c.obj].items.length);   // a spot with nothing to give is not there
     case 'market':return !lay;
     case 'queue':if(!out)return true;if(lay)return false;return !!waiting()[c.slot]; // only the spot where a customer stands blocks
     default:return true;
@@ -2688,7 +2689,7 @@ function doAct(p,c,tx,ty,dt){
 }
 function startGather(p,c,tx,ty){
   if(S.phase!=='stop')return;
-  const O=GOBJ[c.obj];if(!O)return;
+  const O=GOBJ[c.obj];if(!O||!O.items.length)return;
   if(!p.hold||p.hold.kind!=='basket'){say(p,'カゴを持ってくる');return}
   if(p.hold.items.length>=basketCap(p.hold)+pupN(p,'hand')){say(p,'カゴがいっぱい。冷蔵庫へ');return}
   p.g={obj:c.obj,x:tx,y:ty,st:0,v:0,t:0,need:0,seq:[],item:null};
@@ -3005,7 +3006,10 @@ function startDrive(){
   if(Math.random()<MYSTERY_CHANCE)list.splice(1+rnd(n),0,MYSTERY_SHOP);  // a bonus stall, never first
   list.push(GAS_SHOP);
   S.shops=list.map((ty,k)=>({x:FIRST_SHOP_X+k*SHOP_GAP,type:ty,items:genShopItems(ty)}));
-  if(S.next)townNeeds(S.next).filter(id=>ING[id].nm).forEach((id,k)=>{const sh=S.shops[k%Math.max(1,S.shops.length-1)];if(sh)sh.items.push(foodUp(ING[id].grow?seedItem(id):pack(id)))});   // the new foods are sold on the road too (a grown one as a seed)
+  if(S.next)townNeeds(S.next).filter(id=>ING[id].nm).forEach((id,k)=>{
+    const seed=!!ING[id].grow,ok=S.shops.filter(sh=>SHOPTYPES.includes(sh.type)&&(sh.type===SHOPTYPES[4])===seed);   // seeds only at the seed stall, food at the food stalls
+    const fit=ok.filter(sh=>sh.type.ids&&sh.type.ids.includes(id)),pool=fit.length?fit:ok,sh=pool[k%Math.max(1,pool.length)];
+    if(sh&&!sh.items.some(i=>i.id===id))sh.items.push(foodUp(seed?seedItem(id):pack(id)))});   // the new foods are sold on the road too (a grown one as a seed)
   S.dist=0;S.refT=0;S.actT=0;S.gasWarn=false;S.boostN=0;S.prevZone=false;
   // ひとっ走り can be used once on each drive
   for(const q of S.players)if(skillOf(q).perTown){q.skCD=0;q.skT=0}
@@ -3021,7 +3025,8 @@ function genShopItems(ty){
   // ★遠回りルート: a food stall always shows 3 things (filled from any food stall's goods)
   if(S.up.drive>0&&SHOPTYPES.includes(ty)){
     while(items.length<3){
-      const pool=SHOPTYPES.flatMap(s=>s.gen()).filter(m=>!items.some(i=>i.type===m.type&&i.id===m.id));
+      const seedShop=ty===SHOPTYPES[4];   // a seed stall is filled with seeds only, a food stall with food only
+      const pool=SHOPTYPES.flatMap(s=>s.gen()).filter(m=>(m.type==='seed')===seedShop&&!items.some(i=>i.type===m.type&&i.id===m.id));
       if(!pool.length)break;
       items.push(pool[rnd(pool.length)]);
     }
@@ -3404,8 +3409,9 @@ function evtDec(a){if(!Array.isArray(a)||!EVK[a[0]])return null;const n=v=>+v||0
   return {k:EVK[a[0]],st:EVS[a[1]]||'idle',t:n(a[2])/10,obs:(Array.isArray(a[3])?a[3]:[]).slice(0,12).map(r=>({x:n(r[0]),y:n(r[1]),w:Math.max(1,n(r[2])),h:Math.max(1,n(r[3])),hp:n(r[4])/10,max:Math.max(.1,n(r[5])/10),k:n(r[6])===1?'fire':n(r[6])===2?'ice':undefined})),need:n(a[4]),by:Array.isArray(a[13])?a[13].map(n):Array(n(a[5])).fill(0),cows:(Array.isArray(a[6])?a[6]:[]).slice(0,8).map(r=>({x:n(r[0])/100,y:n(r[1])/100,dx:n(r[2])?1:-1})),tx:n(a[7])/100,frz:(Array.isArray(a[8])?a[8]:[]).map(r=>[n(r[0]),n(r[1])/10]),warm:n(a[9])/10,goldRid:n(a[10])>=0&&a[10]!=null?REC_K[n(a[10])]:null,fire:n(a[11])/100,cl:(Array.isArray(a[12])?a[12]:[]).map(r=>({i:n(r[0]),set:n(r[1]),k:n(r[2]),seq:String(r[3]||'').split('').map(n)}))}}
 function drawWave(E){
   const W=GW*T,warn=E.st==='warn';
-  if(warn){ctx.save();ctx.globalAlpha=0.10+0.12*Math.sin(S.t*10);ctx.fillStyle='#3a8fd9';ctx.fillRect(0,7*T,W,(GH-7)*T);ctx.restore()
-    const wi=fimg('ev_wave_warn');if(wi){const sz=T*2.2;for(let k=0;k<4;k++){const bx=W*(k+0.5)/4,bob=Math.sin(S.t*6+k*1.7)*5;ctx.save();ctx.globalAlpha=0.85;ctx.drawImage(wi,bx-sz/2,(GH-1)*T-sz*0.8+bob,sz,sz);ctx.restore()}}
+  if(warn){ctx.save();ctx.globalAlpha=0.12;ctx.fillStyle='#3a8fd9';ctx.fillRect(0,7*T,W,(GH-7)*T);ctx.restore()   // steady tint (no flashing: easy on the eyes)
+    {const my=(GH-1)*T-T*1.7;ctx.save();ctx.textAlign='center';for(let k=0;k<4;k++){const bx=W*(k+0.5)/4;ctx.fillStyle='#ffd84a';ctx.strokeStyle='#5a3a00';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(bx,my-T*0.55);ctx.lineTo(bx+T*0.52,my+T*0.38);ctx.lineTo(bx-T*0.52,my+T*0.38);ctx.closePath();ctx.fill();ctx.stroke();text('!',bx,my+T*0.1,26,'#5a3a00',900)}ctx.restore()}
+    const wi=fimg('ev_wave_warn');if(wi){const sz=T*2.2;for(let k=0;k<4;k++){const bx=W*(k+0.5)/4,bob=Math.sin(S.t*2+k*1.7)*3;ctx.save();ctx.globalAlpha=0.85;ctx.drawImage(wi,bx-sz/2,(GH-1)*T-sz*0.8+bob,sz,sz);ctx.restore()}}
     return}
   if(E.st!=='on')return;
   const y=E.tx*T,ci=fimg('ev_wave_crest');
@@ -3469,9 +3475,9 @@ function drawTrain(E){
 function drawEvt(){
   const E=S.evt;if(!E)return;
   if(E.k==='wave'){drawWave(E);
-    S.players.forEach((q,i)=>{const f=S.guest?(E.frz&&E.frz.find(r=>r[0]===i)):((q.frz||0)>0);if(f)evStun(q.x*T,(q.y-1.25)*T,T*0.8)});return}
+    S.players.forEach((q,i)=>{const f=S.guest?(E.frz&&E.frz.find(r=>r[0]===i)):((q.frz||0)>0);if(f)evStun(q.x*T,(q.y-1.3)*T,T*1.05)});return}
   if(E.k==='train'){drawRail(E);if(E.st==='on')drawTrain(E);
-    S.players.forEach((q,i)=>{const f=S.guest?(E.frz&&E.frz.find(r=>r[0]===i)):((q.frz||0)>0);if(f)evStun(q.x*T,(q.y-1.25)*T,T*0.8)});return}
+    S.players.forEach((q,i)=>{const f=S.guest?(E.frz&&E.frz.find(r=>r[0]===i)):((q.frz||0)>0);if(f)evStun(q.x*T,(q.y-1.3)*T,T*1.05)});return}
   if(E.st==='idle')return;
   const blink=0.5+0.5*Math.sin(S.t*8);
   for(const o of E.obs){
@@ -5014,6 +5020,13 @@ function drawGatherSpot(k,X,Y){
     for(let r=0;r<3;r++){const ry=Y+T*(0.3+r*0.18);
       const g=ctx.createLinearGradient(0,ry-5,0,ry+5);g.addColorStop(0,'#8a603a');g.addColorStop(1,'#5a3a20');ctx.fillStyle=g;rr(X+4,ry-5,T-8,10,5);ctx.fill();
       for(let c=0;c<3;c++){const sx=X+12+c*12+(r%2)*4;ctx.fillStyle='#6fb34f';ctx.beginPath();ctx.ellipse(sx-2,ry-5,3,1.6,-0.6,0,7);ctx.ellipse(sx+2,ry-5,3,1.6,0.6,0,7);ctx.fill()}}
+  } else if(k==='rock'){   // 港の岩場: dark stones around a tide pool
+    softShadow(cx,Y+T*0.62,T*0.55,10,.25);
+    for(let a=0;a<9;a++){const an=a/9*Math.PI*2+0.3;ctx.fillStyle=a%2?'#5d6b73':'#7b8a92';ctx.beginPath();ctx.ellipse(cx+Math.cos(an)*T*0.42,Y+T*0.52+Math.sin(an)*T*0.3,8,6,0,0,7);ctx.fill()}
+    const g=ctx.createRadialGradient(cx-4,Y+T*0.46,2,cx,Y+T*0.52,T*0.34);g.addColorStop(0,'#5fb8d6');g.addColorStop(1,'#1f5f86');
+    ctx.fillStyle=g;ctx.beginPath();ctx.ellipse(cx,Y+T*0.52,T*0.32,T*0.2,0,0,7);ctx.fill();
+    const ph=(t*0.5)%1;ctx.strokeStyle=`rgba(255,255,255,${0.55*(1-ph)})`;ctx.lineWidth=1.2;ctx.beginPath();ctx.ellipse(cx-3,Y+T*0.52,3+ph*10,(3+ph*10)*0.45,0,0,7);ctx.stroke();
+    emoji('🦑',cx+T*0.08,Y+T*0.3,16);
   } else {const O=GOBJ[k];ctx.fillStyle=O.col;rr(X+2,Y+2,T-4,T-4,10);ctx.fill();emoji(O.e,cx,Y+T*0.44,24)}
 }
 function drawFloor(x,y){
@@ -5634,6 +5647,7 @@ function drawTown(){
   // gathering spots (the same five in every town)
   for(const k of GOBJ_K){
     const O=GOBJ[k],X=O.x*T,Y=GROW*T;
+    if(!O.items.length)continue;
     drawGatherSpot(k,X,Y);
     {ctx.font=`800 10px ${FNT}`;const lw=ctx.measureText(O.n).width+10;ctx.fillStyle='rgba(16,26,30,.75)';rr(X+T/2-lw/2,Y+T-13,lw,13,6);ctx.fill();text(O.n,X+T/2,Y+T-6.5,10,'#fff',800)}
     {ctx.font=`800 11px ${FNT}`;const nm=O.items.map(id=>ING[id].n).join('・'),nw=ctx.measureText(nm).width+12;
@@ -5712,7 +5726,17 @@ function drawCakeWho(E,X,Y,W,H){
   }
   ctx.restore();
 }
-function evStun(x,y,s){const im=fimg('ev_stun');if(im)ctx.drawImage(im,x-s/2,y-s/2,s,s);else emoji('💫',x,y,s)}
+function evStun(x,y,s){   // dizzy: little stars circle the head, plus a spinning swirl (eyes going round)
+  const t=(S?S.t:performance.now()/1000);
+  ctx.save();ctx.translate(x,y);
+  ctx.save();ctx.scale(1,0.38);ctx.rotate(t*3.2);ctx.strokeStyle='rgba(255,255,255,.9)';ctx.lineWidth=2.2;ctx.beginPath();
+  for(let a=0;a<=Math.PI*4;a+=0.25){const r=s*0.04+a*s*0.026;a?ctx.lineTo(Math.cos(a)*r,Math.sin(a)*r):ctx.moveTo(r,0)}ctx.stroke();ctx.restore();
+  for(let k=0;k<4;k++){const a=t*4.2+k*Math.PI/2,sx=Math.cos(a)*s*0.55,sy=Math.sin(a)*s*0.2-s*0.05,z=Math.sin(a)>0?1:0.75;
+    ctx.save();ctx.translate(sx,sy);ctx.rotate(t*5+k);ctx.fillStyle=k%2?'#fff4a8':'#ffd84a';ctx.strokeStyle='rgba(120,80,0,.7)';ctx.lineWidth=1.2;ctx.beginPath();
+    for(let i=0;i<10;i++){const r=(i%2?0.07:0.17)*s*z,an=-Math.PI/2+i*Math.PI/5;i?ctx.lineTo(Math.cos(an)*r,Math.sin(an)*r):ctx.moveTo(Math.cos(an)*r,Math.sin(an)*r)}
+    ctx.closePath();ctx.fill();ctx.stroke();ctx.restore()}
+  ctx.restore();
+}
 function evtArt(E,o,X,Y,W,H,shk){
   const cx=X+W/2,cy=Y+H/2;
   if(E.k==='carrot'){const im=fimg('ev_carrot_'+(1+(((o.x*7+o.y*13)%3)+3)%3));if(!im)return false;const dw=T*1.15,dh=dw*im.naturalHeight/im.naturalWidth;ctx.drawImage(im,cx-dw/2+shk,Y+H-dh+dh*0.04,dw,dh);return true}
@@ -8406,7 +8430,7 @@ const SFX={
   mystery:t=>arp(t,[60,64,67,71,74,79],0.05,'square',.08),
   gacha:t=>{noise(t,0.35,.12,'bandpass',1200,2);arp(t+0.35,[72,76,79,84],0.06,'triangle',.14)},
   bite:t=>{osc(t,1400,0.07,'square',.12);osc(t+0.1,1400,0.07,'square',.12)},
-  tap:t=>osc(t,700+rnd(200),0.04,'square',.08),
+  tap:t=>noise(t,0.03,.07,'lowpass',500),   // a soft tick (the old high chirp sounded like a chick)
   catch:t=>arp(t,[72,76,79,84,88],0.05,'triangle',.2),
   miss:t=>osc(t,400,0.3,'triangle',.18,0,150),
   lever:t=>{noise(t,0.05,.25,'bandpass',800,2);osc(t+0.03,180,0.08,'square',.1,0,120)},

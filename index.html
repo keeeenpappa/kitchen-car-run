@@ -150,7 +150,8 @@ body.touch #pauseBtn{display:none}
 .rcards{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin:8px 0}
 .rcard{border:2px solid #ffd84a;border-radius:14px;background:rgba(16,26,30,.93);padding:8px 12px}
 .rtit{color:#ffd84a;font-weight:900;font-size:1.15em;text-align:center;margin-bottom:4px}
-.rbody,.rrow{display:flex;align-items:center;justify-content:center;gap:8px}
+.rbody,.rrow{display:flex;align-items:center;justify-content:center;gap:8px}.rrow{justify-content:flex-start}
+.nmenu{margin:6px 0}.nmenu b{display:block;margin-bottom:3px}.nmenu em{font-style:normal;font-weight:700;font-size:.85em;color:#ffd84a}.nmgrid{display:grid;grid-auto-flow:column;grid-template-rows:repeat(2,auto);grid-auto-columns:max-content;gap:3px 22px;justify-content:start}.nmi{display:flex;align-items:center;gap:7px;white-space:nowrap;font-weight:700}.nmi .fi.rpic{width:30px;height:30px;margin:0;flex:none}.nmi .remo{font-size:24px;line-height:30px;width:30px;text-align:left}
 .rrows{display:flex;flex-direction:column;gap:4px;align-items:flex-start}
 .rcell{text-align:center;font-size:.85em;font-weight:800;min-width:4.2em}
 .fi.rpic{display:block;width:52px;height:52px;margin:0 auto}
@@ -3957,7 +3958,7 @@ function nIntro(note){   // note: the second page before 1-1 (same frame as the 
   S.phase='choose';const n=S.stop+1,T0=S.next;
   showOv(`<div class="box big wide${note?' nnote':''}"><h2>${S.ch?'スポット':'ステージ'} ${nCh()}-${n}　${T0.e} ${T0.n}　<span class="rnew">${note?'おしらせ':S.ch?'このステージの料理':'新しい料理'}</span></h2>
     <div class="nbody">${note?'<div class="nmsg"><div class="rcard"><div>ステージクリア時に、<br>外に出てる材料や料理は消えてしまいます。</div><div class="ngroup">'+[['カウンター上の材料','counter'],['お皿に乗った料理','plate'],['手持ちの材料','chef']].map(([c,k])=>`<div class="nit"><div class="ncap">${c}</div><div class="nfig"><span class="fi npic fk-ni_${k}"></span><span class="fi nx fk-ni_x"></span></div></div>`).join('')+'</div></div></div>':''}<div class="rcards">${T0.nw.map(nRecipe).join('')}</div></div>
-    <p class="mut">出る料理：${T0.menu.map(r=>RECIPES[r].n).join('・')}${n===5?'　／　最後にボス客が来ます':''}</p>
+    <div class="nmenu"><b>出る料理${n===5?'<em>　最後にボス客が来ます</em>':''}</b><div class="nmgrid">${T0.menu.map(r=>`<span class="nmi">${nPic('d_'+r,RECIPES[r].e)}${RECIPES[r].n}</span>`).join('')}</div></div>
     ${NSAVE.hearts.length?`<p>ここまで ${nStars(nTotal(NSAVE))}</p>`:''}
     <div class="row"><button class="ovbtn hold autofocus" data-act="${S.ch?'chstart':n===1&&!note?'nnote':'nstart'}">${n===1&&!note&&!S.ch?'次へ':'はじめる'}（${isTouch?'長押し':OVK()}）${NET.role==='host'?'<br><span class="mut">ホストが押すと始まります</span>':''}</button><button class="ovbtn" data-act="title">タイトルへ</button></div></div>`);
 }

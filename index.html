@@ -7991,7 +7991,7 @@ function hostStart(mode){
   const nb=Math.max(0,Math.min(NET.bots||0,ROOM_CAP-1-g.length)),bl=Array.from({length:nb},(_,k)=>1+g.length+k);   // bots fill the seats after the guests
   newRun(1+g.length+nb,mode==='layout'?'layout':'preset',false,bl);
   // online: P1 is this device's pick, each guest brings its own; everyone then chooses together on the character-select screen
-  g.forEach((p,i)=>{const pl=S.players[i+1];if(pl){pl.skill=guestSkill(p);if(pl.sel)pl.sel.cur=Math.max(0,SKILL_K.indexOf(pl.skill))}});
+  g.forEach((p,i)=>{const pl=S.players[i+1];if(pl){pl.skill=guestSkill(p);pl.nick=guestNick(p);if(pl.sel)pl.sel.cur=Math.max(0,SKILL_K.indexOf(pl.skill))}});
 }
 // nickname: hiragana / katakana / letters / digits, 4 full-width characters at most (a half-width letter counts as half)
 const NICK_OK=/[ぁ-ゖー゛゜ァ-ヺヽヾA-Za-z0-9Ａ-Ｚａ-ｚ０-９]/;

@@ -3576,17 +3576,20 @@ function drawEvtHint(){
   const h=evtHint(E.k);if(!h)return;
   let best=null,bd=1e9;for(const [x,y] of evtHintTargets(E)){const d=Math.max(Math.abs(x-p.x),Math.abs(y-p.y));if(d<bd){bd=d;best=[x,y]}}
   if(!best||bd>3)return;
-  const W=GW*T,maxw=260;ctx.save();ctx.font=`800 13px ${FNT}`;
-  const lines=Math.max(1,Math.min(3,Math.ceil(ctx.measureText(h).width/(maxw-20)))),bw=Math.min(maxw,ctx.measureText(h).width+22),bh=lines*17+12;
-  let bx=best[0]*T-bw/2,by=best[1]*T-T*0.9-bh;
-  const bannerBottom=T*2.15+44;
-  if(by<bannerBottom)by=best[1]*T+T*0.9;   // no room above: put it under the thing
-  bx=Math.max(8,Math.min(W-bw-8,bx));by=Math.max(bannerBottom,Math.min(GH*T-bh-8,by));
+  const z=camZoom(),W=GW*T,H=(VH-boardH())*T,maxw=260;
+  const sx=(best[0]*T-(z!==1?CAM.x*T:0))*z,sy=(best[1]*T-(z!==1?CAM.y*T:0))*z,gap=T*0.9*z;   // the thing, in screen pixels (the world can be zoomed)
+  ctx.save();ctx.font=`800 13px ${FNT}`;
+  const tw=ctx.measureText(h).width,lines=Math.max(1,Math.min(3,Math.ceil(tw/(maxw-20)))),bw=Math.min(maxw,tw+22),bh=lines*17+12;
+  const top=T*2.15+46,forbid=[[0,0,W,top],[W-345,120,W,300]],hit=(a,b)=>a[0]<b[2]&&a[2]>b[0]&&a[1]<b[3]&&a[3]>b[1];
+  const cx=Math.max(8,Math.min(W-bw-8,sx-bw/2)),cy=Math.max(top,Math.min(H-bh-8,sy-bh/2));
+  const cand=[[cx,sy-gap-bh],[cx,sy+gap],[sx-gap-bw,cy],[sx+gap,cy]];   // above, below, left, right of it
+  let pick=cand.find(c=>c[0]>=8&&c[0]+bw<=W-8&&c[1]>=top&&c[1]+bh<=H-8&&!forbid.some(f=>hit([c[0],c[1],c[0]+bw,c[1]+bh],f)))||[cx,Math.max(top,Math.min(H-bh-8,sy+gap))];
+  const bx=pick[0],by=pick[1];
   ctx.globalAlpha=0.95;ctx.fillStyle='rgba(16,26,30,.94)';rr(bx,by,bw,bh,10);ctx.fill();ctx.strokeStyle='#ffe08a';ctx.lineWidth=2;ctx.stroke();ctx.globalAlpha=1;
   wrapText(h,bx+11,by+6+8.5,bw-20,17,13,'#ffe9a8',800,3);ctx.restore()}
 function drawEvtBanner(){
   const E=S.evt;if(!E||E.st==='idle'||S.phase!=='stop')return;
-  const warn=E.st==='warn',msg=warn?EVT_MSG[E.k]+'（あと'+Math.ceil(E.t)+'秒）':E.k==='snow'?'❄️ 吹雪！ 焚き火に材料をくべよう（火力 '+Math.round((E.fire||0)*100)+'%）':E.k==='mountain'?'⛰️ 山を登って黄金キノコで「'+(E.goldRid&&RECIPES[E.goldRid]?RECIPES[E.goldRid].n:'')+'」を作ろう':(E.k==='carrot'&&E.goldRid&&RECIPES[E.goldRid])?'🥕 にんじんを抜いて、黄金にんじんで「'+RECIPES[E.goldRid].n+'」を作ろう（にんじんが残ると、ボスの待ち時間が速く減る）':E.k==='train'?'🧳 荷物を駅へ運ぼう '+(E.by||[]).length+'/'+(E.need||0)+'（残るとボスの待ち時間が速く減る・1人は遅い、近くに仲間がいると速い）':E.k==='spring'?(E.warm>0?'♨️ ぽかぽか あと'+Math.ceil(E.warm)+'秒':'🥶 お湯が冷めた！ 桶でお湯を運ぼう（ボスの待ち時間が速く減る）'):EVT_HINT[E.k];
+  const warn=E.st==='warn',msg=warn?EVT_MSG[E.k]+'（あと'+Math.ceil(E.t)+'秒）':E.k==='snow'?'❄️ 吹雪！ 焚き火に材料をくべよう（火力 '+Math.round((E.fire||0)*100)+'%）':E.k==='mountain'?'⛰️ 山を登って黄金キノコで「'+(E.goldRid&&RECIPES[E.goldRid]?RECIPES[E.goldRid].n:'')+'」を作ろう':(E.k==='carrot'&&E.goldRid&&RECIPES[E.goldRid])?'🥕 にんじんを抜いて、黄金にんじんで「'+RECIPES[E.goldRid].n+'」を作ろう（にんじんが残ると、ボスの待ち時間が速く減る）':E.k==='train'?'🧳 荷物を駅へ運ぼう '+(E.by||[]).length+'/'+(E.need||0)+'（残るとボスの待ち時間が速く減る・1人は遅い、近くに仲間がいると速い）':E.k==='spring'?(E.warm>0?'♨️ ぽかぽか あと'+Math.ceil(E.warm)+'秒':'🥶 お湯が冷めた！ 桶でお湯を運ぼう（ボスの待ち時間が速く減る）'):(EVT_MSG[E.k]||'');
   ctx.save();ctx.font=`800 17px ${FNT}`;const w=ctx.measureText(msg).width+40,y=T*2.15;
   ctx.globalAlpha=warn?0.75+0.25*Math.sin(S.t*10):1;
   ctx.fillStyle=warn?'rgba(150,30,24,.95)':'rgba(16,40,26,.92)';rr(GW*T/2-w/2,y,w,38,12);ctx.fill();

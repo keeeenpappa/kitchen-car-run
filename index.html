@@ -610,19 +610,26 @@ const GOBJ={
   pond:{n:'釣り堀',e:'🎣',items:['fish','shrimp'],act:'fish',x:13,col:'#3d8ab3'},
   tree:{n:'木',e:'🌳',items:['apple','chestnut'],act:'mash',x:15,col:'#4f7a36'},
   log:{n:'原木',e:'🪵',items:['mushroom'],act:'timing',x:17,col:'#6b4a2f'},
-  barn:{n:'畜舎',e:'🐄',items:['milk','egg'],act:'arrows',x:19,col:'#b8834f'},
+  barn:{n:'畜舎',e:'🐄',items:[],act:'arrows',x:19,col:'#b8834f'},
   field:{n:'畑',e:'🌱',items:['potato','carrot'],act:'pull',x:21,col:'#7a5a34'},
   rock:{n:'岩場',e:'🦑',items:[],act:'fish',x:11,col:'#4a6f86'},   // 港の町だけ: イカ・貝はここ（釣り堀は魚とエビだけ）。品がない町では出ない
 };
+// 牧場: a cow and a chick, raised outside (milk and eggs come from here, not from the barn). Feed (持つ with any food), brush (hold 作業), collect with the basket (持つ).
+const FARM={
+  cow:{n:'牝牛',kid:'こうし',e:'🐄',ke:'🐮',x:5,item:'milk',grow:100,prod:38,col:'#b8834f'},
+  chick:{n:'ひよこ',adult:'にわとり',kid:'ひよこ',e:'🐔',ke:'🐥',x:7,item:'egg',grow:80,prod:26,col:'#d9b24f'}
+};
+const FARM_K=Object.keys(FARM), HU_T=80, MO_T=55, FEED=0.5, BRUSH=0.35, RDY_MAX=3;
+const newFarm=()=>Object.fromEntries(FARM_K.map(k=>[k,{g:0,hu:1,mo:1,pr:0,rd:0}]));
 const GOBJ_K=Object.keys(GOBJ);
 const GATHERABLE=new Set(Object.values(GOBJ).flatMap(o=>o.items));
 // Town Chef: what the spots give depends on the town (the rest keep the usual items). What is gathered here is never sold at that town's market.
 const GOBJ_DEF=Object.fromEntries(GOBJ_K.map(k=>[k,GOBJ[k].items.slice()]));
 const TOWN_GATHER={
-  ranch:{barn:['milk','egg','yogurt']},
+  ranch:{barn:['yogurt']},
   forest:{tree:['apple','walnut']},
   port:{rock:['squid','clam']},
-  busy:{barn:['egg','chicken']},
+  busy:{barn:['chicken']},
   mountain:{log:['mushroom','sansai','honey']},
   sweets:{tree:['apple','banana']},
 };
@@ -908,7 +915,7 @@ function buildMap(){
   bot.forEach((t,i)=>set(2+i,6,t));
   {const dx=DOOR_XS[rnd(DOOR_XS.length)];set(dx,6,'door');DOOR_FRONT=[dx,5]}   /* the door is somewhere new on the outer row every trip (never a window) */
   m[6][3].win='後'; m[6][12+TX].win='前';
-  set(MKT[0],MKT[1],'market'); for(const k of GOBJ_K)set(GOBJ[k].x,GROW,'gather',{obj:k});
+  set(MKT[0],MKT[1],'market'); for(const k of GOBJ_K)set(GOBJ[k].x,GROW,'gather',{obj:k}); for(const k of FARM_K)set(FARM[k].x,GROW,'gather',{obj:k});
   for(let x=0;x<QSPAN;x++)set(QX+x,QY,'queue',{slot:Math.round(x/QGAP)});
   for(const [x,y] of PRESET_TABLES)set(x,y,'table');
   return m;
@@ -946,7 +953,7 @@ function newRun(np,mode,test,botList){applyGather(null);
   S={np,money:40,hearts:HEART_MAX,fuel:FUEL_MAX,speed:1,dist:0,route:1,stop:0,stock:{flour:3,lettuce:2,tomato:2,rice:2},seeds:{lettuce:1,tomato:1},
     phase:'choose',view:'road',town:null,next:null,timer:0,sub:'',shops:[],cust:[],spawnT:0,
     earned:0,served:0,missed:0,totalEarned:0,totalServed:0,floats:[],map:buildMap(),players:[],
-    roadOff:0,gatherLeft:[0,0],market:[],paused:false,t:0,
+    roadOff:0,farm:newFarm(),gatherLeft:[0,0],market:[],paused:false,t:0,
     up:{cook:1,chop:1,blend:1,burn:0,pat:1,tip:1,pay:1,grow:1,yieldPlus:0,shopExtra:0,shopDisc:1,speed:1,gatherSpd:1,gatherPlus:0,drive:0,canCap:3,basketCap:4},
     upCount:{},offers:[],rerollCost:8,perfect:0,townStars:[],townIds:[],reg:null};
   S.map[4][8].item={kind:'can',water:3};
@@ -1853,7 +1860,7 @@ function solid(x,y){
     case 'counter':return c.pro!==3;   /* ★透過カウンター can be walked over */
     case 'door':return !out;
     case 'ground':return !out||y>=GH-1||!!c.item||!!evObsAt(x,y);   /* the left and right edge columns are on screen: open; only the half-shown bottom row is closed */
-    case 'gather':if(!out)return true;return !lay&&!!(GOBJ[c.obj]&&GOBJ[c.obj].items.length);   // a spot with nothing to give is not there
+    case 'gather':if(!out)return true;return !lay&&!!(FARM[c.obj]||(GOBJ[c.obj]&&GOBJ[c.obj].items.length));   // a spot with nothing to give is not there
     case 'market':return !lay;
     case 'queue':if(!out)return true;if(lay)return false;return !!waiting()[c.slot]; // only the spot where a customer stands blocks
     default:return true;
@@ -2501,6 +2508,7 @@ function doPick(p,c,tx,ty){
       if(S.phase==='stop'&&S.market.length){p.mk=true;p.menuLast='0,0';p.actT=0;p.lock=true}
       return;
     case 'gather':
+      if(FARM[c.obj]){farmPick(p,c.obj);return}
       startGather(p,c,tx,ty);return;
   }
 }
@@ -2669,6 +2677,7 @@ function doAct(p,c,tx,ty,dt){
   if(p.actKey!==key){p.actKey=key;p.actT=0}
   if(p.lock)return;
   {const o=evObsAt(tx,ty);if(o){evtAct(p,o,dt);return}}
+  if(c.t==='gather'&&FARM[c.obj]){farmBrush(p,c.obj,dt);return}
   if(c.fire){
     if(p.hold&&p.hold.kind==='ext'){p.actT+=dt;if(p.actT>=EXT_T){p.actT=0;c.fire=0;c.smoke=0;c.wet=WET_T;sfx('water');if(!S.map.some(r=>r.some(t=>t.fire)))S.fireWarn=false}}
     else say(p,'燃えている！ 消火器で消す');
@@ -2737,6 +2746,40 @@ function gatherInput(p,inp,dt){
   }
 }
 const forageMul=p=>(p.skT||0)>0&&p.skill==='forage'?2:1;   // 採りじょうず's skill
+function farmStat(k){const F=FARM[k],a=S.farm[k],ad=a.g>=1;
+  return (ad?(F.adult||F.n):F.kid)+'　おなか'+Math.round(a.hu*100)+'%　ご機嫌'+Math.round(a.mo*100)+'%　'+(ad?ING[F.item].e+'×'+a.rd:'成長'+Math.round(a.g*100)+'%')}
+function farmPick(p,k){
+  const F=FARM[k],a=S.farm&&S.farm[k];if(!a)return;
+  const b=p.hold,feed=()=>{a.hu=Math.min(1,a.hu+FEED);a.mo=Math.min(1,a.mo+0.05);sfx('put');float(F.x+.5,GROW-.2,'🍴','#fff')};
+  if(!b){say(p,farmStat(k));return}
+  if(b.kind==='basket'){
+    if(a.rd>0){
+      const room=basketCap(b)+pupN(p,'hand')-b.items.length;
+      if(room<=0){say(p,'カゴがいっぱい。冷蔵庫へ');return}
+      const n=Math.min(a.rd,room);addToBasket(p,Array(n).fill(F.item));a.rd-=n;act(p,'g_barn');sfx('catch');return}
+    if(b.items.length){
+      if(a.hu>=0.9){say(p,F.kid+'はおなかいっぱい');return}
+      b.items.pop();feed();return}
+    say(p,farmStat(k));return}
+  if(b.kind==='ing'){if(a.hu>=0.9){say(p,'おなかいっぱい');return}p.hold=null;feed();return}
+  say(p,'エサは食材（カゴの中身も可）');
+}
+function farmBrush(p,k,dt){   // hold 作業: the mood goes up
+  const a=S.farm&&S.farm[k];if(!a)return;
+  p.wkNow=2;a.mo=Math.min(1,a.mo+dt*BRUSH);p.actT+=dt;
+  if(p.actT>=0.4){p.actT=0;sfx('scrub');float(FARM[k].x+.2+Math.random()*.6,GROW-.1,'♥','#ff8fb1')}
+}
+function farmTick(dt){
+  for(const k of FARM_K){const F=FARM[k],a=S.farm[k];
+    a.hu=Math.max(0,a.hu-dt/HU_T);a.mo=Math.max(0,a.mo-dt/MO_T);
+    if(a.hu<=0)continue;                    // hungry: nothing grows
+    const r=(0.35+0.65*a.mo)*dt;            // a grumpy animal is slow
+    if(a.g<1){a.g=Math.min(1,a.g+r/F.grow);if(a.g>=1){sfx('ready');float(F.x+.5,GROW-.4,'🎉大人になった！','#ffe08a')}}
+    else if(a.rd<RDY_MAX){a.pr+=r/F.prod;if(a.pr>=1){a.pr=0;a.rd++;sfx('bell')}}
+  }
+}
+const farmEnc=()=>FARM_K.map(k=>{const a=(S.farm||{})[k]||{g:0,hu:1,mo:1,pr:0,rd:0};return [Math.round(a.g*1000),Math.round(a.hu*1000),Math.round(a.mo*1000),Math.round(a.pr*1000),a.rd]});
+function farmDec(v){const f=newFarm();if(Array.isArray(v))FARM_K.forEach((k,i)=>{const r=v[i];if(Array.isArray(r))f[k]={g:(+r[0]||0)/1000,hu:(+r[1]||0)/1000,mo:(+r[2]||0)/1000,pr:(+r[3]||0)/1000,rd:+r[4]||0}});S.farm=f}
 function gatherDone(p,n){
   const g=p.g,O=GOBJ[g.obj];
   sfx('catch');act(p,'g_'+g.obj);
@@ -3049,7 +3092,7 @@ function genMarket(town){
 // When every circle is filled: score +MSN_PT, and some ingredients of the next town go into the fridge on arrival.
 const MSN={
   serve:'料理を出す',chop:'材料を切る',cook:'コンロで焼く・煮る',wash:'皿を洗う',plant:'種を植える',harvest:'菜園で収穫する',guide:'お客さんを席に案内する',blend:'ミキサーで混ぜる',
-  g_pond:'釣り堀で採取する',g_log:'原木で採取する',g_barn:'畜舎で採取する',g_tree:'木で採取する',g_field:'畑で採取する'};
+  g_pond:'釣り堀で採取する',g_log:'原木で採取する',g_barn:'牛やひよこの世話をする（回収）',g_tree:'木で採取する',g_field:'畑で採取する'};
 const MSN_K=Object.keys(MSN);
 const MSN_COMMON=['serve','chop','cook','wash','plant'];
 const MSN_TOWN={port:'g_pond',forest:'g_log',ranch:'g_barn',busy:'guide',farm:'harvest',sweets:'blend',mountain:'g_tree',snow:'g_field',onsen:'g_barn'};
@@ -4530,6 +4573,7 @@ function update(dt){
   });
   NET.quietFx=false;
   evtUpdate(dt);
+  if(!S.guest&&S.phase==='stop'&&S.farm)farmTick(dt);
   tickFlights();
   // phase
   if(S.phase==='layout'){S.timer=S.tut?999:Math.max(0,S.timer-dt);S.layLock=Math.max(0,(S.layLock||0)-dt);if(S.tut)tutUpdate(dt)}
@@ -4981,6 +5025,21 @@ function drawStallRaw(cx,bottom,w,h,col,icon,label){
   if(label)text(label,cx,ct+(bottom-ct)/2+3,11,'#fff',800);
 }
 const sw0=(w,n)=>(w+6)/n;
+function drawFarm(k){
+  const F=FARM[k],a=S.farm&&S.farm[k];if(!a)return;
+  const X=F.x*T,Y=GROW*T,cx=X+T/2,ad=a.g>=1,t=S.t;
+  softShadow(cx,Y+T*0.8,T*0.55,10,.25);
+  ctx.fillStyle=F.col;rr(X+1,Y+T*0.26,T-2,T*0.7,10);ctx.fill();
+  ctx.fillStyle='#ecdcae';rr(X+5,Y+T*0.34,T-10,T*0.54,8);ctx.fill();
+  ctx.strokeStyle='#7a5530';ctx.lineWidth=2.5;ctx.beginPath();for(let i=0;i<4;i++){const fx=X+4+i*(T-8)/3;ctx.moveTo(fx,Y+T*0.2);ctx.lineTo(fx,Y+T*0.34)}ctx.moveTo(X+4,Y+T*0.25);ctx.lineTo(X+T-4,Y+T*0.25);ctx.stroke();
+  const bob=Math.sin(t*3+F.x)*(a.hu>0?2:0.5);
+  emoji(ad?F.e:F.ke,cx,Y+T*0.62+bob,ad?30:21);
+  if(a.hu<=0)emoji('💤',cx+14,Y+T*0.3,13);else if(a.mo<0.25)emoji('💢',cx+14,Y+T*0.3,13);
+  if(a.rd>0){const by=Y+T*0.18+Math.sin(t*5)*2;ctx.fillStyle='rgba(255,255,255,.95)';ctx.beginPath();ctx.arc(cx+17,by,11,0,7);ctx.fill();emoji(ING[F.item].e,cx+17,by+1,14);text('×'+a.rd,cx+17,by+15,10,'#fff',900)}
+  const bars=[[a.hu,'#ff9f43','🍎'],[a.mo,'#ff7fa6','♥'],[ad?a.pr:a.g,ad?'#6fc3ff':'#7bd36a',ad?ING[F.item].e:'🌱']];
+  bars.forEach((b,i)=>{const bx=X+13,by=Y-24+i*9;ctx.fillStyle='rgba(16,26,30,.8)';rr(bx-1,by-1,T-12,8,4);ctx.fill();ctx.fillStyle=i===0&&b[0]<0.25?'#ff5a4a':b[1];if(b[0]>0){rr(bx,by,Math.max(4,(T-14)*b[0]),6,3);ctx.fill()}emoji(b[2],X+7,by+3,9)});
+  const nm=ad?(F.adult||F.n):F.kid;ctx.font=`800 10px ${FNT}`;const lw=ctx.measureText(nm).width+10;ctx.fillStyle='rgba(16,26,30,.75)';rr(cx-lw/2,Y+T-13,lw,13,6);ctx.fill();text(nm,cx,Y+T-6.5,10,'#fff',800);
+}
 function drawGatherSpot(k,X,Y){
   const cx=X+T/2,t=S?S.t:0;
   if(k==='pond'){
@@ -5654,6 +5713,7 @@ function drawTown(){
      if(O.items.length<=3){ctx.fillStyle='rgba(16,26,30,.85)';rr(X+T/2-nw/2,Y-37,nw,16,8);ctx.fill();text(nm,X+T/2,Y-29,11,'#fff',800)}}
     O.items.forEach((id,j,a)=>{const sm=a.length>3,bx=X+T/2+(j-(a.length-1)/2)*(sm?21:25),by=Y-7;ctx.fillStyle='rgba(255,255,255,.92)';ctx.beginPath();ctx.arc(bx,by,sm?10:12,0,7);ctx.fill();ctx.strokeStyle='rgba(0,0,0,.25)';ctx.lineWidth=1.5;ctx.stroke();emoji(ingIc(id),bx,by+1,sm?14:17)});
   }
+  for(const k of FARM_K)drawFarm(k);
   drawQueueMat();
   drawTables(true);   // stools, then the seated customers, then the table tops (so the stool never covers a face)
   drawPlazaTiles();
@@ -8079,7 +8139,7 @@ function sendSnap(){
     ro:Math.round(S.roadOff*100),ar:S.arrT!=null&&S.arrT<ARRIVE_T?Math.round(S.arrT*100):-1,bn:S.bonus||0,pa:S.paused?1:0,pi:S.pupI==null?-1:S.pupI,o:ov.hidden||personalPause()?0:NET.ovId,
     tw:S.town?[S.town.id,Math.round(S.town.pay*100),S.town.menu.length,MODE==='casual'?S.town.menu:0]:0,nx:S.next?[S.next.id,Math.round(S.next.pay*100),S.next.menu.length,MODE==='casual'?S.next.menu:0]:0,
     up:[S.up.cook,S.up.chop,S.up.blend,S.up.burn,S.up.gatherSpd,S.up.canCap,S.up.basketCap,S.up.pay,S.up.tip].map(r2),
-    sk:ING_K.map(k=>S.stock[k]||0),sd:ING_K.map(k=>S.seeds[k]||0),gl:S.gatherLeft,ev:evtEnc(),bt:(S.bots||[]).map(i=>[i,Math.max(0,BOT_ORDERS.indexOf(S.botS&&S.botS[i]&&S.botS[i].job||''))]),dd:(S.dirtyDrops||[]).map(d=>[d.tx,d.ty,d.n||1]),
+    sk:ING_K.map(k=>S.stock[k]||0),sd:ING_K.map(k=>S.seeds[k]||0),gl:S.gatherLeft,fm:farmEnc(),ev:evtEnc(),bt:(S.bots||[]).map(i=>[i,Math.max(0,BOT_ORDERS.indexOf(S.botS&&S.botS[i]&&S.botS[i].job||''))]),dd:(S.dirtyDrops||[]).map(d=>[d.tx,d.ty,d.n||1]),
     mp:tiles,gr:ground,tb:tablesList().map(([x,y])=>{const c=S.map[y][x],it=c.item;return [x,y,it&&it.kind==='dirty'?it.cnt||1:0,c.pro||0]}),sg:S.map.flatMap((r,y)=>r.map((c,x)=>c.t==='sign'?[x,y]:null)).filter(Boolean),tea:S.map.flatMap((r,y)=>r.map((c,x)=>c.t==='teapot'?[x,y]:null)).filter(Boolean),bch:S.map.flatMap((r,y)=>r.map((c,x)=>c.t==='bench'&&c.bs===0?[x,y]:null)).filter(Boolean),
     pl:S.players.map(p=>[Math.round(p.x*100),Math.round(p.y*100),p.dx,p.dy,encItem(p.hold),p.msgT>0?p.msg:'',Math.round(Math.max(0,p.msgT)*10),
       p.menu?mk(p.menu.kind):0,p.menu?(p.menu.kind==='vault'||p.menu.kind==='warmer'?p.menu.sel+100*(p.menu.tx+30*p.menu.ty):p.menu.sel):0,Math.round((p.actT||0)*100),p.cur,
@@ -8245,7 +8305,7 @@ function applySnap(d){
   const u=Array.isArray(d.up)?d.up:[];
   S.up={cook:n(u[0])||1,chop:n(u[1])||1,blend:n(u[2])||1,burn:n(u[3]),gatherSpd:n(u[4])||1,canCap:n(u[5])||3,basketCap:n(u[6])||4,pay:n(u[7])||1,tip:n(u[8])||1};
   ING_K.forEach((k,i)=>{S.stock[k]=n((d.sk||[])[i]);S.seeds[k]=n((d.sd||[])[i])});
-  S.gatherLeft=Array.isArray(d.gl)?d.gl.map(n):[0,0];
+  S.gatherLeft=Array.isArray(d.gl)?d.gl.map(n):[0,0];farmDec(d.fm);
   S.evt=evtDec(d.ev);
   S.bots=(Array.isArray(d.bt)?d.bt:[]).map(r=>+r[0]);S.botS={};(Array.isArray(d.bt)?d.bt:[]).forEach(r=>{if(+r[1]>0)botSt(+r[0]).job=BOT_ORDERS[+r[1]]});
   S.dirtyDrops=(Array.isArray(d.dd)?d.dd:[]).slice(0,12).map(a=>({tx:n(a[0]),ty:n(a[1]),n:Math.max(1,Math.min(9,n(a[2])||1))}));

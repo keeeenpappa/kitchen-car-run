@@ -640,7 +640,7 @@ const gatherItems=(town,k)=>{if(MODE==='normal'){const sp=town&&TOWN_GATHER[town
 function gatherPick(O,k){const sp=(MODE!=='normal'&&S&&S.town&&TOWN_GATHER[S.town.id]&&TOWN_GATHER[S.town.id][k])||[];
   const w=O.items.map(id=>GOBJ_DEF[k].includes(id)?1:sp.includes(id)?3:0.6);let r=Math.random()*w.reduce((a,b)=>a+b,0);
   for(let n=0;n<w.length;n++){r-=w[n];if(r<=0)return O.items[n]}return O.items[0]}
-const gatherSet=town=>new Set(GOBJ_K.flatMap(k=>gatherItems(town,k)));
+const gatherSet=town=>new Set([...GOBJ_K.flatMap(k=>gatherItems(town,k)),...FARM_K.map(k=>FARM[k].item)]);   // the ranch's milk and eggs count as 採取 (never in the market)
 function applyGather(town){for(const k of GOBJ_K)GOBJ[k].items=gatherItems(town,k).slice();GATHERABLE.clear();for(const k of GOBJ_K)GOBJ[k].items.forEach(i=>GATHERABLE.add(i))}
 const MASH_N=8, FISH_BITE=0.7, ARW=[[0,-1,'↑'],[0,1,'↓'],[-1,0,'←'],[1,0,'→']];
 const RECIPES={

@@ -2769,13 +2769,14 @@ function farmBrush(p,k,dt){   // hold 作業: the mood goes up
   p.wkNow=2;a.mo=Math.min(1,a.mo+dt*BRUSH);p.actT+=dt;
   if(p.actT>=0.4){p.actT=0;sfx('scrub');float(FARM[k].x+.2+Math.random()*.6,GROW-.1,'♥','#ff8fb1')}
 }
+const farmMul=()=>15/SPAWN_INT[Math.max(1,Math.min(8,S.np||1))];   // more players = more customers = faster production (and a bigger store)
 function farmTick(dt){
   for(const k of FARM_K){const F=FARM[k],a=S.farm[k];
     a.hu=Math.max(0,a.hu-dt/HU_T);a.mo=Math.max(0,a.mo-dt/MO_T);
     if(a.hu<=0)continue;                    // hungry: nothing grows
     const r=(0.35+0.65*a.mo)*dt;            // a grumpy animal is slow
     if(a.g<1){a.g=Math.min(1,a.g+r/F.grow);if(a.g>=1){sfx('ready');float(F.x+.5,GROW-.4,'🎉大人になった！','#ffe08a')}}
-    else if(a.rd<RDY_MAX){a.pr+=r/F.prod;if(a.pr>=1){a.pr=0;a.rd++;sfx('bell')}}
+    else if(a.rd<Math.ceil(RDY_MAX*farmMul())){a.pr+=r*farmMul()/F.prod;if(a.pr>=1){a.pr=0;a.rd++;sfx('bell')}}
   }
 }
 const farmEnc=()=>FARM_K.map(k=>{const a=(S.farm||{})[k]||{g:0,hu:1,mo:1,pr:0,rd:0};return [Math.round(a.g*1000),Math.round(a.hu*1000),Math.round(a.mo*1000),Math.round(a.pr*1000),a.rd]});

@@ -616,8 +616,8 @@ const GOBJ={
 };
 // 牧場: a cow and a chick, raised outside (milk and eggs come from here, not from the barn). Feed (持つ with any food), brush (hold 作業), collect with the basket (持つ).
 const FARM={
-  cow:{n:'牝牛',kid:'こうし',e:'🐄',ke:'🐮',x:5,item:'milk',grow:60,prod:34,col:'#b8834f'},
-  chick:{n:'ひよこ',adult:'にわとり',kid:'ひよこ',e:'🐔',ke:'🐥',x:7,item:'egg',grow:40,prod:24,col:'#d9b24f'}
+  cow:{n:'牝牛',kid:'こうし',e:'🐄',ke:'🐮',x:5,item:'milk',grow:60,prod:28,col:'#b8834f'},
+  chick:{n:'ひよこ',adult:'にわとり',kid:'ひよこ',e:'🐔',ke:'🐥',x:7,item:'egg',grow:40,prod:20,col:'#d9b24f'}
 };
 const FARM_K=Object.keys(FARM), HU_T=80, MO_T=55, FEED=0.5, BRUSH=0.35, RDY_MAX=3;
 const newFarm=()=>Object.fromEntries(FARM_K.map(k=>[k,{g:0,hu:1,mo:1,pr:0,rd:0}]));

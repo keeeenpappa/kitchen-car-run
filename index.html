@@ -179,7 +179,7 @@ body.touch #pauseBtn{display:none}
 .pupmode .ovbtn.sel:not(.pupnext){border-color:var(--line)}
 .ovbtn.sel,.ovbtn:focus-visible{border-color:var(--truck);outline:none;background:#36545f}
 .g3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.g3>.ovbtn{text-align:left}.sbox{width:50%;min-width:560px;max-width:760px}.ctr{text-align:center}
-.ovbtn.hsel{border-color:#ffd84a;outline:none;background:#36545f}.ovbtn.gsel:not(.hsel){border-color:#7fd7ff;border-style:dashed}
+.ovbtn.hsel{border-color:#ffd84a;outline:none;background:#36545f}.bk2{min-width:156px}
 .wis{position:absolute;right:-6px;top:-9px;display:flex;pointer-events:none;z-index:3}.wis i{width:23px;height:23px;border-radius:50%;border:3px solid #fff;background:#fff;overflow:hidden;display:block;box-shadow:0 2px 4px rgba(0,0,0,.45)}.wis i+i{margin-left:-4px}.wis img{width:100%;height:100%;object-fit:cover;display:block;transform:scale(1.5);transform-origin:50% 45%}
 /* title buttons with their own tint: the chosen one keeps the yellow frame */
 .ovbtn.tc-tut{background:#3a6a8f;border-color:#5b8db3}.ovbtn.tc-start{background:#468a62;border-color:#6aa883}.ovbtn.tc-host{background:#c4854f;border-color:#e6b287}.ovbtn.tc-lobby{background:#8573b5;border-color:#b5a6dd}
@@ -3920,7 +3920,7 @@ function nTowns(){
     const tag=[v.snap?'続き '+(i+1)+'-'+v.stage:'',v.bestPt?'ベスト '+v.bestPt+'点':''].filter(Boolean).join('　')||(v.best?'':'まだ');
     return `<button class="ovbtn" data-act="ntown" data-v="${id}">${i+1}. ${T0.e} ${T0.n}${tag?'　<span class="mut">'+tag+'</span>':''}<div class="ntw"><div class="nsum">${st5(nAvg(v.bestS||v.stars))}</div><div class="ndt">${nStageRows(v.bestS||v.stars||[],0,i+1)}</div></div></button>`}).join('');
   showOv(`<div class="box big"><h2>Town Chef　${SPOTON?'Spot　':''}町を選ぶ</h2><div class="g3">${cards}</div>
-    <div class="row"><button class="ovbtn" data-act="${NET.role==='host'?'nlobby':'title'}">もどる</button>${NET.role==='host'&&NET.spotRoom?'':`<button class="ovbtn" data-act="spotsw" style="${SPOTON?'border-color:#ffd84a;color:#ffe27a':''}">Spot：${SPOTON?'オン':'オフ'}　<span class="mut" style="font-size:.85em">好きなステージを1つだけ</span></button>`}</div></div>`);
+    <div class="row"><button class="ovbtn bk2" data-act="${NET.role==='host'?'nlobby':'title'}">もどる</button>${NET.role==='host'&&NET.spotRoom?'':`<button class="ovbtn" data-act="spotsw" style="${SPOTON?'border-color:#ffd84a;color:#ffe27a':''}">Spot：${SPOTON?'オン':'オフ'}　<span class="mut" style="font-size:.85em">好きなステージを1つだけ</span></button>`}</div></div>`);
 }
 function nSnap(at){
   const keep=S.stations;delete S.stations;
@@ -3960,9 +3960,9 @@ function nStageList(id){
     const inner=`<span class="stn">${nCh()}-${n}</span><span class="stm">${st.map(r=>`<span>${dishOv(r)} ${RECIPES[r].n}</span>`).join('')}${n===5?'<span class="mut">＋ボス客</span>':''}</span><span class="stx">${b?'<span class="mut">ベスト '+b+'点</span>　':''}${st5(arr[i]||0)}</span>`;
     if(roomSpot&&open)return `<button class="ovbtn stl${i?'':' autofocus'}" data-act="chpick" data-v="${n}"><span class="stc">${pk&&pk.town===id&&pk.stage===n?'✔':''}</span>${inner}</button>`;
     return SPOTON&&open?`<button class="ovbtn hold stl${i?'':' autofocus'}" data-act="chstage" data-v="${n}">${inner}</button>`:`<div class="stl">${inner}</div>`}).join('');
-  const foot=roomSpot&&open?`<p class="mut ctr">ステージを押すとチェックが入ります。${pk?'選択中：<b>'+TOWNS[pk.town].n+' '+(Object.keys(NCHAP).indexOf(pk.town)+1)+'-'+pk.stage+'</b>':''}</p><div class="row"><button class="ovbtn hold" data-act="chgo" style="${pk?'':'opacity:.45'}">決定（${hk}）</button><button class="ovbtn" data-act="chback">もどる</button></div>`:!SPOTON?`<div class="row"><button class="ovbtn hold autofocus" data-act="nplay" data-v="${id}">遊ぶ（${hk}）</button><button class="ovbtn" data-act="chback">もどる</button></div>`
-    :open?`<p class="mut ctr">↑↓で選んで、${hk}でそのステージを始めます。客は本編より多め、強化と買い物はありません。</p><div class="row"><button class="ovbtn" data-act="chback">もどる</button></div>`
-    :`<p class="mut ctr">🔒 この町をクリアすると、Spot で遊べます。</p><div class="row"><button class="ovbtn autofocus" data-act="chback">もどる</button></div>`;
+  const foot=roomSpot&&open?`<p class="mut ctr">ステージを押すとチェックが入ります。${pk?'選択中：<b>'+TOWNS[pk.town].n+' '+(Object.keys(NCHAP).indexOf(pk.town)+1)+'-'+pk.stage+'</b>':''}</p><div class="row"><button class="ovbtn hold" data-act="chgo" style="${pk?'':'opacity:.45'}">決定（${hk}）</button><button class="ovbtn bk2" data-act="chback">もどる</button></div>`:!SPOTON?`<div class="row"><button class="ovbtn hold autofocus" data-act="nplay" data-v="${id}">遊ぶ（${hk}）</button><button class="ovbtn bk2" data-act="chback">もどる</button></div>`
+    :open?`<p class="mut ctr">↑↓で選んで、${hk}でそのステージを始めます。客は本編より多め、強化と買い物はありません。</p><div class="row"><button class="ovbtn bk2" data-act="chback">もどる</button></div>`
+    :`<p class="mut ctr">🔒 この町をクリアすると、Spot で遊べます。</p><div class="row"><button class="ovbtn autofocus bk2" data-act="chback">もどる</button></div>`;
   showOv(`<div class="box big sbox"><h2>${SPOTON?'Spot　':''}${T0.e} ${T0.n}</h2><p class="mut" style="margin:0 0 4px">各ステージで新しく出る料理</p>${rows}${foot}</div>`);
 }
 // after the character choice: everything needed is in stock, then the recipes

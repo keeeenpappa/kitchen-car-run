@@ -178,6 +178,9 @@ body.touch #pauseBtn{display:none}
 .pfr .pl{position:absolute;top:-19px;text-decoration:none;font-size:11px;font-weight:800;color:#fff;border-radius:6px;padding:0 6px;line-height:17px;text-shadow:0 1px 2px rgba(0,0,0,.5);z-index:2}
 .pupmode .ovbtn.sel:not(.pupnext){border-color:var(--line)}
 .ovbtn.sel,.ovbtn:focus-visible{border-color:var(--truck);outline:none;background:#36545f}
+.ovbtn.hsel{border-color:#ffd84a;outline:none;background:#36545f}.ovbtn.gsel:not(.hsel){border-color:#7fd7ff;border-style:dashed}
+.ovbtn.hsel .nsum{visibility:hidden}.ovbtn.hsel .ndt{display:block}
+.wis{position:absolute;right:8px;bottom:6px;display:flex;pointer-events:none}.wis i{width:23px;height:23px;border-radius:50%;border:3px solid #fff;background:#fff;overflow:hidden;display:block;box-shadow:0 2px 4px rgba(0,0,0,.45)}.wis i+i{margin-left:-4px}.wis img{width:100%;height:100%;object-fit:cover;display:block;transform:scale(1.5);transform-origin:50% 45%}
 /* title buttons with their own tint: the chosen one keeps the yellow frame */
 .ovbtn.tc-tut{background:#3a6a8f;border-color:#5b8db3}.ovbtn.tc-start{background:#468a62;border-color:#6aa883}.ovbtn.tc-host{background:#c4854f;border-color:#e6b287}.ovbtn.tc-lobby{background:#8573b5;border-color:#b5a6dd}
 .ovbtn.tc-tut.sel,.ovbtn.tc-start.sel,.ovbtn.tc-host.sel,.ovbtn.tc-lobby.sel{border-color:var(--truck);box-shadow:0 0 0 2px var(--truck),0 0 10px rgba(255,216,74,.6);filter:brightness(1.12)}
@@ -204,7 +207,7 @@ body.touch #pauseBtn{display:none}
 @media (max-height:520px){.box.choosebox{gap:5px;padding:8px 12px}.choosebox .shorthide{display:none}.choosebox .money{margin:0}.choosebox .money .mv{font-size:1.4em}
   .choosebox .cards.c3>.town{gap:2px;line-height:1.25;padding-top:6px;padding-bottom:6px}.choosebox .cards.c3 .needs{line-height:1.2}}
 @media (max-height:340px){.choosebox .foot{display:none}}
-.stl{display:flex;align-items:center;gap:12px;text-align:left;padding:8px 12px;margin:5px 0;border-radius:10px;width:100%;box-sizing:border-box}div.stl{background:rgba(255,255,255,.05)}.stn{font-weight:800;min-width:2.8em;color:#ffe27a}.stc{width:1.2em;color:#7dff9a;font-weight:900;text-align:center}.stm{display:flex;flex-wrap:wrap;gap:4px 16px;flex:1;font-weight:700;font-size:.95em;align-items:center}.stm img,.stm .fi{vertical-align:middle}.stx{margin-left:auto;white-space:nowrap;font-size:.9em}
+.stl{display:flex;align-items:center;gap:12px;text-align:left;padding:8px 12px;margin:5px 0;border-radius:10px;width:100%;box-sizing:border-box}div.stl{background:rgba(255,255,255,.05)}.stn{font-weight:800;min-width:2.8em;color:#ffe27a}.stc{width:1.4em;color:#ffd84a;font-weight:900;font-size:22px;line-height:1;font-family:sans-serif;text-shadow:0 0 3px #000;text-align:center}.stm{display:flex;flex-wrap:wrap;gap:4px 16px;flex:1;font-weight:700;font-size:.95em;align-items:center}.stm img,.stm .fi{vertical-align:middle}.stx{margin-left:auto;white-space:nowrap;font-size:.9em}
 .chm{display:flex;flex-direction:column;font-size:12.5px;font-weight:700;line-height:1.45;color:#cfe0e2}.chm>span{white-space:nowrap}
 .tgrid>.ovbtn.modebtn{padding:2px 4px;line-height:1.2}
 .roombox .row>.ovbtn{line-height:1.15}@media (max-height:520px){.box.roombox{gap:6px;padding:8px 14px}.roombox p{line-height:1.4}.roombox .lslot i{height:40px}.roombox .row>.ovbtn,.roombox .row>input{height:34px!important;padding-top:0!important;padding-bottom:0!important}.roombox h2{font-size:18px}}
@@ -4161,7 +4164,7 @@ function ovDots(arr){
     el.innerHTML=who.map(j=>{const an=SKILL_ANIMAL[S.players[j]&&S.players[j].skill]||'beaver',src=typeof CHEF_IMG_SRC==='object'?CHEF_IMG_SRC[an+'_head_front']:null;return `<i style="border-color:${PCOL[j]}">${src?`<img src="${src}" alt="">`:''}</i>`}).join('')});
   if(!ov.hidden)fitOv();   // the face row adds height to the cards, so re-fit the box to the screen
 }
-ov.addEventListener('click',e=>{const b=e.target.closest('.ovbtn');if(b&&guestLocked()){GSEL=Math.max(0,ovButtons().indexOf(b));return}if(b&&!b.classList.contains('hold'))doOv(b.dataset.act,b.dataset.v)});
+ov.addEventListener('click',e=>{const b=e.target.closest('.ovbtn');if(b&&guestLocked()){GSEL=Math.max(0,ovButtons().indexOf(b));pkMark();return}if(b&&!b.classList.contains('hold'))doOv(b.dataset.act,b.dataset.v)});
 // password boxes: half-width letters / digits only, 4 at most; Enter / Esc / up / down leave the box so the pad / keys can move again
 const nickSave=t=>{const v=cleanNick(t.value);if(v!==t.value)t.value=v;MYNICK=v;try{localStorage.setItem('kcr-nick',v)}catch(_){}};
 ov.addEventListener('compositionend',e=>{const t=e.target;if(t&&t.classList&&t.classList.contains('nickin'))nickSave(t)});
@@ -4466,6 +4469,10 @@ function overlayInput(){
     const p0=pads[0],sx=p0?p0.ax:0,sd=sx>0.6?1:sx<-0.6?-1:0,st=sd&&sd!==OVSTICK?sd:0;if(Math.abs(sx)<0.3)OVSTICK=0;else if(sd)OVSTICK=sd;
     let mv=0;if(pressed.has('ArrowRight')||pressed.has('KeyD')||(p0&&p0.edge('r'))||st===1)mv=1;if(pressed.has('ArrowLeft')||pressed.has('KeyA')||(p0&&p0.edge('l'))||st===-1)mv=-1;
     if(mv){GSEL=wrap(GSEL+mv,b.length);play('tick')}
+    if(NET.localOv==='pick'){   // town cards are 3 to a row; the stage rows go one by one
+      const vy=pressed.has('ArrowDown')||pressed.has('KeyS')||(p0&&p0.edge('d'))?1:pressed.has('ArrowUp')||pressed.has('KeyW')||(p0&&p0.edge('u'))?-1:0;
+      if(vy&&!ovVyHeld){const st=b[0]&&b[0].dataset.act==='ntown'?3:1,g=GSEL+vy*st;if(g>=0&&g<b.length){GSEL=g;play('tick')}}
+      ovVyHeld=!!vy;pkMark()}
     return}
   if(document.activeElement&&document.activeElement.tagName==='INPUT'){const q0=pads[0];if(q0&&(q0.edge('a')||q0.edge('bk'))){ovKeyGuard=true;document.activeElement.blur()}return}
   const p0=pads[0];
@@ -8206,10 +8213,28 @@ function hostFrame(dt){
   }
   // presses made while a screen was up are dropped
   if((!ov.hidden&&!personalPause())||!S)NET.inputs.forEach((r,i)=>{if(r){NET.lastPk[i]=r[3];NET.lastSw[i]=r[4];(NET.lastSk=NET.lastSk||[])[i]=+r[5]||0;(NET.lastBk=NET.lastBk||[])[i]=+r[9]||0}});
+  pkHost(dt);
   if(!S)return;
   hostRoster();
   NET.snapT-=dt; if(NET.snapT<=0){NET.snapT=1/12;sendSnap()}
   if(!ov.hidden&&!personalPause()&&performance.now()-NET.ovSentAt>2500)emitOv();
+}
+// ---- town / stage pick screens (before any game exists): the host's screen is mirrored to the guests, who move their own marker to show what they would like ----
+const wisHtml=a=>`<span class="wis">${a.map(w=>`<i data-an="${w.an}" data-c="${w.c}" style="border-color:${w.c}"></i>`).join('')}</span>`;
+function wisFill(root){for(const e of root.querySelectorAll('.wis i[data-an]')){if(e.firstChild)continue;const src=typeof CHEF_IMG_SRC==='object'?CHEF_IMG_SRC[String(e.dataset.an).replace(/[^a-z]/g,'')+'_head_front']:null;if(src){const im=document.createElement('img');im.src=src;im.alt='';e.appendChild(im)}}}
+function pkHost(dt){
+  if(!NET.room)return;
+  if(!(NET.role==='host'&&NET.picking&&!S&&!ov.hidden)){if(NET.pkOn){NET.pkOn=false;NET.ovId++;NET.room.emit('ov',{pkx:1,id:NET.ovId}).catch(()=>{})}return}
+  NET.pkOn=true;NET.pkT=(NET.pkT||0)-dt;if(NET.pkT>0)return;NET.pkT=0.2;
+  const bs=ovButtons(),gs=hostGuests().slice(0,ROOM_CAP-1);
+  const ws=bs.map(()=>[]);gs.forEach((p,j)=>{const ins=p.presence&&p.presence.in,k=Array.isArray(ins)?+ins[7]:-1;if(k>=0&&k<bs.length)ws[k].push({an:SKILL_ANIMAL[p.presence.skill]||'beaver',c:PCOL[j+1]})});
+  const sig=ws.map(a=>a.map(w=>w.an+w.c).join()).join('|')+'#'+(bs[0]?(bs[0]._id||(bs[0]._id=Math.random())):'');
+  if(sig!==ov._wsig){ov._wsig=sig;bs.forEach((b,i)=>{const o=b.querySelector('.wis');if(o)o.remove();if(ws[i].length){b.insertAdjacentHTML('beforeend',wisHtml(ws[i]))}});wisFill(ov)}
+  const c=ov.cloneNode(true);c.querySelectorAll('.wis i img').forEach(x=>x.remove());c.querySelectorAll('.sel').forEach(x=>{x.classList.remove('sel');x.classList.add('hsel')});
+  const h=c.innerHTML;
+  if(h===NET.pkHtml&&performance.now()-(NET.pkAt||0)<1500)return;
+  NET.pkHtml=h;NET.pkAt=performance.now();NET.ovId++;const id=NET.ovId,parts=[];for(let i=0;i<h.length;i+=700)parts.push(h.slice(i,i+700));
+  parts.forEach((q,k)=>NET.room.emit('ov',{id,k,n:parts.length,s:q,pk:1}).catch(()=>{}));
 }
 function hostOvChanged(html){NET.ovId++;NET.ovHtml=html;if(html)emitOv()}
 function emitOv(){
@@ -8312,6 +8337,7 @@ function guestSlots(){
   const h=NET.room.peers().find(p=>!p.sameTab&&p.presence&&p.presence.lb>0),lc=h&&Array.isArray(h.presence.lc)?h.presence.lc.map(String):[];
   return lobbySlots(lc,ROOM_CAP);
 }
+function pkMark(){if(NET.localOv!=='pick')return;const b=ovButtons();GSEL=Math.max(0,Math.min(b.length-1,GSEL));b.forEach((x,i)=>x.classList.toggle('gsel',i===GSEL));const c=b[GSEL];if(c&&c.scrollIntoView)try{c.scrollIntoView({block:'nearest'})}catch(_){}}
 function guestLocalOv(kind){
   NET.localOv=kind;NET.mirror=false;NET.shownOv=-1;
   const body=kind==='conn'?`<p>部屋に接続しています…</p><div class="row"><button class="ovbtn" data-act="title">やめる</button></div>`
@@ -8384,6 +8410,19 @@ function syncGuestOv(o){
   if(P&&P.got===P.n){if(S&&S.localPause){S.localPause=false;S.ovSave=null}paintOv(sanitizeOv(P.parts.join('')));localizeOv();NET.mirror=true;NET.shownOv=o}
 }
 function onOvMsg(m){
+  if(NET.role==='guest'&&m.data&&(m.data.pk||m.data.pkx)&&!(S&&S.guest&&S.phase)){
+    const d=m.data,id=+d.id;
+    if(d.pkx){if(NET.localOv==='pick'){NET.pkSeen=-1;guestLocalOv('wait')}return}
+    const k=+d.k,n=+d.n;if(!(n>0&&n<60&&k>=0&&k<n)||typeof d.s!=='string')return;
+    const Q=NET.pkParts=NET.pkParts||{};let P=Q[id];if(!P||P.n!==n)P=Q[id]={n,got:0,parts:[]};
+    if(P.parts[k]==null){P.parts[k]=d.s;P.got++}
+    for(const key in Q)if(+key<id-5)delete Q[key];
+    if(P.got===P.n&&id>(NET.pkSeen||-1)){NET.pkSeen=id;
+      const old=ov.querySelector('h2'),oh=old?old.textContent:'';
+      NET.localOv='pick';NET.shownOv=-1;paintOv(sanitizeOv(P.parts.join('')));NET.mirror=true;ovHold.btn=null;
+      const nh=ov.querySelector('h2');if(!nh||nh.textContent!==oh)GSEL=0;
+      localizeOv();fillFood(ov);wisFill(ov);pkMark()}
+    return}
   if(NET.role!=='guest'||(NET.hostPeer&&m.peer!==NET.hostPeer))return;
   const d=m.data||{},id=+d.id,k=+d.k,n=+d.n;
   if(!(n>0&&n<40&&k>=0&&k<n)||typeof d.s!=='string')return;
@@ -8393,7 +8432,7 @@ function onOvMsg(m){
   if(NET.wantOv===id)syncGuestOv(id);
 }
 // what the host sends is someone else's data: rebuild it with a few plain tags and attributes only
-const OV_TAGS=new Set(['DIV','H2','P','B','SPAN','BUTTON','BR','KBD','TABLE','TBODY','TR','TD','TH']);
+const OV_TAGS=new Set(['DIV','H2','P','B','SPAN','BUTTON','BR','KBD','TABLE','TBODY','TR','TD','TH','I','U']);
 function sanitizeOv(html){
   const doc=new DOMParser().parseFromString('<body>'+html+'</body>','text/html');
   const out=document.createElement('div');
@@ -8402,7 +8441,7 @@ function sanitizeOv(html){
     if(n.nodeType!==1||n.tagName==='SCRIPT'||n.tagName==='STYLE')continue;
     if(!OV_TAGS.has(n.tagName)){walk(n,dst);continue}
     const e=document.createElement(n.tagName);
-    for(const a of ['class','data-act','data-v'])if(n.hasAttribute(a))e.setAttribute(a,n.getAttribute(a).slice(0,80));
+    for(const a of ['class','data-act','data-v','data-an','data-c'])if(n.hasAttribute(a))e.setAttribute(a,n.getAttribute(a).slice(0,80));
     if(e.tagName==='BUTTON')e.type='button';
     walk(n,e);dst.appendChild(e)}};
   walk(doc.body,out);

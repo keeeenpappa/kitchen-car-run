@@ -3955,6 +3955,22 @@ function chBegin(){
   const keep=S.stations;delete S.stations;CHSNAP=JSON.stringify(S);S.stations=keep;
   nIntro();
 }
+// ---- ?dev only: jump straight to a town's boss (ready-made kitchen with every unit, 20 of each ingredient, tables out, the boss comes at once) ----
+function dbgBossTowns(){
+  const cards=Object.keys(NCHAP).map((id,i)=>`<button class="ovbtn" data-act="dbosstown" data-v="${id}" style="text-align:left">${i+1}. ${TOWNS[id].e} ${TOWNS[id].n}</button>`).join('');
+  showOv(`<div class="box big"><h2>🛠 ボスだけチェック　町を選ぶ</h2><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">${cards}</div><div class="row"><button class="ovbtn autofocus" data-act="title">もどる</button></div></div>`);
+}
+function dbgBoss(id){
+  MODE='normal';TUTSTART=false;nPick(id);
+  newRun(1,'preset',false,[]);EASY=false;
+  for(const q of S.players)q.sel=null;
+  S.ch=5;S.nt=NT;S.stop=4;S.hearts=HEART_MAX;S.money=CH_MONEY;S.next=nTown(5);
+  for(const x of townNeeds(S.next)){const I=ING[x];if(!I||I.mix)continue;S.stock[x]=Math.max(S.stock[x]||0,20);if(I.grow)S.seeds[x]=Math.max(S.seeds[x]||0,20)}
+  NSAVE={hearts:[],fails:0};
+  confirmSeats();S.nq=[];
+  arrive();hideOv();S.arrT=99;S.cust=[];S.spawnT=1e9;S.msn=null;S.grp=null;S.tkPlan=null;S.tkGot=true;S.toast=null;
+  S.sub='last';S.timer=0;   // the last order has come: the boss walks in right away
+}
 function chGo(){confirmSeats();S.nq=S.next.nw.slice();startDayLayout(S.startMode==='layout')}
 function chRetry(){S=JSON.parse(CHSNAP);MODE='normal';EASY=false;NT=S.nt;NSAVE={hearts:[],fails:0};applyTruck(TX_FOR(S.tierNp||1));rebuildStations();nIntro()}
 const chButtons=()=>`<div class="row"><button class="ovbtn autofocus" data-act="chretry">もう一度</button><button class="ovbtn" data-act="chlist">ステージを選ぶ</button><button class="ovbtn" data-act="title">タイトルへ</button></div>`;
@@ -4200,6 +4216,8 @@ function ovAction(a,v){
     ovSel=Math.max(0,TSET.bot);markSel();return}
   if(a==='botset'){TSET.bot=+v;showTitle();ovSel=Math.max(0,ovButtons().findIndex(b=>b.dataset.act==='botpick'));markSel();return}
   if(a==='ditems'){DBG_MSG='';showItemPicker();return}
+  if(a==='dboss'){dbgBossTowns();return}
+  if(a==='dbosstown'){dbgBoss(v);return}
   if(a==='dpsave'){showPresetList('save');return}
   if(a==='dpload'){showPresetList('load');return}
   if(a==='dpsaveto'){const arr=dpGet(),i=+v;arr[i]={items:TSET.items?Object.assign({},TSET.items):null,bot:TSET.bot};dpPut(arr);DBG_MSG='プリセット'+(i+1)+'に保存しました';showItemPicker();ovSel=Math.max(0,ovButtons().findIndex(b=>b.dataset.act==='dpsave'));markSel();return}
@@ -4332,7 +4350,7 @@ function showTitle(){
       `<div class="tgrid2" style="grid-template-columns:calc(8.5em - 8px) 12.5em 12.5em 1fr"><span>キャラ</span><button class="ovbtn" data-act="tchar" style="grid-column:2">${(()=>{const k=SKILLS[PSKILL[0]]?PSKILL[0]:'knife',an=SKILL_ANIMAL[k],src=typeof CHEF_IMG_SRC==='object'?CHEF_IMG_SRC[an+'_icon']:null;return (src?`<img src="${src}" alt="" style="width:26px;height:26px;vertical-align:middle"> `:SKILLS[k].e+' ')+SKILLS[k].n})()} ▾</button><input id="nickIn" class="ovbtn pwin nickin" data-act="nickfocus" maxlength="8" placeholder="ニックネーム" value="${MYNICK}" autocomplete="off" spellcheck="false" aria-label="ニックネーム" style="grid-column:3;width:100%;min-width:0;box-sizing:border-box;font-size:15px;padding:8px"><span style="grid-column:4;font-size:11px;line-height:1.35;opacity:.8;white-space:nowrap">全角4文字<br>半角英数字8文字まで</span></div>`;
     })()}
     <div id="netTitle">${netTitleHtml()}</div>
-    ${DEV?`<div class="row"><button class="ovbtn" data-act="ditems">🛠 デバッグ(${TSET.dbg?'ON':'OFF'})</button></div>`:''}
+    ${DEV?`<div class="row"><button class="ovbtn" data-act="ditems">🛠 デバッグ(${TSET.dbg?'ON':'OFF'})</button><button class="ovbtn" data-act="dboss">🛠 ボスだけチェック</button></div>`:''}
     <div style="border-bottom:1px solid var(--line);margin:2px 0 0"></div>
     <div class="tgrid"><button class="ovbtn" data-act="ghelp">遊び方・設定</button><button class="ovbtn" data-act="gacha" style="grid-column:2/4;width:21em;justify-self:start">🎫 ガチャ・スキン（チケット ${SV.t}枚）</button>${/[?&]lang=1/.test(location.search)?`<button class="ovbtn" data-act="lang" style="grid-column:auto;width:auto">🌐 ${langName()}</button>`:''}</div>
     ${GIFT_MSG?`<p class="good">${GIFT_MSG}</p>`:''}

@@ -166,6 +166,12 @@ body.touch #pauseBtn{display:none}
 .nst1{background-image:linear-gradient(90deg,#ffd84a 33%,#5a6a72 33%)}
 .nst2{background-image:linear-gradient(90deg,#ffd84a 67%,#5a6a72 67%)}
 .nst3{color:#ffd84a}
+.sg span{color:#5a6a72}.sg span.on{color:#ffd84a;text-shadow:0 0 5px rgba(255,216,74,.45)}
+.sgbig{text-align:center;font-size:2.7em;line-height:1.1;margin:4px 0 2px;letter-spacing:.05em}
+.sgrows{text-align:center;margin:2px 0 6px;font-size:.95em}.sgrows>div{line-height:1.7}.sgl{display:inline-block;margin:0 10px;white-space:nowrap;color:#cfe0e2}.sgl.cur{color:#ffe27a;font-weight:800}.sgl .sg{font-size:1.2em;vertical-align:-.05em;letter-spacing:1px}
+.score td.sub{text-align:right;color:#9fb3bd;font-size:.9em}.score td.num{text-align:right;width:90px;font-weight:800}
+.msm{text-align:center;font-size:1.1em;margin:.3em 0}.msm img.coin{width:1.15em;height:1.15em;vertical-align:-.2em}.msm .hh{color:#ff8a8a;letter-spacing:2px;font-weight:800}
+.ntw{position:relative;min-height:3.6em;margin-top:3px}.ntw .ndt{display:none;position:absolute;left:0;top:0;right:0}.ovbtn:hover .nsum,.ovbtn:focus-visible .nsum{visibility:hidden}.ovbtn:hover .ndt,.ovbtn:focus-visible .ndt{display:block}.ntw .sgrows{text-align:left;font-size:.74em;margin:0}.ntw .sgrows>div{white-space:nowrap;line-height:1.6}.ntw .sgl{margin:0 6px 0 0}.ntw .sgl .sg{letter-spacing:0}.ntw .nsum .sg{font-size:1.5em}
 .pupmode .cards{padding-top:20px}
 .pupmode .ovbtn.hold:not(.pupnext){overflow:visible}
 .pfr .pl{position:absolute;top:-19px;text-decoration:none;font-size:11px;font-weight:800;color:#fff;border-radius:6px;padding:0 6px;line-height:17px;text-shadow:0 1px 2px rgba(0,0,0,.5);z-index:2}
@@ -3674,7 +3680,9 @@ function endStop(){
   S.grp=null;S.msn=null;S.phase='result';S.stop++;S.totalEarned+=S.earned;S.totalServed+=S.served;S.cust=[];
   const perf=S.missed===0&&S.served>0;if(perf)S.perfect++;
   const tst=townStars(S.served,S.missed);S.townStars.push(tst);S.townIds.push(S.town&&S.town.id);
-  const tpts=S.earned+S.served*SERVE_PT+(perf?PERFECT_PT:0)+(msnRes&&msnRes.ok?MSN_PT:0)+grpDone*GRP_PT+(S.bossOk?BOSS_PT:0);
+  const tpts0=S.earned+S.served*SERVE_PT+(perf?PERFECT_PT:0)+(msnRes&&msnRes.ok?MSN_PT:0)+grpDone*GRP_PT+(S.bossOk?BOSS_PT:0);
+  const nPen=MODE==='normal'&&!S.ch?MISS_PT*(S.missed||0):0, tpts=Math.max(0,tpts0-nPen);
+  S.nPen=nPen;S.nMsn=msnRes&&msnRes.ok?MSN_PT:0;S.nTgt=Math.round(expCust()*((S.town&&S.town.rate)||1)*STAR_PER);
   bringInside();
   stashOutside(); // equipment set down outside in town stays behind, and is back outside at the next layout
   const lost=clearKitchen();
@@ -3790,6 +3798,7 @@ function takeUpgrade(i){
 }
 // ---------- score (score attack: best per player count, kept in this browser) ----------
 const SERVE_PT=20, PERFECT_PT=50, CLEAR_PT=300, HEART_PT=100;
+const MISS_PT=40, STAR_PER=60, STAR_BAR=[0.2,0.45,0.6,0.75,0.9];   // Town Chef: points lost per angry customer; a stage's target = customers expected x STAR_PER, the 5 stars at these shares of it
 // customers a town sends on average (the stars are measured against this)
 const expCust=()=>SERVICE/byNp(SPAWN_INT,S.np);
 // town stars: plates served against the town's customers, half a star off per angry customer
@@ -3897,7 +3906,8 @@ function nPick(id){NT=NCHAP[id]?id:'ranch';NSAVE=NALL[NT]||null}
 function nTown(n){const ch=NCHAP[NT],menu=ch.slice(0,n).flat();return Object.assign({},TOWNS[NT],{id:NT,pay:1,rate:NRATE[n-1],menu,nw:ch[n-1]})}
 function nTowns(){
   const cards=Object.keys(NCHAP).map((id,i)=>{const T0=TOWNS[id],v=NALL[id]||{};
-    return `<button class="ovbtn" data-act="ntown" data-v="${id}" style="text-align:left">${i+1}. ${T0.e} ${T0.n}<br><span class="mut">${v.snap?'続き '+(i+1)+'-'+v.stage:v.best?'クリア':'まだ'}</span>${v.best?'<br>'+nStars(v.best):''}${v.bestPt?'<br><span class="mut">ベスト '+v.bestPt+'点</span>':''}</button>`}).join('');
+    const tag=[v.snap?'続き '+(i+1)+'-'+v.stage:'',v.bestPt?'ベスト '+v.bestPt+'点':''].filter(Boolean).join('　')||(v.best?'':'まだ');
+    return `<button class="ovbtn" data-act="ntown" data-v="${id}" style="text-align:left">${i+1}. ${T0.e} ${T0.n}${tag?'　<span class="mut">'+tag+'</span>':''}<div class="ntw"><div class="nsum">${st5(nAvg(v.bestS))}</div><div class="ndt">${nStageRows(v.bestS||[],0,i+1)}</div></div></button>`}).join('');
   showOv(`<div class="box big"><h2>Town Chef　町を選ぶ</h2><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">${cards}</div>
     <div class="row"><button class="ovbtn" data-act="${NET.role==='host'?'nlobby':'title'}">もどる</button><button class="ovbtn" data-act="chmenu">スポット（好きなステージ）</button></div></div>`);
 }
@@ -4011,7 +4021,7 @@ function nIntro(note){   // note: the second page before 1-1 (same frame as the 
   showOv(`<div class="box big wide${note?' nnote':''}"><h2>${S.ch?'スポット':'ステージ'} ${nCh()}-${n}　${T0.e} ${T0.n}　<span class="rnew">${note?'おしらせ':S.ch?'このステージの料理':'新しい料理'}</span></h2>
     <div class="nbody">${note?'<div class="nmsg"><div class="rcard"><div>ステージクリア時に、<br>外に出てる材料や料理は消えてしまいます。</div><div class="ngroup">'+[['カウンター上の材料','counter'],['お皿に乗った料理','plate'],['手持ちの材料','chef']].map(([c,k])=>`<div class="nit"><div class="ncap">${c}</div><div class="nfig"><span class="fi npic fk-ni_${k}"></span><span class="fi nx fk-ni_x"></span></div></div>`).join('')+'</div></div></div>':''}<div class="rcards">${T0.nw.map(nRecipe).join('')}</div></div>
     <div class="nmenu"><b>出る料理${n===5?'<em>　最後にボス客が来ます</em>':''}</b><div class="nmgrid">${T0.menu.map(r=>`<span class="nmi">${nPic('d_'+r,RECIPES[r].e)}${RECIPES[r].n}</span>`).join('')}</div></div>
-    ${NSAVE.hearts.length?`<p>ここまで ${nStars(nTotal(NSAVE))}</p>`:''}
+    ${NSAVE.stars&&NSAVE.stars.length?nStageRows(NSAVE.stars,n):''}
     <div class="row"><button class="ovbtn hold autofocus" data-act="${S.ch?'chstart':n===1&&!note?'nnote':'nstart'}">${n===1&&!note&&!S.ch?'次へ':'はじめる'}（${isTouch?'長押し':OVK()}）${NET.role==='host'?'<br><span class="mut">ホストが押すと始まります</span>':''}</button><button class="ovbtn" data-act="title">タイトルへ</button></div></div>`);
 }
 function nGo(){
@@ -4020,33 +4030,43 @@ function nGo(){
   S.nq=S.next.nw.slice();
   if(S.stop===0){if(S.startMode==='layout')startDayLayout(true);else{hideOv();startDrive()}}else startDayLayout();
 }
-const nTotal=sv=>Math.max(0,sv.hearts.reduce((a,h)=>a+(h||0),0)-3*sv.fails);   // in thirds of a star
-function nStars(t){let h='';for(let i=0;i<5;i++)h+=`<span class="nst nst${Math.max(0,Math.min(3,t-i*3))}">★</span>`;return h}
+const nStarOf=(pts,tgt)=>{const r=tgt>0?pts/tgt:0;let k=0;for(const b of STAR_BAR)if(r>=b)k++;return k};   // 0-5 whole stars from the stage's score
+function st5(k){let h='';for(let i=1;i<=5;i++)h+=`<span${k>=i?' class="on"':''}>★</span>`;return `<span class="sg">${h}</span>`}
+function nStageRows(arr,cur,ch){ch=ch||nCh();arr=arr||[];const one=i=>`<span class="sgl${i+1===cur?' cur':''}">${ch}-${i+1} ${st5(arr[i]||0)}</span>`;
+  return `<div class="sgrows"><div>${[0,1,2].map(one).join('')}</div><div>${[3,4].map(one).join('')}</div></div>`}
+const nAvg=arr=>{let t=0;for(let i=0;i<5;i++)t+=(arr&&arr[i])||0;return Math.round(t/5)};   // a town's stars: the average of its five stages' best
 function nClear(lost,tpts,grpDone,perf){
-  const n=S.stop;NSAVE=Object.assign({hearts:[],fails:0,pts:[]},NSAVE);NSAVE.hearts[n-1]=S.hearts;
+  const n=S.stop;NSAVE=Object.assign({hearts:[],fails:0,pts:[],stars:[],bestS:[]},NSAVE);NSAVE.hearts[n-1]=S.hearts;
   tpts=tpts||0;NSAVE.pts[n-1]=tpts;   // the stage's score (the same sum as Road Trip's per-town points)
+  const sk=nStarOf(tpts,S.nTgt||0);NSAVE.stars[n-1]=sk;NSAVE.bestS[n-1]=Math.max(NSAVE.bestS[n-1]||0,sk);
   const ptsSum=NSAVE.pts.reduce((a,b)=>a+(b||0),0);
-  const parts=['売上 '+S.earned,'提供 '+S.served+'皿×'+SERVE_PT];if(perf)parts.push('ノーミス +'+PERFECT_PT);if(grpDone>0)parts.push('団体さん +'+grpDone*GRP_PT);if(S.bossOk)parts.push('ボス客 +'+BOSS_PT);
-  const money=moneyBig(),day=`<p>売上 <b>${S.earned}G</b> ／ 提供 <b>${S.served}皿</b> ／ 怒って帰った客 <b>${S.missed}人</b></p><p>残ったハート <b style="color:#ff8a8a">${'♥'.repeat(S.hearts)}</b></p>
-    <p>スコア <b style="color:#ffe27a;font-size:1.25em">${tpts}点</b>${n>1?'　<span class="mut">ここまで合計 '+ptsSum+'点</span>':''}</p><p class="mut" style="font-size:.85em">${parts.join(' ＋ ')}</p>`;
+  const rw=[['売上（チップ込み）',S.earned+'G','+'+S.earned],['提供',S.served+'皿 ×'+SERVE_PT,'+'+S.served*SERVE_PT]];
+  if(perf)rw.push(['ノーミス','','+'+PERFECT_PT]);
+  if(S.nMsn)rw.push(['ミッション達成','','+'+S.nMsn]);
+  if(grpDone>0)rw.push(['団体さん',grpDone+'組 ×'+GRP_PT,'+'+grpDone*GRP_PT]);
+  if(S.bossOk)rw.push(['ボス客','','+'+BOSS_PT]);
+  if(S.nPen)rw.push(['怒って帰ったお客さん',S.missed+'人 ×'+MISS_PT,'−'+S.nPen]);
+  const head=`<div class="sgbig">${st5(sk)}</div>${nStageRows(NSAVE.stars,n)}<div class="bigscore">${tpts}<span>点</span></div>
+    <table class="score">${rw.map(r=>`<tr><td>${r[0]}</td><td class="sub">${r[1]}</td><td class="num">${r[2]}</td></tr>`).join('')}<tr class="tot"><td>スコア</td><td></td><td class="num">${tpts}点</td></tr><tr><td>合計スコア</td><td></td><td class="num">${ptsSum}点</td></tr></table>`;
+  const foot=`<p class="msm">評判 <span class="hh">${'♥'.repeat(Math.max(0,S.hearts))+'♡'.repeat(Math.max(0,HEART_MAX-S.hearts))}</span></p><p class="msm">${coinHtml()} 所持金 ${S.money}G</p>`;
   if(n<5){
-    const total=nTotal(NSAVE);S.phase='result';nSnap('upg');
-    showOv(`<div class="box"><h2>${nCh()}-${n} クリア！</h2>${day}<p style="text-align:center">${nStars(total)}</p>${money}
+    S.phase='result';nSnap('upg');
+    showOv(`<div class="box"><h2 style="text-align:center">${nCh()}-${n} クリア！</h2>${head}${foot}
       <div class="row"><button class="ovbtn hold autofocus" data-act="upg">強化を選ぶ（${OVK()}）</button></div></div>`);
     return}
-  const locked=!rtOpen(),t=Math.max(3,nTotal(NSAVE));NSAVE.best=Math.max(NSAVE.best||0,t);
+  const locked=!rtOpen();NSAVE.best=Math.max(NSAVE.best||0,3);
   const hp=S.hearts*HEART_PT,tot=ptsSum+hp+CLEAR_PT,newBest=tot>(NSAVE.bestPt||0),bestPt=Math.max(NSAVE.bestPt||0,tot);
-  const fails=NSAVE.fails;NSAVE={best:NSAVE.best,bestPt,hearts:[],fails:0};nStore();S.phase='end';sfx('finish');ovKeyGuard=true;
-  showOv(`<div class="box"><h2>${TOWNS[NT].n} クリア！</h2>${locked?'<p class="good">🎉 Road Trip が遊べるようになりました！</p>':''}${day}<p style="text-align:center">${nStars(t)}</p>
-    <p style="text-align:center">合計スコア <b style="color:#ffe27a;font-size:1.4em">${tot}点</b>${newBest?' <span class="good">🎉ベスト更新</span>':''}</p>
-    <p class="mut" style="text-align:center;font-size:.85em">各ステージ ${ptsSum}点 ＋ 残りハート ${S.hearts}×${HEART_PT} ＋ クリアボーナス ${CLEAR_PT}</p>
-    <p class="mut" style="text-align:center">失敗 ${fails}回 ・ ベスト ${nStars(NSAVE.best)} ・ ベストスコア ${bestPt}点</p>
+  const stars=NSAVE.stars.slice(),bestS=NSAVE.bestS;NSAVE={best:NSAVE.best,bestPt,bestS,hearts:[],fails:0};nStore();S.phase='end';sfx('finish');ovKeyGuard=true;
+  showOv(`<div class="box"><h2 style="text-align:center">${TOWNS[NT].n} クリア！</h2>${locked?'<p class="good" style="text-align:center">🎉 Road Trip が遊べるようになりました！</p>':''}${head}${foot}
+    <p style="text-align:center">町の合計スコア <b style="color:#ffe27a;font-size:1.4em">${tot}点</b>${newBest?' <span class="good">🎉ベスト更新</span>':''}</p>
+    <p class="mut" style="text-align:center;font-size:.85em">各ステージ ${ptsSum}点 ＋ 残りの評判 ${S.hearts}×${HEART_PT} ＋ クリアボーナス ${CLEAR_PT}　・　ベストスコア ${bestPt}点</p>
+    <p style="text-align:center">この町の星 ${st5(nAvg(bestS))}</p>
     <div class="row"><button class="ovbtn autofocus" data-act="ntowns">町を選ぶ</button><button class="ovbtn" data-act="title">タイトルへ</button></div></div>`);
 }
 function nFail(){
-  const n=S.stop+1;NSAVE=Object.assign({hearts:[],fails:0},NSAVE);if(n>1)NSAVE.fails++;nStore();
+  const n=S.stop+1;NSAVE=Object.assign({hearts:[],fails:0},NSAVE);nStore();
   showOv(`<div class="box"><h2>評判がなくなった…</h2><p>${nCh()}-${n} をもう一度。始めた時の状態に戻ります。</p>
-    <p class="mut">${n>1?'失敗1回につき、最後の星が1つ減ります。':nCh()+'-1 の失敗は星が減りません。'}</p>
+    <p class="mut">星は、いちばん良かった結果が残ります。</p>
     <div class="row"><button class="ovbtn autofocus" data-act="nretry">もう一度</button><button class="ovbtn" data-act="title">タイトルへ</button></div></div>`);
 }
 
@@ -4235,7 +4255,7 @@ function ovAction(a,v){
   if(a==='chstart'){chGo();return}
   if(a==='chretry'){chRetry();return}
   if(a==='chlist'){const id=NT;S=null;CHSEL=null;if(NET.role==='host'){hideOv();showHostLobby()}else chStages(id);return}
-  if(a==='nnew'){NSAVE=null;nStore();nBegin();return}
+  if(a==='nnew'){const o=NSAVE;NSAVE=o&&(o.best||o.bestS)?{best:o.best,bestPt:o.bestPt,bestS:o.bestS,hearts:[],fails:0}:null;nStore();nBegin();return}
   if(a==='ncont'){   // same head count as the save (offline): straight back in; otherwise choose animals first
     if(NET.role!=='host'){let sv=null;try{sv=JSON.parse(NSAVE.snap)}catch(_){}if(sv&&sv.players.length===1+TSET.bot){nResume(null);return}}
     nBegin();NRES=true;return}

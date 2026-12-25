@@ -2912,10 +2912,13 @@ const TUT=[
   {t:p=>'←→で ほしい物を選んで、'+AL(p,'act','購入',1)+'で買おう（種も買える）',tg:()=>MKT,enter:()=>{S.tut.m0=S.money},ok:p=>S.money<S.tut.m0},
   {t:p=>'買い終わったら '+BL(p,'pick')+'（閉じる）',tg:()=>null,ok:p=>!p.mk},
   {t:p=>'次は「採取」。カゴを持ったまま、木に向かって '+BL(p,'pick')+' → '+AL(p,'act','作業')+'を連打 → 出た物を '+BL(p,'pick')+'（カゴに入れる）',tg:()=>[GOBJ.tree.x,GROW],enter:()=>{const q=S.players[0];q.hold={kind:'basket',items:[]};q.mk=false},ok:p=>!!p.hold&&p.hold.kind==='basket'&&p.hold.items.length>0},
-  // ---- ranch: feed → brush → collect an egg ----
-  {t:p=>'最後は「牧場」。食材を持って、ひよこに向かって '+BL(p,'pick')+'（エサをあげる）',tg:()=>[FARM.chick.x,GROW],enter:()=>{const q=S.players[0];q.hold=newIng('apple');q.mk=false;const a=S.farm.chick;a.hu=0.2;a.mo=0.3},ok:p=>!p.hold&&S.farm.chick.hu>=0.6},
-  {t:p=>'ひよこに向かって '+AL(p,'act','なでる',1)+'（ご機嫌が上がる）。ご機嫌がいいと早く育つ',tg:()=>[FARM.chick.x,GROW],enter:()=>{S.farm.chick.mo=0.2},ok:p=>S.farm.chick.mo>=0.7},
-  {t:p=>'大人になると卵を産む。カゴを持って、ひよこに向かって '+BL(p,'pick')+'（卵を回収）',tg:()=>[FARM.chick.x,GROW],enter:()=>{const q=S.players[0];q.hold={kind:'basket',items:[]};const a=S.farm.chick;a.g=1;a.hu=1;a.rd=Math.max(1,a.rd)},ok:p=>!!p.hold&&p.hold.kind==='basket'&&p.hold.items.includes('egg')}
+  // ---- ranch: chick = feed (one feeding fills it) → brush (3 s fills the mood) → grows (fast-forwarded) → feed → brush → lays an egg → collect ----
+  {t:p=>'最後は「牧場」。食材を持って、ひよこに向かって '+BL(p,'pick')+'（エサをあげる。1回で満腹）',tg:()=>[FARM.chick.x,GROW],enter:()=>{const q=S.players[0];q.hold=newIng('apple');q.mk=false;Object.assign(S.farm.chick,{g:0,hu:0.5,mo:0,pr:0,rd:0})},ok:p=>!p.hold&&S.farm.chick.hu>=0.99},
+  {t:p=>'ひよこに向かって '+AL(p,'act','なでる',1)+'（3秒でご機嫌が最大。ご機嫌がいいと早く育つ）',tg:()=>[FARM.chick.x,GROW],ok:p=>S.farm.chick.mo>=0.99},
+  {t:p=>'ひよこが育つのを待とう（本番は40秒。ここは早送り）',tg:()=>[FARM.chick.x,GROW],farmGrow:true,ok:p=>S.farm.chick.g>=1,wait:1.2},
+  {t:p=>'大人になった！ もう一度、食材を持ってひよこに '+BL(p,'pick')+'（エサ）',tg:()=>[FARM.chick.x,GROW],enter:()=>{const q=S.players[0];q.hold=newIng('apple');Object.assign(S.farm.chick,{hu:0.5,mo:0,pr:0,rd:0})},ok:p=>!p.hold&&S.farm.chick.hu>=0.99},
+  {t:p=>'もう一度 '+AL(p,'act','なでる',1)+'（3秒）。ご機嫌でお腹いっぱいだと、卵を産む',tg:()=>[FARM.chick.x,GROW],ok:p=>S.farm.chick.mo>=0.99,wait:0.6},
+  {t:p=>'卵を産んだ！ カゴで、ひよこに向かって '+BL(p,'pick')+'（卵を回収）',tg:()=>[FARM.chick.x,GROW],enter:()=>{const q=S.players[0];q.hold={kind:'basket',items:[]};S.farm.chick.rd=1;sfx('bell')},ok:p=>!!p.hold&&p.hold.kind==='basket'&&p.hold.items.includes('egg')}
 ];
 // the stove practice: put the next ingredient in the chef's hand (a plate that was in hand goes back to the sink: plates are limited)
 function tutHand(id){const q=S.players[0];if(!q)return;if(q.hold&&q.hold.kind==='plate')addCleanPlates(1);q.hold=id?newIng(id):null}
@@ -2959,6 +2962,7 @@ function tutUpdate(dt){
   for(const c of S.cust){c.pat=c.max;if(c.st==='eat'&&c.t>3)c.t=3}
   if(S.phase==='drive'&&!S.shops.length){const ty=SHOPTYPES[0];S.shops.push({x:FIRST_SHOP_X,type:ty,items:genShopItems(ty)})}   // missed them all: another one comes
   const st=TUT[T0.i];
+  if(st&&st.farmGrow){const f=S.farm.chick;f.g=Math.min(1,f.g+dt/3);f.hu=Math.max(f.hu,0.9)}   // the ranch step: the chick grows up in about 3 s
   if(st&&st.grow)for(const c of S.stations)if(c.t==='planter'&&c.plant&&c.plant.watered)c.plant.t+=dt*12;   // the garden step: plants grow fast
   if(!st){T0.done=true;tutFinish();return}
   if(!T0.en){T0.en=true;if(st.enter)st.enter()}

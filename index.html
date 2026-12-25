@@ -4241,6 +4241,9 @@ function doOv(a,v){
   if(a==='dtog'&&!S){dressToggle(String(v));return}
   if(a==='dok'&&!S){dressDone(true);return}
   if(a==='dback'&&!S){dressDone(false);return}
+  if(a==='kicklist'&&NET.role==='host'){kickListShow();play('confirm');return}
+  if(a==='kickpick'&&NET.role==='host'){kickAsk(+v);play('confirm');return}
+  if(a==='kickgo'&&NET.role==='host'){kickDo(+v);return}
   if(a==='pback'){paintOv(pauseHtml());if(NET.role==='guest')localizeOv();play('confirm');return}
   if(a==='skl'){cycleSkill(+v||0);const r=document.getElementById('skillRow');if(r){r.innerHTML=skillRowInner();ovSel=Math.max(0,ovButtons().findIndex(b=>b.dataset.act==='skl'&&b.dataset.v===String(v)));markSel()}play('confirm');return}
   if(a==='lang'){nextLang();return}
@@ -4350,7 +4353,7 @@ function canPause(){
 const pauseSkillHtml=()=>{
   const p=S&&S.players&&localP();if(!p)return '';const K=skillOf(p);
   return `<div class="pskill"><div class="psh"><span class="pse">${K.e}</span><b>${K.n}</b><span class="mut">のスキル</span></div><p>${K.d}</p><p class="mut">${K.now?'押すとすぐ発動':'効果 '+K.dur+'秒'}　待ち時間 ${K.cd}秒</p></div>`};
-const pauseHtml=()=>`<div class="box pbox"><h2>一時停止</h2><p class="mut">${isTouch?'':'<span class="kn" data-v="menu">'+keyName(0,'menu')+'</span> でもつづけられます。'}</p><div class="pwrap"><div class="pleft"><div class="row"><button class="ovbtn autofocus" data-act="resume">つづける</button><button class="ovbtn" data-act="ctypes">お客さんの種類</button><button class="ovbtn" data-act="title">${NET.role==='off'?'ゲームをやめてタイトルへ':'部屋を出てタイトルへ'}</button></div>${isTouch?'':devRow()}${sensRow()}${sndRow()}${viewRow()}</div>${pauseSkillHtml()}</div></div>`;
+const pauseHtml=()=>`<div class="box pbox"><h2>一時停止</h2><p class="mut">${isTouch?'':'<span class="kn" data-v="menu">'+keyName(0,'menu')+'</span> でもつづけられます。'}</p><div class="pwrap"><div class="pleft"><div class="row"><button class="ovbtn autofocus" data-act="resume">つづける</button><button class="ovbtn" data-act="ctypes">お客さんの種類</button>${NET.role==='host'?'<button class="ovbtn" data-act="kicklist">キック</button>':''}<button class="ovbtn" data-act="title">${NET.role==='off'?'ゲームをやめてタイトルへ':'部屋を出てタイトルへ'}</button></div>${isTouch?'':devRow()}${sensRow()}${sndRow()}${viewRow()}</div>${pauseSkillHtml()}</div></div>`;
 // the customer types, for the pause menu (shown on this device only)
 const CTYPE_D={normal:'特徴なし。ふつうに待って、ふつうに食べる',slow:'気が長いけど、食べるのがゆっくり（テーブルを長く使う）',hasty:'気が短いけど、早く出すとチップが多い',
   big:'食べ終わると、おかわりを頼む',family:'食事中に子どもが歩き回る。子どもの近くで「持つ」で連れ戻すまで帰れない',
@@ -4360,6 +4363,32 @@ const CTYPE_D={normal:'特徴なし。ふつうに待って、ふつうに食べ
 const ctypesHtml=()=>`<div class="box big"><h2>お客さんの種類</h2><table class="ctl ctypes">${CTYPE_K.filter(k=>k!=='boss').map(k=>{const C=CTYPE[k],ic=CICON[k],im=ic&&CUST.img[ic];
   return `<tr><td>${im?`<span class="fi fk-${ic}"></span>`:k==='normal'&&CUST.img.dog_front_base?'<span class="fi fk-dog_front_base"></span>':(C.e||'')}</td><td><b>${C.n||'ふつう'}</b></td><td>${CTYPE_D[k]||''}</td></tr>`}).join('')}</table>
   <div class="row"><button class="ovbtn autofocus" data-act="pback">もどる</button><button class="ovbtn" data-act="resume">つづける</button></div></div>`;
+// ---- host: kick a guest. The device (its browser id) cannot come back for 5 minutes ----
+const KICK_MS=5*60*1000;
+const kickedUid=u=>!!u&&!!NET.ban&&NET.ban[u]>Date.now();
+const kickedPeer=p=>!!p&&((NET.banPeer&&NET.banPeer.has(p.peer))||kickedUid(p.presence&&p.presence.uid));
+function kickPeerOf(k){for(const peer in NET.slots)if(NET.slots[peer]===k)return peer;return null}
+function kickListShow(){
+  const icon=an=>{const src=typeof CHEF_IMG_SRC==='object'&&an?CHEF_IMG_SRC[an+'_icon']:null;return src?`<img src="${src}" alt="" style="width:40px;height:40px;border-radius:8px;vertical-align:middle">`:''};
+  const rows=S.players.map((q,k)=>({q,k})).filter(({q,k})=>k>0&&!q.gone&&kickPeerOf(k)).map(({q,k})=>
+    `<button class="ovbtn" data-act="kickpick" data-v="${k}" style="display:flex;align-items:center;gap:12px;text-align:left"><span style="display:inline-block;width:10px;align-self:stretch;border-radius:5px;background:${PCOL[k]}"></span><b style="min-width:2.4em">P${k+1}</b>${icon(SKILL_ANIMAL[q.skill])}<span style="flex:1">${q.nick?q.nick.replace(/[<>&"]/g,''):'<span class="mut">（ニックネームなし）</span>'}</span></button>`).join('');
+  paintOv(`<div class="box"><h2>キック</h2><p class="mut">部屋から外す人を選びます。</p>${rows||'<p class="mut">外せる人がいません。</p>'}<div class="row"><button class="ovbtn autofocus" data-act="pback">もどる</button></div></div>`);
+}
+function kickAsk(k){
+  const q=S.players[k];if(!q||q.gone){kickListShow();return}
+  paintOv(`<div class="box"><h2>キックしますか？</h2><p><b style="color:${PCOL[k]}">P${k+1}</b>${q.nick?'　<b>'+q.nick.replace(/[<>&"]/g,'')+'</b>':''} さんを部屋から外します。<br>この端末は、5分間、この部屋に入れなくなります。</p>
+    <div class="row"><button class="ovbtn hold" data-act="kickgo" data-v="${k}">キック（${isTouch?'長押し':keyName(0,'act')+'長押し'}）</button><button class="ovbtn autofocus" data-act="kicklist">やめる</button></div></div>`);
+}
+function kickDo(k){
+  const peer=kickPeerOf(k),q=S.players[k];if(!peer||!q){kickListShow();return}
+  const pr=NET.room.peers().find(x=>x.peer===peer),uid=pr&&pr.presence&&pr.presence.uid;
+  NET.ban=NET.ban||{};NET.banPeer=NET.banPeer||new Set();
+  if(uid)NET.ban[uid]=Date.now()+KICK_MS;NET.banPeer.add(peer);
+  try{NET.room.emit('kick',{uid:uid||'',peer,min:5}).catch(()=>{})}catch(_){}
+  S.toast={text:pname(k)+' をキックしました',t:0,life:3};
+  goneSeat(k,peer);
+  resumeGame();sfx('nope');
+}
 const personalPause=()=>!!S&&!!S.localPause&&S.ovSave==null;   /* online: the pause menu is one player's own screen; the game keeps running for everyone */
 function pauseGame(){
   if(!S||S.paused||S.localPause||!canPause())return;
@@ -8000,7 +8029,8 @@ function beaconStart(){
       conn.on('data',m=>{if(!m||typeof m!=='object')return;
         if(m.t==='info')conn.send({t:'info',r:roomInfo()});
         else if(m.t==='join'){const r=roomInfo();
-          if(r.n>=ROOM_CAP&&!S)conn.send({t:'full'});
+          if(kickedUid(String(m.uid||'')))conn.send({t:'ban',min:Math.max(1,Math.ceil((NET.ban[String(m.uid)]-Date.now())/60000))});
+          else if(r.n>=ROOM_CAP&&!S)conn.send({t:'full'});
           else if(NET.pw&&String(m.pw||'')!==NET.pw)conn.send({t:'ng'});
           else conn.send({t:'ok',code:NET.code})}});
       setTimeout(()=>{try{conn.close()}catch(_){}},8000)});
@@ -8069,6 +8099,7 @@ function lobbyPick(i){
   setTimeout(()=>{const e=document.getElementById('joinPw');if(e)e.focus()},50);
 }
 function lobbyJoin(i,pw){
+  {let u=0;try{u=+localStorage.getItem('kcr-kickuntil')||0}catch(_){}if(u>Date.now()){NET.err='キックされたため、あと'+Math.max(1,Math.ceil((u-Date.now())/60000))+'分ほど、部屋には入れません';showRoomList();return}}
   const err0=t=>{const e=document.getElementById('pwErr');if(e)e.textContent=t;else{NET.err=t;showRoomList()}};
   if(!document.getElementById('pwErr')){NET.listOpen=false;clearTimeout(NET.scanT);paintOv(`<div class="box"><h2>部屋 ${i+1}</h2><p>部屋につないでいます…</p></div>`)}
   withScanner(pr=>lobbyJoinWith(pr,i,pw),()=>err0('通信がつながりませんでした。もう一度試してください。'));
@@ -8077,16 +8108,17 @@ function lobbyJoinWith(pr,i,pw){
   const err=t=>{const e=document.getElementById('pwErr');if(e)e.textContent=t;else{NET.err=t;showRoomList()}};
   const c=pr.connect(PEER_PREFIX+'lobby-'+i,{reliable:true});let done=false;
   const tm=setTimeout(()=>{if(!done){done=true;err('部屋につながりませんでした。もう一度試してください。')}},6000);
-  c.on('open',()=>{try{c.send({t:'join',pw})}catch(_){}});
+  c.on('open',()=>{try{c.send({t:'join',pw,uid:myUid()})}catch(_){}});
   c.on('data',m=>{if(done||!m)return;done=true;clearTimeout(tm);try{c.close()}catch(_){}
     if(m.t==='ok'&&m.code){scanStop();joinRoom(String(m.code))}
     else if(m.t==='ng')err('パスワードがちがいます');
     else if(m.t==='full')err('この部屋は満員です');
+    else if(m.t==='ban')err('キックされたため、あと'+(+m.min||5)+'分ほど、この部屋には入れません');
     else err('参加できませんでした')});
 }
 function hostGuests(){
   if(!NET.room)return [];
-  const ps=NET.room.peers().filter(p=>!p.sameTab&&p.kind==='viewer'&&p.presence&&p.presence.g===1);
+  const ps=NET.room.peers().filter(p=>!p.sameTab&&p.kind==='viewer'&&p.presence&&p.presence.g===1&&!kickedPeer(p));
   return ps.sort((a,b)=>NET.order.indexOf(a.peer)-NET.order.indexOf(b.peer));
 }
 // the lobby shows every seat of the room: a chef icon where someone is in, an empty frame where not, and who is still choosing
@@ -8159,7 +8191,7 @@ function goneSeat(k,peer){
   if(NET.lobby)NET.lobby.presence({host:{code:NET.code,n:S.players.filter(x=>!x.gone).length,open:true,cap:ROOM_CAP}}).catch(()=>{});
 }
 function hostRoster(){
-  const guests=NET.room.peers().filter(p=>!p.sameTab&&p.presence&&p.presence.g===1),live=new Set(guests.map(p=>p.peer));
+  const guests=NET.room.peers().filter(p=>!p.sameTab&&p.presence&&p.presence.g===1&&!kickedPeer(p)),live=new Set(guests.map(p=>p.peer));
   for(const p of guests){
     if(NET.slots[p.peer])continue;
     const k=NET.uidSlot[p.presence.uid];
@@ -8348,6 +8380,7 @@ async function joinRoom(code){
     if(NET.role!=='guest'){room.leave().catch(()=>{});return}
     NET.room=room;
     room.on('ov',onOvMsg,()=>{});
+    room.on('kick',m=>{const d=m&&m.data;if(NET.role!=='guest'||!d||String(d.uid||'')!==myUid())return;try{localStorage.setItem('kcr-kickuntil',String(Date.now()+KICK_MS))}catch(_){}leaveOnline();NET.err='ホストにキックされました。あと5分ほど、この部屋には入れません。';showTitle()},()=>{});
     room.presence({g:1,in:[0,0,0,0,0],oc:[0,'',null],uid:myUid(),skill:PSKILL[0],skn:SV.eq,nick:MYNICK}).catch(()=>{});
     if(NET.localOv==='conn')guestLocalOv('wait');
   }catch(e){if(NET.role!=='guest')return;leaveOnline();NET.err='部屋 '+code+' が見つかりませんでした。コードを確かめてください。';showTitle()}

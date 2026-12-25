@@ -7488,7 +7488,7 @@ function drawTopBar(){
   text('1回の走行',fx+8,fy+37,11,'#9db3b4',700,'left');
   text('ふつう'+FUEL_USE_TXT[1],fx+140,fy+37,11,S.speed===1?'#c9f2d2':'#6f8587',S.speed===1?800:600,'right');
   text('急ぐ'+FUEL_USE_TXT[2],fx+214,fy+37,11,S.speed===2?'#ff9c9c':'#6f8587',S.speed===2?800:600,'right');
-  {const T0=S.tut,st=T0&&!T0.done&&TUT[T0.i];if(st&&st.spd){const a=.55+.45*Math.sin(S.t*7);ctx.save();ctx.strokeStyle='#ffd84a';ctx.lineWidth=3;ctx.globalAlpha=a;rr(fx-4,fy+1,230,50,10);ctx.stroke();ctx.globalAlpha=1;ctx.globalAlpha=1;const bx=fx+112,by=fy+66;ctx.fillStyle='rgba(52,92,138,.92)';rr(bx-52,by-10,104,22,11);ctx.fill();ctx.beginPath();ctx.moveTo(bx-6,by-10);ctx.lineTo(bx,by-17);ctx.lineTo(bx+6,by-10);ctx.closePath();ctx.fill();text('ここが変わる',bx,by+1,12,'#e6f1fb',700,'center');ctx.restore()}}
+  {const T0=S.tut,st=T0&&!T0.done&&TUT[T0.i];if(st&&st.spd){const a=.55+.45*Math.sin(S.t*7);ctx.save();ctx.strokeStyle='#ffd84a';ctx.lineWidth=3;ctx.globalAlpha=a;rr(fx-4,fy+1,230,50,10);ctx.stroke();ctx.globalAlpha=1;ctx.globalAlpha=1;const bw=156,bh=33,bx=Math.min(GW*T-bw/2-2,fx+112+bw/4),by=fy+68,ax=fx+195;ctx.fillStyle='rgba(52,92,138,.95)';rr(bx-bw/2,by-bh/2,bw,bh,16);ctx.fill();ctx.beginPath();ctx.moveTo(ax-10,by-bh/2+1);ctx.lineTo(ax,fy+22);ctx.lineTo(ax+10,by-bh/2+1);ctx.closePath();ctx.fill();text('ここが変わる',bx,by+1,18,'#e6f1fb',700,'center');ctx.restore()}}
 }
 const isMine=p=>NET.role==='off'||p.i===NET.mySlot;
 // phone: the materials this town needs and how many are in the fridge, in a strip just above the customer board

@@ -2912,7 +2912,7 @@ const TUT=[  {card:'fries',hi:'ing',t:p=>(isTouch?'左下のスティック':'WA
   {t:p=>'配置ができたら '+AL(p,'act','作業',1)+'を長押しして「準備完了」（出発！）',tg:()=>null,ok:p=>S.phase==='drive',back:p=>S.phase==='layout'&&tutCounters()<=S.tut.cnt0},   // picked the counter up again
   // ---- drive: the driver's seat and the lever, then stand at the front window, a shop passes, buy something ----
   {t:p=>'走行中！ 運転席へ行こう。緑の床（レバーの手前）で右向きに '+BL(p,'pick')+'（座る）',tg:()=>LEVER_FRONT,enter:()=>{S.speed=1},ok:p=>!!p.seat},
-  {t:p=>AL(p,'act','スピード切替')+'で「急ぐ」に。急ぐと早く着くが燃料（⛽）を多く使う（右上の表示が変わる）',spd:1,tg:()=>null,ok:p=>S.speed===2},
+  {t:p=>AL(p,'act','スピード切替')+'で「急ぐ」に。急ぐと早く着いて、そのぶん営業時間が伸びる。でも燃料（⛽）を多く使う（右上の表示が変わる）',spd:1,mid:true,tg:()=>null,ok:p=>S.speed===2},
   {t:p=>'もう一度 '+AL(p,'act','スピード切替')+'で「ふつう」に戻して、'+BL(p,'pick')+'で降りる（右上の表示が戻る）。燃料は窓口のガススタンドで買える',spd:1,tg:()=>null,ok:p=>S.speed===1&&!p.seat},
   {t:p=>'右の窓口の前に立って、お店が来るのを待とう',tg:()=>tutWindow(),enter:()=>{S.money=Math.max(S.money,100)},ok:p=>S.shops.some(inWindowZone)&&nearTile(p,tutWindow(),1.8)},
   {t:p=>AL(p,'sw','切替')+'でほしい物を選んで、'+AL(p,'act','購入',1)+'で買おう',tg:()=>tutWindow(),enter:()=>{S.tut.m0=S.money},ok:p=>S.money<S.tut.m0},
@@ -2922,6 +2922,7 @@ const TUT=[  {card:'fries',hi:'ing',t:p=>(isTouch?'左下のスティック':'WA
   {t:p=>'買い終わったら '+BL(p,'pick')+'（閉じる）',tg:()=>null,ok:p=>!p.mk},
   {t:p=>'次は「採取」。カゴを持ったまま、木に向かって '+BL(p,'pick')+' → '+AL(p,'act','作業')+'を連打 → 出た物を '+BL(p,'pick')+'（カゴに入れる）',tg:()=>[GOBJ.tree.x,GROW],enter:()=>{const q=S.players[0];q.hold={kind:'basket',items:[]};q.mk=false},ok:p=>!!p.hold&&p.hold.kind==='basket'&&p.hold.items.length>0},
   // ---- ranch: chick = feed (one feeding fills it) → brush (3 s fills the mood) → grows (fast-forwarded) → feed → brush → lays an egg → collect ----
+  {t:p=>'カゴの中身を冷蔵庫へ。冷蔵庫に向かって '+BL(p,'pick')+'（材料が増える）',tg:()=>tileOf('fridge'),ok:p=>!!p.hold&&p.hold.kind==='basket'&&p.hold.items.length===0},
   {t:p=>'最後は「牧場」。食材を持って、ひよこに向かって '+BL(p,'pick')+'（エサをあげる。1回で満腹）',tg:()=>[FARM.chick.x,GROW],mid:true,enter:()=>{const q=S.players[0];q.hold=newIng('apple');q.mk=false;Object.assign(S.farm.chick,{g:0,hu:0.5,mo:0,pr:0,rd:0})},feed:true,ok:p=>!p.hold&&S.farm.chick.hu>=0.99},
   {t:p=>'ひよこに向かって '+AL(p,'act','なでる',1)+'（3秒でご機嫌が最大。ご機嫌がいいと早く育つ）',tg:()=>[FARM.chick.x,GROW],mid:true,ok:p=>S.farm.chick.mo>=0.99},
   {t:p=>'ひよこが育つのを待とう（本番は40秒。ここは早送り）',tg:()=>[FARM.chick.x,GROW],mid:true,farmGrow:true,ok:p=>S.farm.chick.g>=1,wait:1.2},

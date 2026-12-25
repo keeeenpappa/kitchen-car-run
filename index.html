@@ -3964,7 +3964,7 @@ function dbgBoss(id){
   MODE='normal';TUTSTART=false;nPick(id);
   newRun(1,'preset',false,[]);EASY=false;
   for(const q of S.players)q.sel=null;
-  S.ch=5;S.nt=NT;S.stop=4;S.hearts=HEART_MAX;S.money=CH_MONEY;S.next=nTown(5);
+  S.ch=5;S.nt=NT;S.stop=4;S.hearts=HEART_MAX;S.money=CH_MONEY;S.next=nTown(5);S.dbgB=id;
   for(const x of townNeeds(S.next)){const I=ING[x];if(!I||I.mix)continue;S.stock[x]=Math.max(S.stock[x]||0,20);if(I.grow)S.seeds[x]=Math.max(S.seeds[x]||0,20)}
   NSAVE={hearts:[],fails:0};
   confirmSeats();S.nq=[];
@@ -3973,7 +3973,7 @@ function dbgBoss(id){
 }
 function chGo(){confirmSeats();S.nq=S.next.nw.slice();startDayLayout(S.startMode==='layout')}
 function chRetry(){S=JSON.parse(CHSNAP);MODE='normal';EASY=false;NT=S.nt;NSAVE={hearts:[],fails:0};applyTruck(TX_FOR(S.tierNp||1));rebuildStations();nIntro()}
-const chButtons=()=>`<div class="row"><button class="ovbtn autofocus" data-act="chretry">もう一度</button><button class="ovbtn" data-act="chlist">ステージを選ぶ</button><button class="ovbtn" data-act="title">タイトルへ</button></div>`;
+const chButtons=()=>S.dbgB?`<div class="row"><button class="ovbtn autofocus" data-act="dbosstown" data-v="${S.dbgB}">もう一度（同じ町）</button><button class="ovbtn" data-act="dboss">町を選ぶ</button><button class="ovbtn" data-act="title">タイトルへ</button></div>`:`<div class="row"><button class="ovbtn autofocus" data-act="chretry">もう一度</button><button class="ovbtn" data-act="chlist">ステージを選ぶ</button><button class="ovbtn" data-act="title">タイトルへ</button></div>`;
 function chClear(score){
   const k=chKey(NT,S.ch,S.np),old=CHBEST[k]||0;if(score>old){CHBEST[k]=score;try{localStorage.setItem('kcr-ch',JSON.stringify(CHBEST))}catch(_){}}
   ticketGameEnd();S.phase='end';sfx('finish');ovKeyGuard=true;

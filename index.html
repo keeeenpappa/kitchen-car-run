@@ -2885,9 +2885,9 @@ const TUT=[
     tg:()=>{const p=S.players[0];if(p.hold&&p.hold.kind==='dirty')return tileOf('sink');const t=tablesList().find(([x,y])=>S.map[y][x].item&&S.map[y][x].item.kind==='dirty');return t||tileOf('sink')},
     ok:p=>((S.acts&&S.acts[0]&&S.acts[0].wash)||0)>=1},
   // ---- skill: the rabbit (a speed-up you can feel), the running meter, then the cool-down meter ----
-  {t:p=>'次は「スキル」。このキャラはウサギ（走る速さ×1.5倍）。'+AL(p,'sk','スキル')+'を押して、使ってみよう',tg:()=>null,enter:()=>{const p=S.players[0];p.skill='dash';p.skT=0;p.skCD=0},ok:p=>(p.skT||0)>0,wait:1.5},
-  {t:p=>'発動中！ 足元の輪と'+(isTouch?'右下のボタン':'頭の上の丸い印')+'が、残り時間ぶん減っていく。0になると終わり',tg:()=>null,ok:p=>(p.skT||0)<=0},
-  {t:p=>'終わると「待ち時間」。暗い印の黄色が増えて、満タン（黄色い枠）でまた使える。今は早回し',tg:()=>null,enter:()=>{const p=S.players[0];p.skCD=Math.min(p.skCD||0,9)},ok:p=>(p.skCD||0)<=0,wait:1},
+  {t:p=>'スキルを使おう。ウサギは足が速くなる。'+AL(p,'sk','スキル'),tg:()=>null,enter:()=>{const p=S.players[0];p.skill='dash';p.skT=0;p.skCD=0},ok:p=>(p.skT||0)>0,wait:1.5},
+  {t:p=>'発動中！ '+(isTouch?'右下のボタン':'頭の上の丸い印')+'が減って、0で終わり',tg:()=>null,ok:p=>(p.skT||0)<=0},
+  {t:p=>'黄色が満タンになると、また使える',tg:()=>null,enter:()=>{const p=S.players[0];p.skCD=Math.min(p.skCD||0,9)},ok:p=>(p.skCD||0)<=0,wait:1},
   // ---- the stove: frying pan (the ingredient is handed over: chop → stove → scoop). The pot is not practised here ----
   {card:'fries',hi:'chop',t:p=>'次はコンロの練習！ じゃがいもを渡したよ。まな板で切って、持とう',tg:()=>tileOf('board'),enter:()=>tutHand('potato'),ok:p=>!!p.hold&&p.hold.kind==='ing'&&p.hold.id==='potato'&&p.hold.step>=1},
   {card:'fries',hi:'cook',warn:1,t:p=>'フライパンが乗ったコンロで '+BL(p,'pick')+'（のせて焼く）',tg:()=>tutStove('pan'),ok:p=>tutOnStove('potato')},

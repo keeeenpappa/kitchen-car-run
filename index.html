@@ -4171,7 +4171,17 @@ ov.addEventListener('pointerdown',e=>{const b=e.target.closest('.ovbtn.hold');if
   holdReset();ovHold={btn:b,t:0,src:'ptr'};ovSel=Math.max(0,ovButtons().indexOf(b));markSel();try{b.setPointerCapture(e.pointerId)}catch(_){}});
 for(const ev of ['pointerup','pointercancel'])ov.addEventListener(ev,()=>{if(ovHold.src==='ptr')holdReset()});
 ov.addEventListener('contextmenu',e=>{if(e.target.closest('.ovbtn.hold'))e.preventDefault()});
+const leaveKeyName=()=>isTouch?BTN_N.sw:keyName(0,'sw');
+let leaveT=0;
+function leaveTick(dt){   // in a room, before the character select: hold B (切替) to leave it
+  const hostLb=NET.role==='host'&&!S&&document.getElementById('hostSlots'),gstW=NET.role==='guest'&&NET.localOv==='wait'&&document.getElementById('waitSlots');
+  const btn=document.getElementById('leaveBtn');
+  if(!(hostLb||gstW)||!btn||!baseInput(0).swH){leaveT=0;if(btn&&ovHold.btn!==btn)setP(btn,0);return}
+  leaveT+=dt;setP(btn,leaveT/HOLD);
+  if(leaveT>=HOLD){leaveT=0;ovHoldLock=true;setP(btn,0);doOv(btn.dataset.act)}
+}
 function ovHoldTick(dt){
+  leaveTick(dt);
   if(guestLocked())return;
   const b=ovButtons()[ovSel],keyHeld=actHeldLocal();
   if(!keyHeld)ovHoldLock=false;
@@ -7940,7 +7950,7 @@ function roomInfo(){
   let n,ch,where='',ph='メンバー待ち';
   if(S){n=S.players.length;ch=S.players.map(p=>SKILL_ANIMAL[p.skill]);where=MODE==='normal'?`ステージ ${nCh()}-${Math.min(S.stop+1,5)}`:`町 ${Math.min(S.stop+1,stopsN())}/${stopsN()}`;ph=S.phase==='stop'?(S.sub==='prep'?'準備中':'営業中'):(PHASE_N[S.phase]||'')}
   else{const g=hostGuests().slice(0,ROOM_CAP-1);n=1+g.length;ch=[SKILL_ANIMAL[PSKILL[0]]].concat(g.map(p=>SKILL_ANIMAL[p.presence.skill]||'beaver'))}
-  return {pw:!!NET.pw,n,ch,where,ph,cap:ROOM_CAP,md:MODE==='normal'?'Town Chef':MODE==='tour'?'グランドツアー':MODE==='quick'?'クイック':MODE==='score'?'スコアアタック':'Road Trip'};
+  return {pw:!!NET.pw,n,ch,where,ph,cap:ROOM_CAP,kit:NET.kit==='layout'?'自分で並べる':'おまかせ',ez:(TSET.easy==null?!TUTDONE:!!TSET.easy)?'やさしい':'ふつう',md:MODE==='normal'?'Town Chef':MODE==='tour'?'グランドツアー':MODE==='quick'?'クイック':MODE==='score'?'スコアアタック':'Road Trip'};
 }
 function beaconStart(){
   beaconStop();const my=NET.beaconRun=(NET.beaconRun||0)+1;
@@ -7949,6 +7959,7 @@ function beaconStart(){
     const pr=new Peer(PEER_PREFIX+'lobby-'+i);let ok=false;
     pr.on('open',()=>{if(NET.role!=='host'||NET.beaconRun!==my){try{pr.destroy()}catch(_){}return}ok=true;NET.beacon=pr;NET.beaconSlot=i;if(!S)showHostLobby()});
     pr.on('error',e=>{if(ok)return;try{pr.destroy()}catch(_){}tryIt(i+1)});
+    pr.on('disconnected',()=>{if(ok&&NET.role==='host'&&NET.beaconRun===my&&!pr.destroyed){try{pr.reconnect()}catch(_){}}});   // the signalling link drops now and then: without this the room vanishes from the list
     pr.on('connection',conn=>{
       conn.on('data',m=>{if(!m||typeof m!=='object')return;
         if(m.t==='info')conn.send({t:'info',r:roomInfo()});
@@ -7983,7 +7994,11 @@ function scanOnce(){
     c.on('data',m=>{if(m&&m.t==='info'&&m.r){found[i]=m.r;try{c.close()}catch(_){}}});
     c.on('error',()=>{});
   }
-  setTimeout(()=>{if(!NET.listOpen)return;NET.rooms=found;renderRooms();NET.scanT=setTimeout(scanOnce,2500)},2500);
+  setTimeout(()=>{if(!NET.listOpen)return;   // a beacon that answers late or drops one reply must not make its room blink out: a room is kept until it has been missing for 12 s
+    const now=Date.now(),seen=NET.roomSeen=NET.roomSeen||{},keep={};
+    for(const i in found)seen[i]=now;
+    for(const i in seen){if(found[i])keep[i]=found[i];else if(now-seen[i]<12000&&NET.rooms&&NET.rooms[i])keep[i]=NET.rooms[i];else delete seen[i]}
+    NET.rooms=keep;renderRooms();NET.scanT=setTimeout(scanOnce,2500)},3000);
 }
 function showRoomList(){
   NET.listOpen=true;NET.rooms=NET.rooms||{};
@@ -8000,7 +8015,7 @@ function renderRooms(force){
   const icon=an=>{const src=typeof CHEF_IMG_SRC==='object'&&an?CHEF_IMG_SRC[an+'_icon']:null;return src?`<img src="${src}" alt="">`:''};
   const h=ks.length?ks.map(i=>{const r=NET.rooms[i],n=Math.max(1,Math.min(MAXP,+r.n||1));
     return `<div class="room"><span class="rn">部屋 ${i+1}${r.pw?' <small>（パスワード付き）</small>':''}</span><span class="rp">${n}/${+r.cap||MAXP}人</span>
-      <span class="rs">${[r.md,r.where,r.ph].filter(Boolean).map(x=>String(x).replace(/[<>&"]/g,'')).join('・')}</span>
+      <span class="rs">${[['モード',r.md],['支給器具',r.kit],['難易度',r.ez]].filter(q=>q[1]).map(q=>q[0]+'：<b>'+String(q[1]).replace(/[<>&"]/g,'')+'</b>').join('　')}${[r.where,r.ph].filter(Boolean).length?'<br><small>'+[r.where,r.ph].filter(Boolean).map(x=>String(x).replace(/[<>&"]/g,'')).join('・')+'</small>':''}</span>
       <span class="rc">${(Array.isArray(r.ch)?r.ch:[]).slice(0,+r.cap||MAXP).map(a=>icon(String(a).replace(/[^a-z]/g,''))).join('')}</span>
       <button class="ovbtn hold" data-act="ljoin" data-v="${i}">参加（${ovkText()}）</button></div>`}).join('')
     :'<p class="mut">今は部屋がありません。ホストが「部屋を作る」と、ここに出ます。</p>';
@@ -8062,7 +8077,7 @@ function showHostLobby(){
     <p>あなたは <b>${MYNICK||'P1'}</b> です。この部屋のホストです。</p>
     <p>モード：<b>${MODE==='normal'?'Town Chef':MODE==='tour'?'グランドツアー':MODE==='quick'?'クイック':MODE==='score'?'スコアアタック':'Road Trip'}</b>　最大人数：<b>${ROOM_CAP}人</b><br>支給器具：<b>${NET.kit==='layout'?'自分で並べる':'おまかせ'}</b>　難易度：<b>${(TSET.easy==null?!TUTDONE:!!TSET.easy)?'やさしい':'ふつう'}</b></p><div id="hostSlots">${lobbySlots(list,ROOM_CAP)}</div>
     <p class="mut">${NET.peer?(NET.beaconSlot!=null?`ロビーに部屋を出しました。<br>フレンドはタイトルの「ロビーへ入る」から参加できます。<br>${NET.pw?'パスワード：<b>'+NET.pw.replace(/[<>&"]/g,'')+'</b>':'パスワードなし'}`:'ロビーに部屋を出しています…'):`友だちはこのページを開いて、<br>タイトルの「部屋 ${NET.code} に参加」を押します。`}</p>
-    <div class="row"><button class="ovbtn autofocus" data-act="hgo">キャラ選択へ（みんなで選ぶ）</button><button class="ovbtn" data-act="hcancel">やめる</button></div></div>`);
+    <div class="row"><button class="ovbtn autofocus" data-act="hgo">キャラ選択へ（みんなで選ぶ）</button><button class="ovbtn hold" data-act="hcancel" id="leaveBtn">部屋を出る（${leaveKeyName()}長押し）</button></div></div>`);
 }
 function hostStart(mode){
   const g=hostGuests().slice(0,ROOM_CAP-1);
@@ -8280,7 +8295,7 @@ function guestSlots(){
 function guestLocalOv(kind){
   NET.localOv=kind;NET.mirror=false;NET.shownOv=-1;
   const body=kind==='conn'?`<p>部屋に接続しています…</p><div class="row"><button class="ovbtn" data-act="title">やめる</button></div>`
-    :kind==='wait'?`<p>ホストが始めるのを待っています…</p><p class="bigscore" id="waitN">${guestCount()}<span>/${ROOM_CAP}人</span></p><div id="waitSlots">${guestSlots()}</div><div class="row"><button class="ovbtn" data-act="title">やめる</button></div>`
+    :kind==='wait'?`<p>ホストが始めるのを待っています…</p><p class="bigscore" id="waitN">${guestCount()}<span>/${ROOM_CAP}人</span></p><div id="waitSlots">${guestSlots()}</div><div class="row"><button class="ovbtn hold" data-act="title" id="leaveBtn">部屋を出る（${leaveKeyName()}長押し）</button></div>`
     :kind==='late'?`<p>このゲームはもう始まっています。次のゲームから参加してください。</p><div class="row"><button class="ovbtn" data-act="title">タイトルへ</button></div>`
     :`<p>ホストが部屋を閉じたか、通信が途切れました。</p><div class="row"><button class="ovbtn" data-act="title">タイトルへ</button></div>`;
   paintOv(`<div class="box"><h2>${kind==='lost'?'接続が切れました':NET.peer?'部屋':'部屋 '+NET.code}</h2>${body}</div>`);

@@ -179,7 +179,7 @@ body.touch #pauseBtn{display:none}
 .pupmode .ovbtn.sel:not(.pupnext){border-color:var(--line)}
 .ovbtn.sel,.ovbtn:focus-visible{border-color:var(--truck);outline:none;background:#36545f}
 .g3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.g3>.ovbtn{text-align:left}.sbox{width:50%;min-width:560px;max-width:760px}.ctr{text-align:center}
-.ovbtn.hsel{border-color:#ffd84a;outline:none;background:#36545f}.bk2{min-width:156px}
+.ovbtn.hsel{border-color:#ffd84a;outline:none;background:#36545f}.bk2{min-width:156px}.ovbtn.dis{opacity:.45;filter:grayscale(.6)}
 .wis{position:absolute;right:-6px;top:-9px;display:flex;pointer-events:none;z-index:3}.wis i{width:23px;height:23px;border-radius:50%;border:3px solid #fff;background:#fff;overflow:hidden;display:block;box-shadow:0 2px 4px rgba(0,0,0,.45)}.wis i+i{margin-left:-4px}.wis img{width:100%;height:100%;object-fit:cover;display:block;transform:scale(1.5);transform-origin:50% 45%}
 /* title buttons with their own tint: the chosen one keeps the yellow frame */
 .ovbtn.tc-tut{background:#3a6a8f;border-color:#5b8db3}.ovbtn.tc-start{background:#468a62;border-color:#6aa883}.ovbtn.tc-host{background:#c4854f;border-color:#e6b287}.ovbtn.tc-lobby{background:#8573b5;border-color:#b5a6dd}
@@ -3918,7 +3918,8 @@ function nTown(n){const ch=NCHAP[NT],menu=ch.slice(0,n).flat();return Object.ass
 function nTowns(){
   const cards=Object.keys(NCHAP).map((id,i)=>{const T0=TOWNS[id],v=NALL[id]||{};
     const tag=[v.snap?'続き '+(i+1)+'-'+v.stage:'',v.bestPt?'ベスト '+v.bestPt+'点':''].filter(Boolean).join('　')||(v.best?'':'まだ');
-    return `<button class="ovbtn" data-act="ntown" data-v="${id}">${i+1}. ${T0.e} ${T0.n}${tag?'　<span class="mut">'+tag+'</span>':''}<div class="ntw"><div class="nsum">${st5(nAvg(v.bestS||v.stars))}</div><div class="ndt">${nStageRows(v.bestS||v.stars||[],0,i+1)}</div></div></button>`}).join('');
+    const lock=SPOTON&&NET.role==='host'&&!chOpen(id);
+    return `<button class="ovbtn${lock?' dis':''}" data-act="${lock?'nlock':'ntown'}" data-v="${id}">${lock?'🔒 ':''}${i+1}. ${T0.e} ${T0.n}${tag?'　<span class="mut">'+tag+'</span>':''}<div class="ntw"><div class="nsum">${st5(nAvg(v.bestS||v.stars))}</div><div class="ndt">${nStageRows(v.bestS||v.stars||[],0,i+1)}</div></div></button>`}).join('');
   showOv(`<div class="box big"><h2>Town Chef　${SPOTON?'Spot　':''}町を選ぶ</h2><div class="g3">${cards}</div>
     <div class="row"><button class="ovbtn bk2" data-act="${NET.role==='host'?'nlobby':'title'}">もどる</button>${NET.role==='host'&&NET.spotRoom?'':`<button class="ovbtn" data-act="spotsw" style="${SPOTON?'border-color:#ffd84a;color:#ffe27a':''}">Spot：${SPOTON?'オン':'オフ'}　<span class="mut" style="font-size:.85em">好きなステージを1つだけ</span></button>`}</div></div>`);
 }
@@ -4294,6 +4295,7 @@ function ovAction(a,v){
   if(a==='nstart'){nGo();return}
   if(a==='tstart'&&MODE==='normal'){nTowns();return}
   if(a==='ntowns'){MODE='normal';S=null;if(NET.role==='host'){hideOv();showHostLobby()}else nTowns();return}
+  if(a==='nlock'){sfx('nope');return}   // an online Spot room: a town the host has not cleared cannot be picked
   if(a==='ntown'){CHSEL=null;MODE='normal';nStageList(v);return}
   if(a==='nplay'){CHSEL=null;MODE='normal';nPick(v);if(NSAVE&&NSAVE.snap)nMenu();else nBegin();return}
   if(a==='tstart'){newRun(1+TSET.bot,TSET.kit,TSET.bot>0)}   // player 1 + the chosen number of bots

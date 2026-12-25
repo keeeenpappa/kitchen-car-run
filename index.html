@@ -2867,31 +2867,22 @@ function serve(p,tx,ty,c){
 const tileOf=t=>{for(let y=1;y<=6;y++)for(let x=1;x<=16+TX;x++)if(S.map[y][x].t===t)return [x,y];return null};
 const tileItem=t=>{const g=tileOf(t);return g?S.map[g[1]][g[0]].item:null};
 const nearTile=(p,g,d)=>!!g&&Math.hypot(p.x-(g[0]+.5),p.y-(g[1]+.5))<d;
-const tutCust=()=>S.cust.find(c=>c.order==='bakedapple');
-const TUT=[
-  {card:'bakedapple',hi:'ing',t:p=>(isTouch?'左下のスティック':'WASDキー（ゲームパッドはスティック）')+'で、冷蔵庫の前まで歩こう',tg:()=>tileOf('fridge'),ok:p=>nearTile(p,tileOf('fridge'),1.7)},
-  {card:'bakedapple',hi:'ing',t:p=>'冷蔵庫に向かって '+BL(p,'pick')+' → 「りんご」を選んで決定',tg:()=>tileOf('fridge'),ok:p=>!!p.hold&&p.hold.kind==='ing'&&p.hold.id==='apple'},
-  {card:'bakedapple',hi:'chop',t:p=>'まな板に向かって '+BL(p,'pick')+'（りんごを置く）',tg:()=>tileOf('board'),ok:p=>{const i=tileItem('board');return !!i&&i.id==='apple'}},
-  {card:'bakedapple',hi:'chop',t:p=>AL(p,'act','作業',1)+'を長押しして、りんごを切ろう',tg:()=>tileOf('board'),ok:p=>{const i=tileItem('board');return !!i&&i.id==='apple'&&i.step>=1}},
-  {card:'bakedapple',hi:'chop',t:p=>'切れたら '+BL(p,'pick')+'（りんごを持つ）',tg:()=>tileOf('board'),ok:p=>!!p.hold&&p.hold.kind==='ing'&&p.hold.id==='apple'&&p.hold.step>=1},
-  {card:'bakedapple',hi:'cook',warn:1,t:p=>'オーブンに向かって '+BL(p,'pick')+'（りんごを入れて焼く。フライパンや鍋は、コンロに乗せて同じように使う）',tg:()=>tileOf('oven'),ok:p=>{const i=tileItem('oven');return !!i&&i.id==='apple'}},
-  {card:'bakedapple',hi:'dish',warn:1,t:p=>'焼けるまでの間に、シンクで '+BL(p,'pick')+'（きれいな皿を1枚取る）',tg:()=>tileOf('sink'),ok:p=>!!p.hold&&p.hold.kind==='plate'},
-  {card:'bakedapple',hi:'dish',warn:1,t:p=>'皿を持ったまま、オーブンで '+BL(p,'pick')+'（焼けたら皿にすくう。焼けるまで待つ）',tg:()=>tileOf('oven'),ok:p=>isDish(p.hold)},
-  {t:p=>'お客さんが来た！ 列の先頭で '+BL(p,'pick')+'（席へ案内する）',tg:()=>[Math.floor(qCX(0)),QY],enter:()=>{S.cust.push({type:'normal',order:'bakedapple',pat:999,max:999,hue:rnd(360),an:pickAnimal(),st:'wait',by:-1,tx:0,ty:0,t:0});sfx('bell')},
+const tutCust=()=>S.cust.find(c=>c.order==='fries');
+const TUT=[  {card:'fries',hi:'ing',t:p=>(isTouch?'左下のスティック':'WASDキー（ゲームパッドはスティック）')+'で、冷蔵庫の前まで歩こう',tg:()=>tileOf('fridge'),ok:p=>nearTile(p,tileOf('fridge'),1.7)},
+  {card:'fries',hi:'ing',t:p=>'冷蔵庫に向かって '+BL(p,'pick')+' → 「じゃがいも」を選んで決定',tg:()=>tileOf('fridge'),ok:p=>!!p.hold&&p.hold.kind==='ing'&&p.hold.id==='potato'},
+  {card:'fries',hi:'chop',t:p=>'まな板に向かって '+BL(p,'pick')+'（じゃがいもを置く）',tg:()=>tileOf('board'),ok:p=>{const i=tileItem('board');return !!i&&i.id==='potato'}},
+  {card:'fries',hi:'chop',t:p=>AL(p,'act','作業',1)+'を長押しして、切ろう',tg:()=>tileOf('board'),ok:p=>{const i=tileItem('board');return !!i&&i.id==='potato'&&i.step>=1}},
+  {card:'fries',hi:'chop',t:p=>'切れたら '+BL(p,'pick')+'（持つ）',tg:()=>tileOf('board'),ok:p=>!!p.hold&&p.hold.kind==='ing'&&p.hold.id==='potato'&&p.hold.step>=1},
+  {card:'fries',hi:'cook',warn:1,t:p=>'フライパンが乗ったコンロで '+BL(p,'pick')+'（のせて焼く。鍋やオーブンも同じように使う）',tg:()=>tutStove('pan'),ok:p=>tutOnStove('potato')},
+  {card:'fries',hi:'dish',warn:1,t:p=>'焼けるまでの間に、シンクで '+BL(p,'pick')+'（きれいな皿を1枚取る）',tg:()=>tileOf('sink'),ok:p=>!!p.hold&&p.hold.kind==='plate'},
+  {card:'fries',hi:'dish',warn:1,t:p=>'皿を持ったまま、フライパンで '+BL(p,'pick')+'（焼けたら皿にすくう。焼けるまで待つ）',tg:()=>tutStove('pan'),ok:p=>isDish(p.hold)&&p.hold.items.every(i=>!!ihow(i))},
+  {t:p=>'お客さんが来た！ 列の先頭で '+BL(p,'pick')+'（席へ案内する）',tg:()=>[Math.floor(qCX(0)),QY],enter:()=>{S.cust.push({type:'normal',order:'fries',pat:999,max:999,hue:rnd(360),an:pickAnimal(),st:'wait',by:-1,tx:0,ty:0,t:0});sfx('bell')},
     ok:p=>{const c=tutCust();return !!c&&c.st!=='wait'}},
   {t:p=>'空いているテーブルで '+BL(p,'pick')+'（お客さんを座らせる）',tg:()=>tablesList()[0]||null,ok:p=>{const c=tutCust();return !!c&&(c.st==='seat'||c.st==='eat'||c.st==='leave')}},
   {t:p=>'料理を持って、お客さんのテーブルで '+BL(p,'pick')+'（出す）',tg:()=>{const c=tutCust();return c&&c.st==='seat'?[c.tx,c.ty]:(tablesList()[0]||null)},ok:p=>S.served>0},
   {t:p=>'食べ終わると皿が汚れて残る。テーブルで '+BL(p,'pick')+'（皿を持つ）→ シンクで '+AL(p,'act','洗う',1),
     tg:()=>{const p=S.players[0];if(p.hold&&p.hold.kind==='dirty')return tileOf('sink');const t=tablesList().find(([x,y])=>S.map[y][x].item&&S.map[y][x].item.kind==='dirty');return t||tileOf('sink')},
     ok:p=>((S.acts&&S.acts[0]&&S.acts[0].wash)||0)>=1},
-  // ---- skill: the rabbit (a speed-up you can feel), the running meter, then the cool-down meter ----
-  {t:p=>'スキルを使おう。ウサギは足が速くなる。'+AL(p,'sk','スキル'),tg:()=>null,enter:()=>{const p=S.players[0];p.skill='dash';p.skT=0;p.skCD=0},ok:p=>(p.skT||0)>0,wait:1.5},
-  {t:p=>'発動中！ '+(isTouch?'右下のボタン':'頭の上の丸い印')+'が減って、0で終わり',tg:()=>null,ok:p=>(p.skT||0)<=0},
-  {t:p=>'黄色が満タンになると、また使える',tg:()=>null,enter:()=>{const p=S.players[0];p.skCD=Math.min(p.skCD||0,9)},ok:p=>(p.skCD||0)<=0,wait:1},
-  // ---- the stove: frying pan (the ingredient is handed over: chop → stove → scoop). The pot is not practised here ----
-  {card:'fries',hi:'chop',t:p=>'次はコンロの練習！ じゃがいもを渡したよ。まな板で切って、持とう',tg:()=>tileOf('board'),enter:()=>tutHand('potato'),ok:p=>!!p.hold&&p.hold.kind==='ing'&&p.hold.id==='potato'&&p.hold.step>=1},
-  {card:'fries',hi:'cook',warn:1,t:p=>'フライパンが乗ったコンロで '+BL(p,'pick')+'（のせて焼く）',tg:()=>tutStove('pan'),ok:p=>tutOnStove('potato')},
-  {card:'fries',hi:'dish',warn:1,t:p=>'シンクで皿を取って、焼けたらフライパンで '+BL(p,'pick')+'（すくう）',tg:()=>{const p=S.players[0];return p.hold&&p.hold.kind==='plate'?tutStove('pan'):tileOf('sink')},wait:3,ok:p=>isDish(p.hold)&&p.hold.items.every(i=>!!ihow(i))},
   // ---- prep: bowl → water → mixer (flour) → oven → warmer ----
   {t:p=>'次は「下拵え」（パンを作る）。冷蔵庫に向かって '+BL(p,'pick')+' → 「小麦粉」を選んで決定',tg:()=>tileOf('fridge'),enter:()=>tutHand(null),ok:p=>!!p.hold&&p.hold.kind==='ing'&&p.hold.id==='flour'},
   {t:p=>'ミキサーに向かって '+BL(p,'pick')+'（セットしてあるボウルに、小麦粉を入れる）',tg:()=>tileOf('blender'),ok:p=>{const i=tileItem('blender');return !!i&&i.kind==='mix'&&i.items.includes('flour')}},
@@ -2911,14 +2902,18 @@ const TUT=[
   {t:p=>'じょうろを持ったまま、植えた菜園で '+BL(p,'pick')+'（水をあげる）。水がないと育たない',tg:()=>tutPlanted(),ok:p=>{const g=tutPlanted();return !!g&&S.map[g[1]][g[0]].plant.watered}},
   {t:p=>'育つのを待とう（本番は45秒。ここは早送り）',tg:()=>tutPlanted(),grow:true,ok:p=>{const g=tutPlanted();return !!g&&S.map[g[1]][g[0]].plant.t>=ING[S.map[g[1]][g[0]].plant.id].grow}},
   {t:p=>'実った！ 菜園に向かって '+BL(p,'pick')+'（収穫。じょうろを持ったままでOK）→ 冷蔵庫の材料が増える',tg:()=>tutPlanted(),enter:()=>{S.tut.l0=S.stock.lettuce||0},ok:p=>(S.stock.lettuce||0)>S.tut.l0},
+  // ---- skill: the rabbit (a speed-up you can feel), the running meter, then the cool-down meter ----
+  {t:p=>'スキルを使おう。ウサギは足が速くなる。'+AL(p,'sk','スキル'),tg:()=>null,enter:()=>{const p=S.players[0];p.skill='dash';p.skT=0;p.skCD=0},ok:p=>(p.skT||0)>0,wait:1.5},
+  {t:p=>'発動中！ '+(isTouch?'右下のボタン':'頭の上の丸い印')+'が減って、0で終わり',tg:()=>null,ok:p=>(p.skT||0)<=0},
+  {t:p=>'黄色が満タンになると、また使える',tg:()=>null,enter:()=>{const p=S.players[0];p.skCD=Math.min(p.skCD||0,9)},ok:p=>(p.skCD||0)<=0,wait:1},
   // ---- layout: a counter waits outside; set it down in the truck, then 準備完了 ----
   {t:p=>'次は「配置」。外に置いてあるカウンターに向かって '+BL(p,'pick')+'（持つ）',tg:()=>tutOutsideItem(),enter:()=>tutToLayout(),ok:p=>holdsFurn(p)},
   {t:p=>'トラックの空いている床に向かって '+BL(p,'pick')+'（置く）。ドアの前はあけておく',tg:()=>tutFreeFloor(),ok:p=>!holdsFurn(p)&&tutCounters()>S.tut.cnt0,back:p=>!holdsFurn(p)&&tutCounters()<=S.tut.cnt0},   // set it down outside / lost it: back to picking it up
   {t:p=>'配置ができたら '+AL(p,'act','作業',1)+'を長押しして「準備完了」（出発！）',tg:()=>null,ok:p=>S.phase==='drive',back:p=>S.phase==='layout'&&tutCounters()<=S.tut.cnt0},   // picked the counter up again
   // ---- drive: the driver's seat and the lever, then stand at the front window, a shop passes, buy something ----
   {t:p=>'走行中！ 運転席へ行こう。緑の床（レバーの手前）で右向きに '+BL(p,'pick')+'（座る）',tg:()=>LEVER_FRONT,enter:()=>{S.speed=1},ok:p=>!!p.seat},
-  {t:p=>AL(p,'act','スピード切替')+'で「急ぐ」に。急ぐと早く着くが燃料（⛽）を多く使う',tg:()=>null,ok:p=>S.speed===2},
-  {t:p=>'もう一度 '+AL(p,'act','スピード切替')+'で「ふつう」に戻して、'+BL(p,'pick')+'で降りる。燃料は窓口のガススタンドで買える',tg:()=>null,ok:p=>S.speed===1&&!p.seat},
+  {t:p=>AL(p,'act','スピード切替')+'で「急ぐ」に。急ぐと早く着くが燃料（⛽）を多く使う（右上の表示が変わる）',spd:1,tg:()=>null,ok:p=>S.speed===2},
+  {t:p=>'もう一度 '+AL(p,'act','スピード切替')+'で「ふつう」に戻して、'+BL(p,'pick')+'で降りる（右上の表示が戻る）。燃料は窓口のガススタンドで買える',spd:1,tg:()=>null,ok:p=>S.speed===1&&!p.seat},
   {t:p=>'右の窓口の前に立って、お店が来るのを待とう',tg:()=>tutWindow(),enter:()=>{S.money=Math.max(S.money,100)},ok:p=>S.shops.some(inWindowZone)&&nearTile(p,tutWindow(),1.8)},
   {t:p=>AL(p,'sw','切替')+'でほしい物を選んで、'+AL(p,'act','購入',1)+'で買おう',tg:()=>tutWindow(),enter:()=>{S.tut.m0=S.money},ok:p=>S.money<S.tut.m0},
   // ---- the town: market, then gathering ----
@@ -2965,7 +2960,7 @@ function tutToLayout(){
 }
 function startTutorial(){
   hideOv();
-  S.next=Object.assign({},TOWNS.sweets,{id:'sweets',pay:1,rate:1,menu:['bakedapple']});
+  S.next=Object.assign({},TOWNS.sweets,{id:'sweets',pay:1,rate:1,menu:['fries']});
   arrive();hideOv();
   S.sub='service';S.timer=999;S.spawnT=1e9;S.msn=null;S.grp=null;S.tkPlan=null;S.tkGot=true;
   S.stock={apple:12,flour:3,potato:3,carrot:3};S.seeds={lettuce:1};S.tut={i:0,en:false,done:false};
@@ -7492,6 +7487,7 @@ function drawTopBar(){
   text('1回の走行',fx+8,fy+37,11,'#9db3b4',700,'left');
   text('ふつう'+FUEL_USE_TXT[1],fx+140,fy+37,11,S.speed===1?'#c9f2d2':'#6f8587',S.speed===1?800:600,'right');
   text('急ぐ'+FUEL_USE_TXT[2],fx+214,fy+37,11,S.speed===2?'#ff9c9c':'#6f8587',S.speed===2?800:600,'right');
+  {const T0=S.tut,st=T0&&!T0.done&&TUT[T0.i];if(st&&st.spd){const a=.55+.45*Math.sin(S.t*7);ctx.save();ctx.strokeStyle='#ffd84a';ctx.lineWidth=3;ctx.globalAlpha=a;rr(fx-4,fy+1,230,50,10);ctx.stroke();ctx.globalAlpha=1;text('▼ ここが変わる',fx+112,fy+62,12,'#ffd84a',800,'center');ctx.restore()}}
 }
 const isMine=p=>NET.role==='off'||p.i===NET.mySlot;
 // phone: the materials this town needs and how many are in the fridge, in a strip just above the customer board

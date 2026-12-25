@@ -171,7 +171,7 @@ body.touch #pauseBtn{display:none}
 .sgrows{text-align:center;margin:2px 0 6px;font-size:.95em}.sgrows>div{line-height:1.7}.sgl{display:inline-block;margin:0 10px;white-space:nowrap;color:#cfe0e2}.sgl.cur{color:#ffe27a;font-weight:800}.sgl .sg{font-size:1.2em;vertical-align:-.05em;letter-spacing:1px}
 .score td.sub{text-align:right;color:#9fb3bd;font-size:.9em}.score td.num{text-align:right;width:90px;font-weight:800}
 .msm{text-align:center;font-size:1.1em;margin:.3em 0}.msm img.coin{width:1.15em;height:1.15em;vertical-align:-.2em}.msm .hh{color:#ff8a8a;letter-spacing:2px;font-weight:800}
-.ntw{position:relative;min-height:3.6em;margin-top:3px}.ntw .ndt{display:none;position:absolute;left:0;top:0;right:0}.ovbtn:hover .nsum,.ovbtn:focus-visible .nsum{visibility:hidden}.ovbtn:hover .ndt,.ovbtn:focus-visible .ndt{display:block}.ntw .sgrows{text-align:left;font-size:.74em;margin:0}.ntw .sgrows>div{white-space:nowrap;line-height:1.6}.ntw .sgl{margin:0 6px 0 0}.ntw .sgl .sg{letter-spacing:0}.ntw .nsum .sg{font-size:1.5em}
+.ntw{position:relative;min-height:3.6em;margin-top:3px}.ntw .ndt{display:none;position:absolute;left:0;top:0;right:0}.ovbtn.sel .nsum{visibility:hidden}.ovbtn.sel .ndt{display:block}.ntw .sgrows{text-align:left;font-size:.74em;margin:0}.ntw .sgrows>div{white-space:nowrap;line-height:1.6}.ntw .sgl{margin:0 6px 0 0}.ntw .sgl .sg{letter-spacing:0}.ntw .nsum .sg{font-size:1.5em}
 .pupmode .cards{padding-top:20px}
 .pupmode .ovbtn.hold:not(.pupnext){overflow:visible}
 .pfr .pl{position:absolute;top:-19px;text-decoration:none;font-size:11px;font-weight:800;color:#fff;border-radius:6px;padding:0 6px;line-height:17px;text-shadow:0 1px 2px rgba(0,0,0,.5);z-index:2}
@@ -3910,7 +3910,7 @@ function nTowns(){
     const tag=[v.snap?'続き '+(i+1)+'-'+v.stage:'',v.bestPt?'ベスト '+v.bestPt+'点':''].filter(Boolean).join('　')||(v.best?'':'まだ');
     return `<button class="ovbtn" data-act="ntown" data-v="${id}" style="text-align:left">${i+1}. ${T0.e} ${T0.n}${tag?'　<span class="mut">'+tag+'</span>':''}<div class="ntw"><div class="nsum">${st5(nAvg(v.bestS||v.stars))}</div><div class="ndt">${nStageRows(v.bestS||v.stars||[],0,i+1)}</div></div></button>`}).join('');
   showOv(`<div class="box big"><h2>Town Chef　${SPOTON?'Spot　':''}町を選ぶ</h2><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">${cards}</div>
-    <div class="row"><button class="ovbtn" data-act="${NET.role==='host'?'nlobby':'title'}">もどる</button><button class="ovbtn" data-act="spotsw" style="${SPOTON?'border-color:#ffd84a;color:#ffe27a':''}">Spot：${SPOTON?'オン':'オフ'}<br><span class="mut" style="font-size:.8em">好きなステージを1つだけ</span></button></div></div>`);
+    <div class="row"><button class="ovbtn" data-act="${NET.role==='host'?'nlobby':'title'}">もどる</button><button class="ovbtn" data-act="spotsw" style="${SPOTON?'border-color:#ffd84a;color:#ffe27a':''}">Spot：${SPOTON?'オン':'オフ'}　<span class="mut" style="font-size:.85em">好きなステージを1つだけ</span></button></div></div>`);
 }
 function nSnap(at){
   const keep=S.stations;delete S.stations;
@@ -3948,11 +3948,11 @@ function nStageList(id){
   const rows=NCHAP[id].map((st,i)=>{const n=i+1,b=SPOTON&&np&&CHBEST[chKey(id,n,np)];
     const inner=`<span class="stn">${nCh()}-${n}</span><span class="stm">${st.map(r=>`<span>${dishOv(r)} ${RECIPES[r].n}</span>`).join('')}${n===5?'<span class="mut">＋ボス客</span>':''}</span><span class="stx">${b?'<span class="mut">ベスト '+b+'点</span>　':''}${st5(arr[i]||0)}</span>`;
     return SPOTON&&open?`<button class="ovbtn hold stl${i?'':' autofocus'}" data-act="chstage" data-v="${n}">${inner}</button>`:`<div class="stl">${inner}</div>`}).join('');
-  const hk=isTouch?'長押し':OVK();
+  const hk=isTouch?'長押し':keyName(0,'act')+'長押し';
   const foot=!SPOTON?`<div class="row"><button class="ovbtn hold autofocus" data-act="nplay" data-v="${id}">遊ぶ（${hk}）</button><button class="ovbtn" data-act="chback">もどる</button></div>`
     :open?`<p class="mut" style="text-align:center">↑↓で選んで、${hk}でそのステージを始めます。客は本編より多め、強化と買い物はありません。</p><div class="row"><button class="ovbtn" data-act="chback">もどる</button></div>`
     :`<p class="mut" style="text-align:center">🔒 この町をクリアすると、Spot で遊べます。</p><div class="row"><button class="ovbtn autofocus" data-act="chback">もどる</button></div>`;
-  showOv(`<div class="box big"><h2>${SPOTON?'Spot　':''}${T0.e} ${T0.n}</h2><p class="mut" style="margin:0 0 4px">各ステージで新しく出る料理</p>${rows}${foot}</div>`);
+  showOv(`<div class="box big" style="width:50%;min-width:560px;max-width:760px"><h2>${SPOTON?'Spot　':''}${T0.e} ${T0.n}</h2><p class="mut" style="margin:0 0 4px">各ステージで新しく出る料理</p>${rows}${foot}</div>`);
 }
 // after the character choice: everything needed is in stock, then the recipes
 function chBegin(){
@@ -6736,9 +6736,15 @@ function selectUpdate(dt){
     else if(inp.bk&&s.ok){s.ok=false;sfx('put')}
   });
   NET.quietFx=false;
+  if(MODE==='normal'&&!S.tut&&!S.lobby&&NET.role!=='guest'){if(readInput(0).swH){S.selBack=(S.selBack||0)+dt;if(S.selBack>=SEL_HOLD){S.selBack=0;ovHoldLock=true;selBackToTowns();return}}else S.selBack=0}
   // everyone OK → a short countdown (anyone taking it back stops it); the host (P1) can also hold 作業 to go at once
   S.selT=0;
   if(readInput(0).act){S.selHold+=dt;if(S.selHold>=SEL_HOLD){ovHoldLock=true;finishSelect();return}/* the press that started does not also pick a town */}else S.selHold=0;
+}
+function selBackToTowns(){   // Town Chef, host only: hold B on the character select to go back to the town list
+  sfx('put');for(const p of S.players)p.sel=null;S=null;
+  if(NET.role==='host'){NET.picking=false;hideOv();showHostLobby()}
+  nTowns();
 }
 function finishSelect(){
   // this device remembers its picks for next time
@@ -7033,6 +7039,7 @@ function drawSelect(){
   const lp=localP();
   const keys=isTouch?'動物をタップ（もう一度タップでOK）':'選ぶ（'+keyName(devSlot(lp),'move')+'）　'+AL(lp,'pick','決定')+'　'+AL(lp,'bk','取り消し');
   text(keys,W-28,36,14,'#cfe0e2',700,'right');
+  if(MODE==='normal'&&!S.tut&&!S.lobby&&NET.role!=='guest'){text(AL(lp,'sw','町選びへもどる',true),W-28,52,11,'#9db3b4',700,'right');if(S.selBack>0){ctx.fillStyle='#ffd84a';rr(W-28-150,57,150*Math.min(1,S.selBack/SEL_HOLD),4,2);ctx.fill()}}
   // the animals
   SKILL_K.forEach((k,i)=>{const {x,y}=selCell(i),an=SKILL_ANIMAL[k],K=SKILLS[k];
     ctx.fillStyle='rgba(16,26,30,.6)';rr(x+6,y+4,SELG.cw-12,SELG.ch-8,14);ctx.fill();

@@ -2912,7 +2912,7 @@ const TUT=[  {card:'fries',hi:'ing',t:p=>(isTouch?'左下のスティック':'WA
   {t:p=>'配置ができたら '+AL(p,'act','作業',1)+'を長押しして「準備完了」（出発！）',tg:()=>null,ok:p=>S.phase==='drive',back:p=>S.phase==='layout'&&tutCounters()<=S.tut.cnt0},   // picked the counter up again
   // ---- drive: the driver's seat and the lever, then stand at the front window, a shop passes, buy something ----
   {t:p=>'走行中！ 運転席へ行こう。緑の床（レバーの手前）で右向きに '+BL(p,'pick')+'（座る）',tg:()=>LEVER_FRONT,enter:()=>{S.speed=1},ok:p=>!!p.seat},
-  {t:p=>AL(p,'act','スピード切替')+'で「急ぐ」に。急ぐと早く着いて、そのぶん営業時間が伸びる。でも燃料（⛽）を多く使う（右上の表示が変わる）',spd:1,mid:true,tg:()=>null,ok:p=>S.speed===2},
+  {t:p=>AL(p,'act','スピード切替')+'で「急ぐ」に。急ぐと街に速く着き、営業時間が伸びる。（⛽を多く使う）',spd:1,mid:true,tg:()=>null,ok:p=>S.speed===2},
   {t:p=>'もう一度 '+AL(p,'act','スピード切替')+'で「ふつう」に戻して、'+BL(p,'pick')+'で降りる（右上の表示が戻る）。燃料は窓口のガススタンドで買える',spd:1,tg:()=>null,ok:p=>S.speed===1&&!p.seat},
   {t:p=>'右の窓口の前に立って、お店が来るのを待とう',tg:()=>tutWindow(),enter:()=>{S.money=Math.max(S.money,100)},ok:p=>S.shops.some(inWindowZone)&&nearTile(p,tutWindow(),1.8)},
   {t:p=>AL(p,'sw','切替')+'でほしい物を選んで、'+AL(p,'act','購入',1)+'で買おう',tg:()=>tutWindow(),enter:()=>{S.tut.m0=S.money},ok:p=>S.money<S.tut.m0},

@@ -5326,14 +5326,14 @@ function unitBase(c,X,Y,loose){
        ctx.fillStyle='#2b3138';rr(b.cx-17,b.cy-13,34,27,4);ctx.fill();
        ctx.fillStyle='#4a535c';rr(b.cx-15,b.cy-11,30,24,3);ctx.fill();
        ctx.strokeStyle='rgba(60,70,80,.45)';ctx.lineWidth=.8;rr(b.cx-15,b.cy-11,30,24,3);ctx.stroke();
-       const gg=ctx.createLinearGradient(0,b.cy-5,0,b.cy+10);gg.addColorStop(0,on?'#ffe08a':'#f0c283');gg.addColorStop(1,on?'#ff8f2e':'#d98a40');
+       const gg=ctx.createLinearGradient(0,b.cy-5,0,b.cy+10);gg.addColorStop(0,'#f0c283');gg.addColorStop(1,'#d98a40');
        ctx.fillStyle='#2f353b';rr(b.cx-12,b.cy-5,24,15,3);ctx.fill();ctx.fillStyle=gg;rr(b.cx-11,b.cy-4,22,13,2.5);ctx.fill();
-       ctx.strokeStyle=on?'rgba(120,60,10,.6)':'rgba(0,0,0,.4)';ctx.lineWidth=.9;for(const dy of [0,4.5]){ctx.beginPath();ctx.moveTo(b.cx-10,b.cy+dy);ctx.lineTo(b.cx+10,b.cy+dy);ctx.stroke()}
+       ctx.strokeStyle='rgba(120,60,10,.6)';ctx.lineWidth=.9;for(const dy of [0,4.5]){ctx.beginPath();ctx.moveTo(b.cx-10,b.cy+dy);ctx.lineTo(b.cx+10,b.cy+dy);ctx.stroke()}
        ctx.fillStyle='rgba(255,255,255,.3)';ctx.beginPath();ctx.moveTo(b.cx-9,b.cy-3.5);ctx.lineTo(b.cx-2,b.cy-3.5);ctx.lineTo(b.cx-8,b.cy+4);ctx.lineTo(b.cx-9,b.cy+4);ctx.fill();
        ctx.fillStyle='#8a939b';rr(b.cx-12,b.cy-10.5,2.2,3.6,1);ctx.fill();rr(b.cx+9.8,b.cy-10.5,2.2,3.6,1);ctx.fill();
        ctx.fillStyle='#e8eaec';rr(b.cx-13,b.cy-10.2,26,3,1.5);ctx.fill();ctx.strokeStyle='rgba(60,70,80,.5)';ctx.lineWidth=.7;ctx.stroke();
        ctx.fillStyle='#cfd5da';for(const kx of [-11,-4,3]){ctx.beginPath();ctx.arc(b.cx+kx,b.fy+b.fh/2,2.2,0,7);ctx.fill()}
-       ctx.fillStyle=on?'#ff4a3a':'#8a3a36';ctx.beginPath();ctx.arc(b.cx+12.5,b.fy+b.fh/2,2,0,7);ctx.fill()}
+       ctx.fillStyle='#8a3a36';ctx.beginPath();ctx.arc(b.cx+12.5,b.fy+b.fh/2,2,0,7);ctx.fill()}
       break}
     case 'warmer':{   // the warmer: a hot-snack case: orange lamp bar, an arched glass window with a shelf, a big HOT plate on the front (what it keeps shows through the glass)
       b=box3d(X,Y,'#ffddb0','#a8481f');

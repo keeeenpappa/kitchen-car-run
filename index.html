@@ -2911,7 +2911,11 @@ const TUT=[
   {t:p=>'町に着いた！ 左下の市場に向かって '+BL(p,'pick')+'（買い物画面が開く）',tg:()=>MKT,enter:()=>tutToTown(),ok:p=>!!p.mk},
   {t:p=>'←→で ほしい物を選んで、'+AL(p,'act','購入',1)+'で買おう（種も買える）',tg:()=>MKT,enter:()=>{S.tut.m0=S.money},ok:p=>S.money<S.tut.m0},
   {t:p=>'買い終わったら '+BL(p,'pick')+'（閉じる）',tg:()=>null,ok:p=>!p.mk},
-  {t:p=>'最後は「採取」。カゴを持ったまま、木に向かって '+BL(p,'pick')+' → '+AL(p,'act','作業')+'を連打 → 出た物を '+BL(p,'pick')+'（カゴに入れる）',tg:()=>[GOBJ.tree.x,GROW],enter:()=>{const q=S.players[0];q.hold={kind:'basket',items:[]};q.mk=false},ok:p=>!!p.hold&&p.hold.kind==='basket'&&p.hold.items.length>0},
+  {t:p=>'次は「採取」。カゴを持ったまま、木に向かって '+BL(p,'pick')+' → '+AL(p,'act','作業')+'を連打 → 出た物を '+BL(p,'pick')+'（カゴに入れる）',tg:()=>[GOBJ.tree.x,GROW],enter:()=>{const q=S.players[0];q.hold={kind:'basket',items:[]};q.mk=false},ok:p=>!!p.hold&&p.hold.kind==='basket'&&p.hold.items.length>0},
+  // ---- ranch: feed → brush → collect an egg ----
+  {t:p=>'最後は「牧場」。食材を持って、ひよこに向かって '+BL(p,'pick')+'（エサをあげる）',tg:()=>[FARM.chick.x,GROW],enter:()=>{const q=S.players[0];q.hold=newIng('apple');q.mk=false;const a=S.farm.chick;a.hu=0.2;a.mo=0.3},ok:p=>!p.hold&&S.farm.chick.hu>=0.6},
+  {t:p=>'ひよこに向かって '+AL(p,'act','なでる',1)+'（ご機嫌が上がる）。ご機嫌がいいと早く育つ',tg:()=>[FARM.chick.x,GROW],enter:()=>{S.farm.chick.mo=0.2},ok:p=>S.farm.chick.mo>=0.7},
+  {t:p=>'大人になると卵を産む。カゴを持って、ひよこに向かって '+BL(p,'pick')+'（卵を回収）',tg:()=>[FARM.chick.x,GROW],enter:()=>{const q=S.players[0];q.hold={kind:'basket',items:[]};const a=S.farm.chick;a.g=1;a.hu=1;a.rd=Math.max(1,a.rd)},ok:p=>!!p.hold&&p.hold.kind==='basket'&&p.hold.items.includes('egg')}
 ];
 // the stove practice: put the next ingredient in the chef's hand (a plate that was in hand goes back to the sink: plates are limited)
 function tutHand(id){const q=S.players[0];if(!q)return;if(q.hold&&q.hold.kind==='plate')addCleanPlates(1);q.hold=id?newIng(id):null}
@@ -2965,7 +2969,7 @@ function tutFinish(){
   try{localStorage.setItem('kcr-tutdone','1');TUTDONE=true}catch(_){}
   sfx('mystery');
   showOv(`<div class="box"><h2>チュートリアルおわり！</h2>
-    <p>これで基本の流れ（取る → 切る → オーブンで焼く → 皿にのせる → 出す → 洗う）、フライパンと鍋、下拵え（水・ミキサー・オーブン・ウォーマー）、菜園、配置、運転席（スピード切替）、走行中の買い物、市場での買い物、採取ができました。</p>
+    <p>これで基本の流れ（取る → 切る → オーブンで焼く → 皿にのせる → 出す → 洗う）、フライパンと鍋、下拵え（水・ミキサー・オーブン・ウォーマー）、菜園、配置、運転席（スピード切替）、走行中の買い物、市場での買い物、採取、牧場の世話ができました。</p>
     <p class="mut">本番では、メニューがいくつもあり、ミキサーや菜園、採取、団体さんやボス客も出てきます。走っている間に窓口で買い物をして、町から町へ進みます。</p>
     <div class="row"><button class="ovbtn autofocus" data-act="tutgo">1人で本編を始める</button><button class="ovbtn" data-act="title">タイトルへ</button></div></div>`);
 }

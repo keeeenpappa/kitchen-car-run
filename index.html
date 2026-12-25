@@ -2884,13 +2884,10 @@ const TUT=[
   {t:p=>'食べ終わると皿が汚れて残る。テーブルで '+BL(p,'pick')+'（皿を持つ）→ シンクで '+AL(p,'act','洗う',1),
     tg:()=>{const p=S.players[0];if(p.hold&&p.hold.kind==='dirty')return tileOf('sink');const t=tablesList().find(([x,y])=>S.map[y][x].item&&S.map[y][x].item.kind==='dirty');return t||tileOf('sink')},
     ok:p=>((S.acts&&S.acts[0]&&S.acts[0].wash)||0)>=1},
-  // ---- the two stoves: frying pan, then pot (the ingredient is handed over: chop → stove → scoop) ----
+  // ---- the stove: frying pan (the ingredient is handed over: chop → stove → scoop). The pot is not practised here ----
   {card:'fries',hi:'chop',t:p=>'次はコンロの練習！ じゃがいもを渡したよ。まな板で切って、持とう',tg:()=>tileOf('board'),enter:()=>tutHand('potato'),ok:p=>!!p.hold&&p.hold.kind==='ing'&&p.hold.id==='potato'&&p.hold.step>=1},
   {card:'fries',hi:'cook',warn:1,t:p=>'フライパンが乗ったコンロで '+BL(p,'pick')+'（のせて焼く）',tg:()=>tutStove('pan'),ok:p=>tutOnStove('potato')},
   {card:'fries',hi:'dish',warn:1,t:p=>'シンクで皿を取って、焼けたらフライパンで '+BL(p,'pick')+'（すくう）',tg:()=>{const p=S.players[0];return p.hold&&p.hold.kind==='plate'?tutStove('pan'):tileOf('sink')},wait:3,ok:p=>isDish(p.hold)&&p.hold.items.every(i=>!!ihow(i))},
-  {card:'glace',hi:'chop',t:p=>'次は鍋。にんじんを渡したよ。まな板で切って、持とう',tg:()=>tileOf('board'),enter:()=>tutHand('carrot'),ok:p=>!!p.hold&&p.hold.kind==='ing'&&p.hold.id==='carrot'&&p.hold.step>=1},
-  {card:'glace',hi:'cook',warn:1,t:p=>'鍋が乗ったコンロで '+BL(p,'pick')+'（のせて煮る）',tg:()=>tutStove('pot'),ok:p=>tutOnStove('carrot')},
-  {card:'glace',hi:'dish',warn:1,t:p=>'シンクで皿を取って、煮えたら鍋で '+BL(p,'pick')+'（すくう）',tg:()=>{const p=S.players[0];return p.hold&&p.hold.kind==='plate'?tutStove('pot'):tileOf('sink')},wait:3,ok:p=>isDish(p.hold)&&p.hold.items.every(i=>!!ihow(i))},
   // ---- prep: bowl → water → mixer (flour) → oven → warmer ----
   {t:p=>'次は「下拵え」（パンを作る）。冷蔵庫に向かって '+BL(p,'pick')+' → 「小麦粉」を選んで決定',tg:()=>tileOf('fridge'),enter:()=>tutHand(null),ok:p=>!!p.hold&&p.hold.kind==='ing'&&p.hold.id==='flour'},
   {t:p=>'ミキサーに向かって '+BL(p,'pick')+'（セットしてあるボウルに、小麦粉を入れる）',tg:()=>tileOf('blender'),ok:p=>{const i=tileItem('blender');return !!i&&i.kind==='mix'&&i.items.includes('flour')}},
@@ -2987,7 +2984,7 @@ function tutFinish(){
   try{localStorage.setItem('kcr-tutdone','1');TUTDONE=true}catch(_){}
   sfx('mystery');
   showOv(`<div class="box"><h2>チュートリアルおわり！</h2>
-    <p>これで基本の流れ（取る → 切る → オーブンで焼く → 皿にのせる → 出す → 洗う）、フライパンと鍋、下拵え（水・ミキサー・オーブン・ウォーマー）、菜園、配置、運転席（スピード切替）、走行中の買い物、市場での買い物、採取、牧場の世話ができました。</p>
+    <p>これで基本の流れ（取る → 切る → オーブンで焼く → 皿にのせる → 出す → 洗う）、フライパン、下拵え（水・ミキサー・オーブン・ウォーマー）、菜園、配置、運転席（スピード切替）、走行中の買い物、市場での買い物、採取、牧場の世話ができました。</p>
     <p class="mut">本番では、メニューがいくつもあり、ミキサーや菜園、採取、団体さんやボス客も出てきます。走っている間に窓口で買い物をして、町から町へ進みます。</p>
     <div class="row"><button class="ovbtn autofocus" data-act="title">タイトルへ</button></div></div>`);
 }

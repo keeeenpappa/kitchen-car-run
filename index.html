@@ -510,11 +510,13 @@ const FOOD={img:{}};
     g.translate(-2,-3);g.rotate(Math.PI/4);
     g.beginPath();g.arc(-8,0,19,0,7);g.fill();
     g.beginPath();g.roundRect(8,-4,26,8,4);g.fill()});
-  mk('stp_oven',g=>{   // the oven's mark: a squat box with a window in its door and three knobs on top
+  mk('stp_oven',g=>{   // the oven's mark: a box with a door: a handle bar over a window, and three knobs below
     g.beginPath();g.roundRect(-27,-25,54,50,8);g.fill();
     g.globalCompositeOperation='destination-out';
-    g.beginPath();g.roundRect(-18,-6,36,24,5);g.fill();
-    for(const kx of [-14,0,14]){g.beginPath();g.arc(kx,-16,3.3,0,7);g.fill()}});
+    g.beginPath();g.roundRect(-20,-20,40,9,4.5);g.fill();
+    g.beginPath();g.roundRect(-19,-6,38,19,5);g.fill();
+    for(const kx of [-12,0,12]){g.beginPath();g.arc(kx,19.2,2.6,0,7);g.fill()}
+    g.globalCompositeOperation='source-over';g.beginPath();g.roundRect(-16,-17.5,32,4,2);g.fill()});
   mk('stp_juice',g=>{   // the juicer's mark: the outline of a cup (wide at the top, narrow at the bottom) with one unbroken swirl inside it (drawn at 85% to match the other marks)
     g.scale(0.85,0.85);g.lineWidth=4;
     g.beginPath();g.moveTo(-21,-25);g.lineTo(21,-25);g.lineTo(13,23);g.lineTo(-13,23);g.closePath();g.stroke();
@@ -798,8 +800,8 @@ const EQUIP={
   teapot:{n:'癒しのティーポット',e:'🫖',price:20,noShop:true},
   bench:{n:'ひとやすみベンチ',e:'🛋️',price:20,noShop:true},
   vault:{n:'保管ボックス',e:'🗄️',price:20,noShop:true},
-  oven:{n:'オーブン',e:'🍞',price:25,rareOnly:true,pro:{n:'強火オーブン',d:'焼く時間 -40%'}},   // the plain oven comes with the kit; only the ★ one is sold (rare)
-  warmer:{n:'ウォーマー',e:'🥘',price:20,noShop:true},
+  oven:{n:'オーブン',e:'🧱',price:25,rareOnly:true,pro:{n:'強火オーブン',d:'焼く時間 -40%'}},   // the plain oven comes with the kit; only the ★ one is sold (rare)
+  warmer:{n:'ウォーマー',e:'🪟',price:20,noShop:true},
   can:{n:'じょうろ',e:'💧',price:12,tool:true,noShop:true,pro:{n:'大きなじょうろ',d:'水 +2回分'}},
   basket:{n:'カゴ',e:'🧺',price:12,tool:true,noShop:true,pro:{n:'大きなカゴ',d:'入る数 +2'}},
   pan:{n:'フライパン',e:'🍳',price:14,tool:true,noShop:true},
@@ -4795,7 +4797,7 @@ const EMO_IC={'🌱':'icon_sprout','🌿':'icon_leaf','💧':'icon_water','✨':
   '🚉':'mark_station','🏢':'mark_building','🚌':'mark_bus','🌻':'mark_sunflower','🌽':'mark_corn','🚜':'mark_tractor','⛰️':'mark_mountain','🍁':'mark_maple','⛄':'mark_snowman',
   '🍰':'mark_cake','🍭':'mark_candy','🧁':'mark_cupcake','🏠':'mark_house','🌷':'mark_tulip',
   '🟫':'eq_counter','🔪':'eq_board','🔥':'eq_stove','🌀':'eq_blender','🍹':'eq_juicer','🍽':'eq_plates','🍽️':'eq_plates','🚰':'eq_sink','🗑':'eq_trash','🗑️':'eq_trash',
-  '🪑':'eq_table','🫖':'eq_teapot','☕':'mark_tea','➕':'mark_stack','🗡️':'mark_sharp','🪺':'mark_harvest','🛋️':'eq_bench','🗄️':'eq_vault','☀️':'mark_sunny','🪴':'eq_planter','🌌':'eq_warp','🎰':'eq_lucky','🎫':'ui_ticket','🏪':'ui_market',
+  '🪑':'eq_table','🧱':'eq_oven','🪟':'eq_warmer','🫖':'eq_teapot','☕':'mark_tea','➕':'mark_stack','🗡️':'mark_sharp','🪺':'mark_harvest','🛋️':'eq_bench','🗄️':'eq_vault','☀️':'mark_sunny','🪴':'eq_planter','🌌':'eq_warp','🎰':'eq_lucky','🎫':'ui_ticket','🏪':'ui_market',
   '🎯':'icon_mission','👥':'icon_group','🛎':'icon_bell','🛎️':'icon_bell','🪵':'icon_log','🪧':'icon_sign','🔒':'icon_lock'};
 const FOOD_SCALE={shrimp_cooked:1.45};   // pictures whose drawing fills less of the frame
 function emoji(e,x,y,s){
@@ -5256,6 +5258,30 @@ function drawFloorAO(){
 const FLOORISH=new Set(['floor','gap','door','wall']);
 // a unit seen from above and a little in front: lit top, darker front face, soft shadow on the floor
 const BOX_H=10;
+function ovenBody(b){   // the oven: a charcoal body, a lighter door panel with a handle bar on two brackets, a window with rack lines, three knobs and a red lamp on the front
+      {const on=false;
+       ctx.fillStyle='#2b3138';rr(b.cx-17,b.cy-13,34,27,4);ctx.fill();
+       ctx.fillStyle='#4a535c';rr(b.cx-15,b.cy-11,30,24,3);ctx.fill();
+       ctx.strokeStyle='rgba(60,70,80,.45)';ctx.lineWidth=.8;rr(b.cx-15,b.cy-11,30,24,3);ctx.stroke();
+       const gg=ctx.createLinearGradient(0,b.cy-5,0,b.cy+10);gg.addColorStop(0,'#f0c283');gg.addColorStop(1,'#d98a40');
+       ctx.fillStyle='#2f353b';rr(b.cx-12,b.cy-5,24,15,3);ctx.fill();ctx.fillStyle=gg;rr(b.cx-11,b.cy-4,22,13,2.5);ctx.fill();
+       ctx.strokeStyle='rgba(120,60,10,.6)';ctx.lineWidth=.9;for(const dy of [0,4.5]){ctx.beginPath();ctx.moveTo(b.cx-10,b.cy+dy);ctx.lineTo(b.cx+10,b.cy+dy);ctx.stroke()}
+       ctx.fillStyle='rgba(255,255,255,.3)';ctx.beginPath();ctx.moveTo(b.cx-9,b.cy-3.5);ctx.lineTo(b.cx-2,b.cy-3.5);ctx.lineTo(b.cx-8,b.cy+4);ctx.lineTo(b.cx-9,b.cy+4);ctx.fill();
+       ctx.fillStyle='#8a939b';rr(b.cx-12,b.cy-10.5,2.2,3.6,1);ctx.fill();rr(b.cx+9.8,b.cy-10.5,2.2,3.6,1);ctx.fill();
+       ctx.fillStyle='#e8eaec';rr(b.cx-13,b.cy-10.2,26,3,1.5);ctx.fill();ctx.strokeStyle='rgba(60,70,80,.5)';ctx.lineWidth=.7;ctx.stroke();
+       ctx.fillStyle='#cfd5da';for(const kx of [-11,-4,3]){ctx.beginPath();ctx.arc(b.cx+kx,b.fy+b.fh/2,2.2,0,7);ctx.fill()}
+       ctx.fillStyle='#8a3a36';ctx.beginPath();ctx.arc(b.cx+12.5,b.fy+b.fh/2,2,0,7);ctx.fill()}
+}
+function warmerBody(b){   // the warmer: a hot-snack case: orange lamp bar, an arched glass window with a shelf, a big HOT plate on the front
+      ctx.fillStyle='#8a3a1c';rr(b.cx-17,b.cy-13,34,27,4);ctx.fill();
+      ctx.fillStyle='#ff9a3a';rr(b.cx-15,b.cy-12,30,3.2,1.6);ctx.fill();ctx.fillStyle='rgba(255,255,255,.55)';rr(b.cx-12,b.cy-11.5,24,1,.5);ctx.fill();
+      {const gg=ctx.createLinearGradient(0,b.cy-7,0,b.cy+12);gg.addColorStop(0,'#ffe3a0');gg.addColorStop(1,'#ffb85a');ctx.fillStyle=gg;rr(b.cx-15,b.cy-7,30,19,[8,8,3,3]);ctx.fill();
+       ctx.strokeStyle='rgba(255,230,170,.9)';ctx.lineWidth=1;rr(b.cx-15,b.cy-7,30,19,[8,8,3,3]);ctx.stroke();
+       ctx.fillStyle='rgba(255,246,222,.85)';rr(b.cx-15,b.cy+2,30,1.6,.8);ctx.fill();ctx.fillStyle='rgba(120,70,20,.2)';rr(b.cx-15,b.cy+3.6,30,1.2,.6);ctx.fill();
+       ctx.fillStyle='rgba(255,255,255,.38)';ctx.beginPath();ctx.moveTo(b.cx-13,b.cy-6);ctx.lineTo(b.cx-3,b.cy-6);ctx.lineTo(b.cx-11,b.cy+10);ctx.lineTo(b.cx-13,b.cy+10);ctx.fill()}
+      {const pw=26,ph=8.4,py=b.fy+b.fh/2-ph/2+.4;ctx.fillStyle='#fff1c0';rr(b.cx-pw/2,py,pw,ph,ph/2);ctx.fill();ctx.strokeStyle='rgba(90,40,10,.4)';ctx.lineWidth=.7;ctx.stroke();
+       ctx.fillStyle='#b23a1c';ctx.font=`900 7.2px ${FNT}`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('HOT',b.cx,py+ph/2+.4)}
+}
 function box3d(X,Y,top,front,opt){
   opt=opt||{};const x=X+3,w=T-6,y=Y+3-(opt.lift||0),th=T-6-BOX_H+(opt.lift||0)-(opt.front||0),fh=BOX_H+(opt.front||0),yb=y+th+fh;
   if(opt.shadow!==false){   // the light comes from the upper left, so the shadow falls to the lower right
@@ -5279,6 +5305,9 @@ function box3d(X,Y,top,front,opt){
   return {x,y,w,th,cx:X+T/2,cy:y+th/2,fy:y+th,fh};
 }
 const BOXOPT={fridge:{front:24,lift:6}};
+const boxIcon=(key,top,front,body)=>{const c=document.createElement('canvas');c.width=c.height=128;const old=ctx;ctx=c.getContext('2d');try{ctx.translate(64,66);ctx.scale(2.5,2.5);ctx.translate(-T/2,-T/2);body(box3d(0,0,top,front,{shadow:false}))}finally{ctx=old}const im=new Image();im.src=c.toDataURL('image/png');FOOD.img[key]=im};
+boxIcon('eq_oven','#8d98a3','#4a535c',ovenBody);boxIcon('eq_warmer','#ffddb0','#a8481f',warmerBody);
+
 function unitGeom(t,X,Y){
   if(t==='trash')return {cx:X+T/2,cy:Y+T/2-4};
   if(t==='window')return {cx:X+T/2,cy:Y+T/2};
@@ -5320,32 +5349,8 @@ function unitBase(c,X,Y,loose){
       ctx.strokeStyle='rgba(255,255,255,.18)';ctx.lineWidth=1;ctx.beginPath();ctx.arc(b.cx,b.cy,13.5,Math.PI*1.1,Math.PI*1.7);ctx.stroke();
       ctx.strokeStyle='#1f2125';ctx.lineWidth=2;ctx.beginPath();for(let k=0;k<4;k++){const a=k*Math.PI/2+Math.PI/4;ctx.moveTo(b.cx+Math.cos(a)*5,b.cy+Math.sin(a)*5);ctx.lineTo(b.cx+Math.cos(a)*13,b.cy+Math.sin(a)*13)}ctx.stroke();
       break}
-    case 'oven':{   // the oven: a charcoal body, a lighter door panel with a handle bar on two brackets, a glowing window with rack lines, knobs and a red lamp on the front
-      b=box3d(X,Y,'#8d98a3','#4a535c');
-      {const on=!!c.item;
-       ctx.fillStyle='#2b3138';rr(b.cx-17,b.cy-13,34,27,4);ctx.fill();
-       ctx.fillStyle='#4a535c';rr(b.cx-15,b.cy-11,30,24,3);ctx.fill();
-       ctx.strokeStyle='rgba(60,70,80,.45)';ctx.lineWidth=.8;rr(b.cx-15,b.cy-11,30,24,3);ctx.stroke();
-       const gg=ctx.createLinearGradient(0,b.cy-5,0,b.cy+10);gg.addColorStop(0,'#f0c283');gg.addColorStop(1,'#d98a40');
-       ctx.fillStyle='#2f353b';rr(b.cx-12,b.cy-5,24,15,3);ctx.fill();ctx.fillStyle=gg;rr(b.cx-11,b.cy-4,22,13,2.5);ctx.fill();
-       ctx.strokeStyle='rgba(120,60,10,.6)';ctx.lineWidth=.9;for(const dy of [0,4.5]){ctx.beginPath();ctx.moveTo(b.cx-10,b.cy+dy);ctx.lineTo(b.cx+10,b.cy+dy);ctx.stroke()}
-       ctx.fillStyle='rgba(255,255,255,.3)';ctx.beginPath();ctx.moveTo(b.cx-9,b.cy-3.5);ctx.lineTo(b.cx-2,b.cy-3.5);ctx.lineTo(b.cx-8,b.cy+4);ctx.lineTo(b.cx-9,b.cy+4);ctx.fill();
-       ctx.fillStyle='#8a939b';rr(b.cx-12,b.cy-10.5,2.2,3.6,1);ctx.fill();rr(b.cx+9.8,b.cy-10.5,2.2,3.6,1);ctx.fill();
-       ctx.fillStyle='#e8eaec';rr(b.cx-13,b.cy-10.2,26,3,1.5);ctx.fill();ctx.strokeStyle='rgba(60,70,80,.5)';ctx.lineWidth=.7;ctx.stroke();
-       ctx.fillStyle='#cfd5da';for(const kx of [-11,-4,3]){ctx.beginPath();ctx.arc(b.cx+kx,b.fy+b.fh/2,2.2,0,7);ctx.fill()}
-       ctx.fillStyle='#8a3a36';ctx.beginPath();ctx.arc(b.cx+12.5,b.fy+b.fh/2,2,0,7);ctx.fill()}
-      break}
-    case 'warmer':{   // the warmer: a hot-snack case: orange lamp bar, an arched glass window with a shelf, a big HOT plate on the front (what it keeps shows through the glass)
-      b=box3d(X,Y,'#ffddb0','#a8481f');
-      ctx.fillStyle='#8a3a1c';rr(b.cx-17,b.cy-13,34,27,4);ctx.fill();
-      ctx.fillStyle='#ff9a3a';rr(b.cx-15,b.cy-12,30,3.2,1.6);ctx.fill();ctx.fillStyle='rgba(255,255,255,.55)';rr(b.cx-12,b.cy-11.5,24,1,.5);ctx.fill();
-      {const gg=ctx.createLinearGradient(0,b.cy-7,0,b.cy+12);gg.addColorStop(0,'#ffe3a0');gg.addColorStop(1,'#ffb85a');ctx.fillStyle=gg;rr(b.cx-15,b.cy-7,30,19,[8,8,3,3]);ctx.fill();
-       ctx.strokeStyle='rgba(255,230,170,.9)';ctx.lineWidth=1;rr(b.cx-15,b.cy-7,30,19,[8,8,3,3]);ctx.stroke();
-       ctx.fillStyle='rgba(255,246,222,.85)';rr(b.cx-15,b.cy+2,30,1.6,.8);ctx.fill();ctx.fillStyle='rgba(120,70,20,.2)';rr(b.cx-15,b.cy+3.6,30,1.2,.6);ctx.fill();
-       ctx.fillStyle='rgba(255,255,255,.38)';ctx.beginPath();ctx.moveTo(b.cx-13,b.cy-6);ctx.lineTo(b.cx-3,b.cy-6);ctx.lineTo(b.cx-11,b.cy+10);ctx.lineTo(b.cx-13,b.cy+10);ctx.fill()}
-      {const pw=26,ph=8.4,py=b.fy+b.fh/2-ph/2+.4;ctx.fillStyle='#fff1c0';rr(b.cx-pw/2,py,pw,ph,ph/2);ctx.fill();ctx.strokeStyle='rgba(90,40,10,.4)';ctx.lineWidth=.7;ctx.stroke();
-       ctx.fillStyle='#b23a1c';ctx.font=`900 7.2px ${FNT}`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('HOT',b.cx,py+ph/2+.4)}
-      break}
+    case 'oven':{b=box3d(X,Y,'#8d98a3','#4a535c');ovenBody(b);break}
+    case 'warmer':{b=box3d(X,Y,'#ffddb0','#a8481f');warmerBody(b);break}
     case 'blender':{   // the mixer: one cream machine on a mint top; its bowl and whisk are drawn on top of it
       b=box3d(X,Y,'#a9e0cf','#4f9a86');mixerBody(b);
       break}

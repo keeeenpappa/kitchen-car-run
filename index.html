@@ -180,7 +180,7 @@ body.touch #pauseBtn{display:none}
 .ovbtn.sel,.ovbtn:focus-visible{border-color:var(--truck);outline:none;background:#36545f}
 .g3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.g3>.ovbtn{text-align:left}.sbox{width:50%;min-width:560px;max-width:760px}.ctr{text-align:center}
 .ovbtn.hsel{border-color:#ffd84a;outline:none;background:#36545f}.ovbtn.gsel:not(.hsel){border-color:#7fd7ff;border-style:dashed}
-.wis{position:absolute;right:8px;bottom:6px;display:flex;pointer-events:none}.wis i{width:23px;height:23px;border-radius:50%;border:3px solid #fff;background:#fff;overflow:hidden;display:block;box-shadow:0 2px 4px rgba(0,0,0,.45)}.wis i+i{margin-left:-4px}.wis img{width:100%;height:100%;object-fit:cover;display:block;transform:scale(1.5);transform-origin:50% 45%}
+.wis{position:absolute;right:-6px;top:-9px;display:flex;pointer-events:none;z-index:3}.wis i{width:23px;height:23px;border-radius:50%;border:3px solid #fff;background:#fff;overflow:hidden;display:block;box-shadow:0 2px 4px rgba(0,0,0,.45)}.wis i+i{margin-left:-4px}.wis img{width:100%;height:100%;object-fit:cover;display:block;transform:scale(1.5);transform-origin:50% 45%}
 /* title buttons with their own tint: the chosen one keeps the yellow frame */
 .ovbtn.tc-tut{background:#3a6a8f;border-color:#5b8db3}.ovbtn.tc-start{background:#468a62;border-color:#6aa883}.ovbtn.tc-host{background:#c4854f;border-color:#e6b287}.ovbtn.tc-lobby{background:#8573b5;border-color:#b5a6dd}
 .ovbtn.tc-tut.sel,.ovbtn.tc-start.sel,.ovbtn.tc-host.sel,.ovbtn.tc-lobby.sel{border-color:var(--truck);box-shadow:0 0 0 2px var(--truck),0 0 10px rgba(255,216,74,.6);filter:brightness(1.12)}
@@ -7975,7 +7975,7 @@ function showRoomSetup(){
 const PHASE_N={pup:'個人強化',choose:'町選び',select:'キャラ選び',layout:'配置',drive:'走行中',upgrade:'買い物',equip:'買い物',end:'結果',over:'結果'};
 function roomInfo(){
   let n,ch,where='',ph='メンバー待ち';
-  if(S){n=S.players.length;ch=S.players.map(p=>SKILL_ANIMAL[p.skill]);where=MODE==='normal'?`ステージ ${nCh()}-${Math.min(S.stop+1,5)}`:`町 ${Math.min(S.stop+1,stopsN())}/${stopsN()}`;ph=S.phase==='stop'?(S.sub==='prep'?'準備中':'営業中'):(PHASE_N[S.phase]||'')}
+  if(S){n=S.players.length;ch=S.players.map(p=>SKILL_ANIMAL[p.skill]);where=MODE==='normal'?`ステージ ${nCh()}-${NET.spotRoom&&CHSEL&&!S.ch?CHSEL.stage:Math.min(S.stop+1,5)}`:`町 ${Math.min(S.stop+1,stopsN())}/${stopsN()}`;ph=S.phase==='stop'?(S.sub==='prep'?'準備中':'営業中'):(PHASE_N[S.phase]||'')}
   else{const g=hostGuests().slice(0,ROOM_CAP-1);n=1+g.length;ch=[SKILL_ANIMAL[PSKILL[0]]].concat(g.map(p=>SKILL_ANIMAL[p.presence.skill]||'beaver'))}
   return {pw:!!NET.pw,n,ch,where,ph,cap:ROOM_CAP,kit:NET.kit==='layout'?'自分で並べる':'おまかせ',ez:(TSET.easy==null?!TUTDONE:!!TSET.easy)?'やさしい':'ふつう',md:NET.spotRoom?'Spot':MODE==='normal'?'Town Chef':MODE==='tour'?'グランドツアー':MODE==='quick'?'クイック':MODE==='score'?'スコアアタック':'Road Trip'};
 }

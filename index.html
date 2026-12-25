@@ -3907,7 +3907,7 @@ function nTown(n){const ch=NCHAP[NT],menu=ch.slice(0,n).flat();return Object.ass
 function nTowns(){
   const cards=Object.keys(NCHAP).map((id,i)=>{const T0=TOWNS[id],v=NALL[id]||{};
     const tag=[v.snap?'続き '+(i+1)+'-'+v.stage:'',v.bestPt?'ベスト '+v.bestPt+'点':''].filter(Boolean).join('　')||(v.best?'':'まだ');
-    return `<button class="ovbtn" data-act="ntown" data-v="${id}" style="text-align:left">${i+1}. ${T0.e} ${T0.n}${tag?'　<span class="mut">'+tag+'</span>':''}<div class="ntw"><div class="nsum">${st5(nAvg(v.bestS))}</div><div class="ndt">${nStageRows(v.bestS||[],0,i+1)}</div></div></button>`}).join('');
+    return `<button class="ovbtn" data-act="ntown" data-v="${id}" style="text-align:left">${i+1}. ${T0.e} ${T0.n}${tag?'　<span class="mut">'+tag+'</span>':''}<div class="ntw"><div class="nsum">${st5(nAvg(v.bestS||v.stars))}</div><div class="ndt">${nStageRows(v.bestS||v.stars||[],0,i+1)}</div></div></button>`}).join('');
   showOv(`<div class="box big"><h2>Town Chef　町を選ぶ</h2><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">${cards}</div>
     <div class="row"><button class="ovbtn" data-act="${NET.role==='host'?'nlobby':'title'}">もどる</button><button class="ovbtn" data-act="chmenu">スポット（好きなステージ）</button></div></div>`);
 }
@@ -4036,9 +4036,9 @@ function nStageRows(arr,cur,ch){ch=ch||nCh();arr=arr||[];const one=i=>`<span cla
   return `<div class="sgrows"><div>${[0,1,2].map(one).join('')}</div><div>${[3,4].map(one).join('')}</div></div>`}
 const nAvg=arr=>{let t=0;for(let i=0;i<5;i++)t+=(arr&&arr[i])||0;return Math.round(t/5)};   // a town's stars: the average of its five stages' best
 function nClear(lost,tpts,grpDone,perf){
-  const n=S.stop;NSAVE=Object.assign({hearts:[],fails:0,pts:[],stars:[],bestS:[]},NSAVE);NSAVE.hearts[n-1]=S.hearts;
+  const n=S.stop;NSAVE=Object.assign({hearts:[],fails:0,pts:[],stars:[]},NSAVE);NSAVE.hearts[n-1]=S.hearts;
   tpts=tpts||0;NSAVE.pts[n-1]=tpts;   // the stage's score (the same sum as Road Trip's per-town points)
-  const sk=nStarOf(tpts,S.nTgt||0);NSAVE.stars[n-1]=sk;NSAVE.bestS[n-1]=Math.max(NSAVE.bestS[n-1]||0,sk);
+  const sk=nStarOf(tpts,S.nTgt||0);NSAVE.stars[n-1]=sk;
   const ptsSum=NSAVE.pts.reduce((a,b)=>a+(b||0),0);
   const rw=[['売上（チップ込み）',S.earned+'G','+'+S.earned],['提供',S.served+'皿 ×'+SERVE_PT,'+'+S.served*SERVE_PT]];
   if(perf)rw.push(['ノーミス','','+'+PERFECT_PT]);
@@ -4056,7 +4056,8 @@ function nClear(lost,tpts,grpDone,perf){
     return}
   const locked=!rtOpen();NSAVE.best=Math.max(NSAVE.best||0,3);
   const hp=S.hearts*HEART_PT,tot=ptsSum+hp+CLEAR_PT,newBest=tot>(NSAVE.bestPt||0),bestPt=Math.max(NSAVE.bestPt||0,tot);
-  const stars=NSAVE.stars.slice(),bestS=NSAVE.bestS;NSAVE={best:NSAVE.best,bestPt,bestS,hearts:[],fails:0};nStore();S.phase='end';sfx('finish');ovKeyGuard=true;
+  const stars=NSAVE.stars.slice(),bestS=(newBest||!NSAVE.bestS)?stars:NSAVE.bestS;   // the stars kept are those of the run with the best score
+  NSAVE={best:NSAVE.best,bestPt,bestS,hearts:[],fails:0};nStore();S.phase='end';sfx('finish');ovKeyGuard=true;
   showOv(`<div class="box"><h2 style="text-align:center">${TOWNS[NT].n} クリア！</h2>${locked?'<p class="good" style="text-align:center">🎉 Road Trip が遊べるようになりました！</p>':''}${head}${foot}
     <p style="text-align:center">町の合計スコア <b style="color:#ffe27a;font-size:1.4em">${tot}点</b>${newBest?' <span class="good">🎉ベスト更新</span>':''}</p>
     <p class="mut" style="text-align:center;font-size:.85em">各ステージ ${ptsSum}点 ＋ 残りの評判 ${S.hearts}×${HEART_PT} ＋ クリアボーナス ${CLEAR_PT}　・　ベストスコア ${bestPt}点</p>

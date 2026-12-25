@@ -244,7 +244,7 @@ table.score{opacity:.8;font-size:13px}
 .fi{display:inline-block;width:1.5em;height:1.5em;vertical-align:-0.42em;margin:-0.2em 0;background:center/contain no-repeat}
 .rooms{display:flex;flex-direction:column;gap:8px;margin:10px 0}
 .room{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 12px}
-.room .rn{font-weight:800;min-width:4.5em}.room .rp{font-weight:800;color:#ffe08a}.room .rs{color:var(--muted)}
+.room .rn{font-weight:800;min-width:4.5em}.room .rl{display:inline-block;width:1.6em;text-align:center;margin-left:-6px}.room .rp{font-weight:800;color:#ffe08a}.room .rs{color:var(--muted)}
 .room .rc{display:flex;gap:2px}.room .rc img{width:28px;height:28px}.room .ovbtn{margin-left:auto}
 .pwin{font:inherit;font-weight:800;font-size:18px;width:9em;padding:8px 10px;border-radius:10px;border:2px solid var(--line);background:#132026;color:#fff}
 .fic{width:1.5em;height:1.5em;vertical-align:-0.42em;margin:-0.2em 0}
@@ -8014,10 +8014,10 @@ function renderRooms(force){
   const ks=Object.keys(NET.rooms||{}).map(Number).sort((a,b)=>a-b);
   const icon=an=>{const src=typeof CHEF_IMG_SRC==='object'&&an?CHEF_IMG_SRC[an+'_icon']:null;return src?`<img src="${src}" alt="">`:''};
   const h=ks.length?ks.map(i=>{const r=NET.rooms[i],n=Math.max(1,Math.min(MAXP,+r.n||1));
-    return `<div class="room"><span class="rn">部屋 ${i+1}${r.pw?' <small>（パスワード付き）</small>':''}</span><span class="rp">${n}/${+r.cap||MAXP}人</span>
+    return `<div class="room"><span class="rn">部屋 ${i+1}</span><span class="rl">${r.pw?'🔒':''}</span><span class="rp">${n}/${+r.cap||MAXP}人</span>
       <span class="rs">${[['モード',r.md],['支給器具',r.kit],['難易度',r.ez]].filter(q=>q[1]).map(q=>q[0]+'：<b>'+String(q[1]).replace(/[<>&"]/g,'')+'</b>').join('　')}${[r.where,r.ph].filter(Boolean).length?'<br><small>'+[r.where,r.ph].filter(Boolean).map(x=>String(x).replace(/[<>&"]/g,'')).join('・')+'</small>':''}</span>
       <span class="rc">${(Array.isArray(r.ch)?r.ch:[]).slice(0,+r.cap||MAXP).map(a=>icon(String(a).replace(/[^a-z]/g,''))).join('')}</span>
-      <button class="ovbtn hold" data-act="ljoin" data-v="${i}">参加（${ovkText()}）</button></div>`}).join('')
+      <button class="ovbtn hold" data-act="ljoin" data-v="${i}">参加（${isTouch?'長押し':keyName(0,'act')+'長押し'}）</button></div>`}).join('')
     :'<p class="mut">今は部屋がありません。ホストが「部屋を作る」と、ここに出ます。</p>';
   if(!force&&el._h===h)return;
   if(!force&&ovHold.btn&&el.contains(ovHold.btn))return;
@@ -8029,7 +8029,7 @@ function lobbyPick(i){
   NET.listOpen=false;clearTimeout(NET.scanT);
   paintOv(`<div class="box"><h2>部屋 ${i+1} 🔒</h2><p>パスワードを入れてください。</p>
     <div class="row"><input id="joinPw" class="pwin" maxlength="4" inputmode="latin" placeholder="半角英数字4桁" autocomplete="off" spellcheck="false" aria-label="パスワード"></div><p class="ng" id="pwErr"></p>
-    <div class="row"><button class="ovbtn hold" data-act="lpw">参加（${ovkText()}）</button><button class="ovbtn" data-act="lback">もどる</button></div></div>`);
+    <div class="row"><button class="ovbtn hold" data-act="lpw">参加（${isTouch?'長押し':keyName(0,'act')+'長押し'}）</button><button class="ovbtn" data-act="lback">もどる</button></div></div>`);
   setTimeout(()=>{const e=document.getElementById('joinPw');if(e)e.focus()},50);
 }
 function lobbyJoin(i,pw){

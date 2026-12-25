@@ -3951,7 +3951,10 @@ function nNext(){
 const CH_CROWD=1.2, CH_MONEY=200, CH_STOCK=3, CH_SEEDS=3;
 let CHSEL=null, CHSNAP='', CHBEST={}, SPOTON=false;   // SPOTON: the Spot switch on the town select (a town then opens its stage list for picking one stage)
 try{const v=JSON.parse(localStorage.getItem('kcr-ch')||'null');if(v&&typeof v==='object')CHBEST=v}catch(_){}
-const chOpen=id=>DEV||!!(NALL[id]&&NALL[id].best);
+// Spot: a stage can be picked once it has been entered (or the town is cleared): the furthest stage reached in the save, or the stars on record
+const chReach=id=>{const v=NALL[id]||{};return v.best?5:Math.max(+v.stage||0,(v.stars||[]).length,(v.bestS||[]).length)};
+const chOpen=id=>DEV||chReach(id)>=1;
+const chStageOpen=(id,n)=>DEV||n<=chReach(id);
 const chKey=(id,n,np)=>id+'-'+n+'-'+np;
 // a town's stage list: the dishes each stage adds; plain = look and press 遊ぶ, Spot on = pick one stage with up/down and hold the work key
 function nStageList(id){
@@ -3959,11 +3962,12 @@ function nStageList(id){
   const hk=isTouch?'長押し':keyName(0,'act')+'長押し',roomSpot=SPOTON&&NET.role==='host',pk=NET.spotPick;
   const rows=NCHAP[id].map((st,i)=>{const n=i+1,b=SPOTON&&np&&CHBEST[chKey(id,n,np)];
     const inner=`<span class="stn">${nCh()}-${n}</span><span class="stm">${st.map(r=>`<span>${dishOv(r)} ${RECIPES[r].n}</span>`).join('')}${n===5?'<span class="mut">＋ボス客</span>':''}</span><span class="stx">${b?'<span class="mut">ベスト '+b+'点</span>　':''}${st5(arr[i]||0)}</span>`;
+    if(SPOTON&&open&&!chStageOpen(id,n))return `<div class="stl dis">${inner.replace('<span class="stn">','<span class="stn">🔒 ')}</div>`;
     if(roomSpot&&open)return `<button class="ovbtn stl${i?'':' autofocus'}" data-act="chpick" data-v="${n}"><span class="stc">${pk&&pk.town===id&&pk.stage===n?'✔':''}</span>${inner}</button>`;
     return SPOTON&&open?`<button class="ovbtn hold stl${i?'':' autofocus'}" data-act="chstage" data-v="${n}">${inner}</button>`:`<div class="stl">${inner}</div>`}).join('');
   const foot=roomSpot&&open?`<p class="mut ctr">ステージを押すとチェックが入ります。${pk?'選択中：<b>'+TOWNS[pk.town].n+' '+(Object.keys(NCHAP).indexOf(pk.town)+1)+'-'+pk.stage+'</b>':''}</p><div class="row"><button class="ovbtn hold" data-act="chgo" style="${pk?'':'opacity:.45'}">決定（${hk}）</button><button class="ovbtn bk2" data-act="chback">もどる</button></div>`:!SPOTON?`<div class="row"><button class="ovbtn hold autofocus" data-act="nplay" data-v="${id}">遊ぶ（${hk}）</button><button class="ovbtn bk2" data-act="chback">もどる</button></div>`
     :open?`<p class="mut ctr">↑↓で選んで、${hk}でそのステージを始めます。客は本編より多め、強化と買い物はありません。</p><div class="row"><button class="ovbtn bk2" data-act="chback">もどる</button></div>`
-    :`<p class="mut ctr">🔒 この町をクリアすると、Spot で遊べます。</p><div class="row"><button class="ovbtn autofocus bk2" data-act="chback">もどる</button></div>`;
+    :`<p class="mut ctr">🔒 この町のステージに入ると、そのステージから Spot で遊べます。</p><div class="row"><button class="ovbtn autofocus bk2" data-act="chback">もどる</button></div>`;
   showOv(`<div class="box big sbox"><h2>${SPOTON?'Spot　':''}${T0.e} ${T0.n}</h2><p class="mut" style="margin:0 0 4px">各ステージで新しく出る料理</p>${rows}${foot}</div>`);
 }
 // after the character choice: everything needed is in stock, then the recipes

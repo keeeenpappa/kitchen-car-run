@@ -203,7 +203,7 @@ body.touch #pauseBtn{display:none}
 @media (max-height:520px){.box.choosebox{gap:5px;padding:8px 12px}.choosebox .shorthide{display:none}.choosebox .money{margin:0}.choosebox .money .mv{font-size:1.4em}
   .choosebox .cards.c3>.town{gap:2px;line-height:1.25;padding-top:6px;padding-bottom:6px}.choosebox .cards.c3 .needs{line-height:1.2}}
 @media (max-height:340px){.choosebox .foot{display:none}}
-.stl{display:flex;align-items:center;gap:12px;text-align:left;padding:8px 12px;margin:5px 0;border-radius:10px;width:100%;box-sizing:border-box}div.stl{background:rgba(255,255,255,.05)}.stn{font-weight:800;min-width:2.8em;color:#ffe27a}.stm{display:flex;flex-wrap:wrap;gap:4px 16px;flex:1;font-weight:700;font-size:.95em;align-items:center}.stm img,.stm .fi{vertical-align:middle}.stx{margin-left:auto;white-space:nowrap;font-size:.9em}
+.stl{display:flex;align-items:center;gap:12px;text-align:left;padding:8px 12px;margin:5px 0;border-radius:10px;width:100%;box-sizing:border-box}div.stl{background:rgba(255,255,255,.05)}.stn{font-weight:800;min-width:2.8em;color:#ffe27a}.stc{width:1.2em;color:#7dff9a;font-weight:900;text-align:center}.stm{display:flex;flex-wrap:wrap;gap:4px 16px;flex:1;font-weight:700;font-size:.95em;align-items:center}.stm img,.stm .fi{vertical-align:middle}.stx{margin-left:auto;white-space:nowrap;font-size:.9em}
 .chm{display:flex;flex-direction:column;font-size:12.5px;font-weight:700;line-height:1.45;color:#cfe0e2}.chm>span{white-space:nowrap}
 .tgrid>.ovbtn.modebtn{padding:2px 4px;line-height:1.2}
 .roombox .row>.ovbtn{line-height:1.15}@media (max-height:520px){.box.roombox{gap:6px;padding:8px 14px}.roombox p{line-height:1.4}.roombox .lslot i{height:40px}.roombox .row>.ovbtn,.roombox .row>input{height:34px!important;padding-top:0!important;padding-bottom:0!important}.roombox h2{font-size:18px}}
@@ -3912,7 +3912,7 @@ function nTowns(){
     const tag=[v.snap?'続き '+(i+1)+'-'+v.stage:'',v.bestPt?'ベスト '+v.bestPt+'点':''].filter(Boolean).join('　')||(v.best?'':'まだ');
     return `<button class="ovbtn" data-act="ntown" data-v="${id}" style="text-align:left">${i+1}. ${T0.e} ${T0.n}${tag?'　<span class="mut">'+tag+'</span>':''}<div class="ntw"><div class="nsum">${st5(nAvg(v.bestS||v.stars))}</div><div class="ndt">${nStageRows(v.bestS||v.stars||[],0,i+1)}</div></div></button>`}).join('');
   showOv(`<div class="box big"><h2>Town Chef　${SPOTON?'Spot　':''}町を選ぶ</h2><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">${cards}</div>
-    <div class="row"><button class="ovbtn" data-act="${NET.role==='host'?'nlobby':'title'}">もどる</button><button class="ovbtn" data-act="spotsw" style="${SPOTON?'border-color:#ffd84a;color:#ffe27a':''}">Spot：${SPOTON?'オン':'オフ'}　<span class="mut" style="font-size:.85em">好きなステージを1つだけ</span></button></div></div>`);
+    <div class="row"><button class="ovbtn" data-act="${NET.role==='host'?'nlobby':'title'}">もどる</button>${NET.role==='host'&&NET.spotRoom?'':`<button class="ovbtn" data-act="spotsw" style="${SPOTON?'border-color:#ffd84a;color:#ffe27a':''}">Spot：${SPOTON?'オン':'オフ'}　<span class="mut" style="font-size:.85em">好きなステージを1つだけ</span></button>`}</div></div>`);
 }
 function nSnap(at){
   const keep=S.stations;delete S.stations;
@@ -3947,11 +3947,12 @@ const chKey=(id,n,np)=>id+'-'+n+'-'+np;
 // a town's stage list: the dishes each stage adds; plain = look and press 遊ぶ, Spot on = pick one stage with up/down and hold the work key
 function nStageList(id){
   nPick(id);const T0=TOWNS[id],np=NET.role==='host'?0:1+TSET.bot,v=NALL[id]||{},arr=v.bestS||v.stars||[],open=!SPOTON||chOpen(id);
+  const hk=isTouch?'長押し':keyName(0,'act')+'長押し',roomSpot=SPOTON&&NET.role==='host',pk=NET.spotPick;
   const rows=NCHAP[id].map((st,i)=>{const n=i+1,b=SPOTON&&np&&CHBEST[chKey(id,n,np)];
     const inner=`<span class="stn">${nCh()}-${n}</span><span class="stm">${st.map(r=>`<span>${dishOv(r)} ${RECIPES[r].n}</span>`).join('')}${n===5?'<span class="mut">＋ボス客</span>':''}</span><span class="stx">${b?'<span class="mut">ベスト '+b+'点</span>　':''}${st5(arr[i]||0)}</span>`;
+    if(roomSpot&&open)return `<button class="ovbtn stl${i?'':' autofocus'}" data-act="chpick" data-v="${n}"><span class="stc">${pk&&pk.town===id&&pk.stage===n?'✔':''}</span>${inner}</button>`;
     return SPOTON&&open?`<button class="ovbtn hold stl${i?'':' autofocus'}" data-act="chstage" data-v="${n}">${inner}</button>`:`<div class="stl">${inner}</div>`}).join('');
-  const hk=isTouch?'長押し':keyName(0,'act')+'長押し';
-  const foot=!SPOTON?`<div class="row"><button class="ovbtn hold autofocus" data-act="nplay" data-v="${id}">遊ぶ（${hk}）</button><button class="ovbtn" data-act="chback">もどる</button></div>`
+  const foot=roomSpot&&open?`<p class="mut" style="text-align:center">ステージを押すとチェックが入ります。${pk?'選択中：<b>'+TOWNS[pk.town].n+' '+(Object.keys(NCHAP).indexOf(pk.town)+1)+'-'+pk.stage+'</b>':''}</p><div class="row"><button class="ovbtn hold" data-act="chgo" style="${pk?'':'opacity:.45'}">決定（${hk}）</button><button class="ovbtn" data-act="chback">もどる</button></div>`:!SPOTON?`<div class="row"><button class="ovbtn hold autofocus" data-act="nplay" data-v="${id}">遊ぶ（${hk}）</button><button class="ovbtn" data-act="chback">もどる</button></div>`
     :open?`<p class="mut" style="text-align:center">↑↓で選んで、${hk}でそのステージを始めます。客は本編より多め、強化と買い物はありません。</p><div class="row"><button class="ovbtn" data-act="chback">もどる</button></div>`
     :`<p class="mut" style="text-align:center">🔒 この町をクリアすると、Spot で遊べます。</p><div class="row"><button class="ovbtn autofocus" data-act="chback">もどる</button></div>`;
   showOv(`<div class="box big" style="width:50%;min-width:560px;max-width:760px"><h2>${SPOTON?'Spot　':''}${T0.e} ${T0.n}</h2><p class="mut" style="margin:0 0 4px">各ステージで新しく出る料理</p>${rows}${foot}</div>`);
@@ -4241,7 +4242,7 @@ function ovAction(a,v){
   if(netAction(a,v))return;
   if(a==='np'){const [n,m]=String(v).split('|');newRun(+n,m||'preset')}
   if(a==='tcyc'){   // title settings: each is a plain button (stick/keys can reach it), pressing it steps to the next value
-    if(v==='mode')MODE=!rtOpen()?'normal':DEV?(MODE==='casual'?'tour':MODE==='tour'?'quick':MODE==='quick'?'score':MODE==='score'?'normal':'casual'):(MODE==='casual'&&NMODE_ON?'normal':'casual')   /* the public has Town Chef and Road Trip only */;else if(v==='kit')TSET.kit=TSET.kit==='layout'?'preset':'layout';else if(v==='easy')TSET.easy=!(TSET.easy==null?!TUTDONE:TSET.easy);else if(v==='bot'){const L=[0,2,3,4,5,6,7];TSET.bot=L[(L.indexOf(TSET.bot)+1)%L.length]}
+    if(v==='mode')MODE=!rtOpen()?'normal':DEV?(MODE==='casual'?'tour':MODE==='tour'?'normal':'casual'):(MODE==='casual'&&NMODE_ON?'normal':'casual')   /* the public has Town Chef and Road Trip only */;else if(v==='kit')TSET.kit=TSET.kit==='layout'?'preset':'layout';else if(v==='easy')TSET.easy=!(TSET.easy==null?!TUTDONE:TSET.easy);else if(v==='bot'){const L=[0,2,3,4,5,6,7];TSET.bot=L[(L.indexOf(TSET.bot)+1)%L.length]}
     showTitle();const i=ovButtons().findIndex(b=>b.dataset.act==='tcyc'&&b.dataset.v===v);ovSel=Math.max(0,i);markSel();play('confirm');return}
   if(a==='botpick'){   // the bot count list: 上下 to move, the button to choose
     showOv(`<div class="box tbox"><h2>bot人数</h2>${[0,1,2,3,4,5,6,7].map(n=>`<div class="row"><button class="ovbtn" data-act="botset" data-v="${n}" style="min-width:9em">${n}人${n===TSET.bot?'　✓':''}</button></div>`).join('')}</div>`);
@@ -4264,6 +4265,8 @@ function ovAction(a,v){
   if(a==='chmenu'){SPOTON=true;CHSEL=null;MODE='normal';nTowns();return}
   if(a==='chback'){nTowns();return}
   if(a==='chstage'){CHSEL={town:NT,stage:+v};MODE='normal';nBegin();return}
+  if(a==='chpick'){NET.spotPick={town:NT,stage:+v};nStageList(NT);ovSel=Math.max(0,ovButtons().findIndex(b=>b.dataset.act==='chpick'&&b.dataset.v===String(v)));markSel();return}
+  if(a==='chgo'){const q=NET.spotPick;if(!q){sfx('nope');return}CHSEL={town:q.town,stage:q.stage};MODE='normal';nBegin();return}
   if(a==='chstart'){chGo();return}
   if(a==='chretry'){chRetry();return}
   if(a==='chlist'){const id=NT;S=null;CHSEL=null;if(NET.role==='host'){hideOv();showHostLobby()}else{SPOTON=true;nStageList(id)}return}
@@ -7878,7 +7881,7 @@ function netAction(a,v){
     paintOv(`<div class="box tbox"><h2>bot人数</h2>${Array.from({length:mx+1},(_,n)=>`<div class="row"><button class="ovbtn" data-act="rbotset" data-v="${n}" style="min-width:9em">${n}人${n===(NET.bots||0)?'　✓':''}</button></div>`).join('')}</div>`);
     ovSel=Math.max(0,Math.min(NET.bots||0,mx));markSel();return true}
   if(a==='rbotset'){NET.bots=+v||0;showRoomSetup();ovSel=Math.max(0,ovButtons().findIndex(b=>b.dataset.act==='rbot'));markSel();return true}
-  if(a==='rmode'){NET.mode=v==='normal'?'normal':v==='tour'?'tour':v==='quick'?'quick':v==='score'?'score':'casual';keepSelDo(showRoomSetup);return true}
+  if(a==='rmode'){NET.mode=v==='spot'?'spot':v==='normal'?'normal':v==='tour'?'tour':v==='quick'?'quick':v==='score'?'score':'casual';keepSelDo(showRoomSetup);return true}
   if(a==='host'){const el=document.getElementById('roomPw');NET.pw=NET.pwOn&&el?el.value.trim().slice(0,4):'';
     if(NET.pwOn&&!/^[A-Za-z0-9]{4}$/.test(NET.pw)){const e=document.getElementById('pwErr');if(e){e.textContent='パスワードは半角英数字4桁で入れてください';e.className='ng'}return true}
     startHosting();return true}
@@ -7889,7 +7892,7 @@ function netAction(a,v){
   if(a==='join'){joinRoom(String(v||''));return true}
   if(a==='pjoin'){const el=document.getElementById('joinCode');joinRoom(String(el?el.value:'').toUpperCase());return true}
   if(a==='hstart'){hostStart(v);return true}
-  if(a==='hgo'&&MODE==='normal'){NET.picking=true;nTowns();return true}
+  if(a==='hgo'&&MODE==='normal'){NET.picking=true;SPOTON=!!NET.spotRoom;NET.spotPick=null;nTowns();return true}
   if(a==='hgo'){hostStart(NET.kit==='layout'?'layout':'preset');return true}
   if(a==='reasy'){TSET.easy=v==='1';keepSelDo(showRoomSetup);return true}
   if(a==='rkit'){NET.kit=v==='layout'?'layout':'preset';keepSelDo(showRoomSetup);return true}
@@ -7915,7 +7918,7 @@ function myUid(){
 async function startHosting(){
   if(!NET.lobby)return;
   const code=Array.from({length:4},()=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[rnd(32)]).join('');
-  ROOM_CAP=NET.cap||MAXP;NET.picking=false;MODE=NET.mode==='normal'?'normal':NET.mode==='tour'?'tour':NET.mode==='quick'?'quick':NET.mode==='score'?'score':'casual';
+  ROOM_CAP=NET.cap||MAXP;NET.picking=false;NET.spotRoom=NET.mode==='spot';MODE=NET.mode==='normal'||NET.mode==='spot'?'normal':NET.mode==='tour'?'tour':NET.mode==='quick'?'quick':NET.mode==='score'?'score':'casual';
   Object.assign(NET,{role:'host',code,order:[],slots:{},inputs:[],lastPk:[],lastSw:[],lastOc:{},mySlot:0,ovId:0,ovHtml:'',err:''});
   if(NET.peer)paintOv(`<div class="box"><h2>部屋を作っています…</h2></div>`);
   try{
@@ -7934,15 +7937,15 @@ const LOBBY_N=10;
 function showRoomSetup(){
   const ck=on=>on?'<span style="position:absolute;left:12px;top:50%;transform:translateY(-50%);color:#ffd84a;font-size:22px;font-weight:900;font-family:sans-serif;text-shadow:0 0 3px #000">✔︎</span>':'';   // the tick sits at the left edge, so the label stays centred and the width never changes
   const L=t=>`<span style="align-self:center;min-width:6em">${t}</span>`,B='style="width:14.5em;height:42px;padding:0 8px;box-sizing:border-box;white-space:nowrap"';   // every button here is the same size
-  if(!rtOpen())NET.mode='normal';else if(!DEV&&NET.mode!=='normal')NET.mode='casual';
-  const md=NET.mode||'casual',mdN={casual:'Road Trip（4つの町を進む）',quick:'クイック（1町だけ）',tour:'グランドツアー（全'+Object.keys(TOWNS).length+'町）',score:'スコアアタック（固定の1町）',normal:'Town Chef（1つの町）'};
+  if(!rtOpen())NET.mode='normal';else if(!DEV&&NET.mode!=='normal'&&NET.mode!=='spot')NET.mode='casual';else if(NET.mode==='quick'||NET.mode==='score')NET.mode='casual';
+  const md=NET.mode||'casual',mdN={spot:'Spot（好きなステージを1つ）',casual:'Road Trip（4つの町を進む）',quick:'クイック（1町だけ）',tour:'グランドツアー（全'+Object.keys(TOWNS).length+'町）',score:'スコアアタック（固定の1町）',normal:'Town Chef（1つの町）'};
   const mb=k=>`<button class="ovbtn${md===k?' autofocus':''}" data-act="rmode" data-v="${k}" ${B.replace('width:14.5em','width:19.5em')}>${ck(md===k)}${mdN[k]}</button>`;
   const note=t=>`<span class="mut" style="flex:1;min-width:9em;align-self:center;font-size:12px;line-height:1.35">${t}</span>`;
   paintOv(`<div class="box roombox" data-dw="720" style="max-width:940px"><h2>部屋を作る</h2>
     <div class="row">${L('パスワード')}<button class="ovbtn${NET.pwOn?'':' autofocus'}" ${B.replace('width:14.5em','width:9em')} data-act="pwmode" data-v="0">${ck(!NET.pwOn)}なし</button><button class="ovbtn${NET.pwOn?' autofocus':''}" ${B.replace('width:14.5em','width:9em')} data-act="pwmode" data-v="1">${ck(NET.pwOn)}あり</button><input id="roomPw" class="ovbtn pwin" data-act="pwfocus" maxlength="4" inputmode="latin" placeholder="半角英数字4桁" value="${(NET.pwVal||'').replace(/[^A-Za-z0-9]/g,'')}" ${NET.pwOn?'':'readonly'} autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="パスワード（半角英数字4桁）" style="width:10em;height:42px;padding:0 8px;font-size:1em;text-align:center;box-sizing:border-box"><span id="pwErr" class="mut" style="flex:1;min-width:9em;align-self:center;font-size:12px;line-height:1.35">Enter／パッドA で確定<br>Space で修正</span></div>
     <div class="row">${L('最大人数')}${[4,6,8].map(n=>`<button class="ovbtn${(NET.cap||8)===n?' autofocus':''}" ${B.replace('width:14.5em','width:9em')} data-act="cap" data-v="${n}">${ck((NET.cap||8)===n)}${n}人</button>`).join('')}</div>
     <div class="row">${L('bot人数')}<button class="ovbtn" ${B} data-act="rbot">${NET.bots||0}人 ▾</button></div>
-    <div class="row">${L('モード')}${rtOpen()?mb('casual'):''}${DEV?mb('tour'):''}${DEV?mb('quick'):''}${DEV?mb('score'):''}${NMODE_ON||DEV?mb('normal'):''}</div>
+    <div class="row">${L('モード')}${rtOpen()?mb('casual'):''}${DEV?mb('tour'):''}${NMODE_ON||DEV?mb('normal'):''}${NMODE_ON||DEV?mb('spot'):''}</div>
     <div class="row">${L('支給器具')}<button class="ovbtn${NET.kit==='layout'?' autofocus':''}" ${B.replace('width:14.5em','width:12em')} data-act="rkit" data-v="layout">${ck(NET.kit==='layout')}自分で並べる</button><button class="ovbtn${NET.kit==='layout'?'':' autofocus'}" ${B.replace('width:14.5em','width:12em')} data-act="rkit" data-v="preset">${ck(NET.kit!=='layout')}おまかせ</button>${note('自分で並べる：器具を自分で配置します<br>おまかせ：配置済みですぐ始まります')}</div>
     <div class="row">${L('難易度')}${(ez=>[[1,'やさしい'],[0,'ふつう']].map(([k,t])=>`<button class="ovbtn${!!k===ez?' autofocus':''}" ${B.replace('width:14.5em','width:12em')} data-act="reasy" data-v="${k}">${ck(!!k===ez)}${t}</button>`).join(''))(TSET.easy==null?!TUTDONE:!!TSET.easy)}${note('やさしい：客が長く待ってくれます<br>在庫が補充され、菜園も早く育ちます')}</div>
     <div class="row"><button class="ovbtn" ${B} data-act="host">この設定で部屋を作る</button><button class="ovbtn" ${B} data-act="title">やめる</button></div></div>`);
@@ -7952,7 +7955,7 @@ function roomInfo(){
   let n,ch,where='',ph='メンバー待ち';
   if(S){n=S.players.length;ch=S.players.map(p=>SKILL_ANIMAL[p.skill]);where=MODE==='normal'?`ステージ ${nCh()}-${Math.min(S.stop+1,5)}`:`町 ${Math.min(S.stop+1,stopsN())}/${stopsN()}`;ph=S.phase==='stop'?(S.sub==='prep'?'準備中':'営業中'):(PHASE_N[S.phase]||'')}
   else{const g=hostGuests().slice(0,ROOM_CAP-1);n=1+g.length;ch=[SKILL_ANIMAL[PSKILL[0]]].concat(g.map(p=>SKILL_ANIMAL[p.presence.skill]||'beaver'))}
-  return {pw:!!NET.pw,n,ch,where,ph,cap:ROOM_CAP,kit:NET.kit==='layout'?'自分で並べる':'おまかせ',ez:(TSET.easy==null?!TUTDONE:!!TSET.easy)?'やさしい':'ふつう',md:MODE==='normal'?'Town Chef':MODE==='tour'?'グランドツアー':MODE==='quick'?'クイック':MODE==='score'?'スコアアタック':'Road Trip'};
+  return {pw:!!NET.pw,n,ch,where,ph,cap:ROOM_CAP,kit:NET.kit==='layout'?'自分で並べる':'おまかせ',ez:(TSET.easy==null?!TUTDONE:!!TSET.easy)?'やさしい':'ふつう',md:NET.spotRoom?'Spot':MODE==='normal'?'Town Chef':MODE==='tour'?'グランドツアー':MODE==='quick'?'クイック':MODE==='score'?'スコアアタック':'Road Trip'};
 }
 function beaconStart(){
   beaconStop();const my=NET.beaconRun=(NET.beaconRun||0)+1;
@@ -8077,7 +8080,7 @@ function showHostLobby(){
   if(NET.picking)return;   // the host is choosing a town; a join must not redraw over it
   paintOv(`<div class="box roombox" data-dw="660"><h2>${NET.peer?'部屋'+(NET.pw?' 🔒':''):'部屋 '+NET.code}</h2>
     <p>あなたは <b>${MYNICK||'P1'}</b> です。この部屋のホストです。</p>
-    <p>モード：<b>${MODE==='normal'?'Town Chef':MODE==='tour'?'グランドツアー':MODE==='quick'?'クイック':MODE==='score'?'スコアアタック':'Road Trip'}</b>　最大人数：<b>${ROOM_CAP}人</b><br>支給器具：<b>${NET.kit==='layout'?'自分で並べる':'おまかせ'}</b>　難易度：<b>${(TSET.easy==null?!TUTDONE:!!TSET.easy)?'やさしい':'ふつう'}</b></p><div id="hostSlots">${lobbySlots(list,ROOM_CAP)}</div>
+    <p>モード：<b>${NET.spotRoom?'Spot':MODE==='normal'?'Town Chef':MODE==='tour'?'グランドツアー':MODE==='quick'?'クイック':MODE==='score'?'スコアアタック':'Road Trip'}</b>　最大人数：<b>${ROOM_CAP}人</b><br>支給器具：<b>${NET.kit==='layout'?'自分で並べる':'おまかせ'}</b>　難易度：<b>${(TSET.easy==null?!TUTDONE:!!TSET.easy)?'やさしい':'ふつう'}</b></p><div id="hostSlots">${lobbySlots(list,ROOM_CAP)}</div>
     <p class="mut">${NET.peer?(NET.beaconSlot!=null?`ロビーに部屋を出しました。<br>フレンドはタイトルの「ロビーへ入る」から参加できます。<br>${NET.pw?'パスワード：<b>'+NET.pw.replace(/[<>&"]/g,'')+'</b>':'パスワードなし'}`:'ロビーに部屋を出しています…'):`友だちはこのページを開いて、<br>タイトルの「部屋 ${NET.code} に参加」を押します。`}</p>
     <div class="row"><button class="ovbtn autofocus" data-act="hgo">キャラ選択へ（みんなで選ぶ）</button><button class="ovbtn hold" data-act="hcancel" id="leaveBtn">部屋を出る（${leaveKeyName()}長押し）</button></div></div>`);
 }

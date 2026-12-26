@@ -4,7 +4,7 @@
 const truckPaint={body:0xffc425,top:0xffda48,lower:0xf3a514}
 const MAP={
  truckScale:1.44, width:36, left:-12, cab:3, lastTable:26, queueFrom:27, queueTo:35, queueZ:4.32, queueHalf:1,
- market:.05, marketScale:1.5, gatherX:[14.4,18.5,14.4,18.5,22.6,22.6], gatherZ:[7.92,7.92,11.81,11.81,7.92,11.81], tableLeft:-8.9, tableRight:11.9, tableColumns:10, autoTables:[2,5,8], parkedHeight:20.65,
+ market:-.25, marketScale:1.25, gatherX:[15.6,19.7,15.6,19.7,23.8,23.8], gatherZ:[7.92,7.92,11.81,11.81,7.92,11.81], truckShift:1.44, tableLeft:-7.46, tableRight:11.9, tableColumns:10, autoTables:[2,5,8], parkedHeight:20.65,
  teams:{
   upTo4:{truck:12,slots:5,gap:1.85},
   upTo6:{truck:15,slots:6,gap:1},
@@ -5953,7 +5953,7 @@ function netId(n){
 }
 
 function resize(){
- let w=area.clientWidth,h=area.clientHeight,v=parkedView?Math.max(MAP.parkedHeight,(MAP.width+5.4)*h/w):Math.max(17.15,(21.5+extra)*MAP.truckScale*h/w);cam.position.x=parkedView?4.78:1.6;cam.position.z=roadCameraZ+(parkedView?1.8:-1.57);cam.zoom=parkedView?.951:1;cam.updateMatrixWorld()
+ let w=area.clientWidth,h=area.clientHeight,v=parkedView?Math.max(MAP.parkedHeight,(MAP.width+5.4)*h/w):Math.max(17.15,(21.5+extra)*MAP.truckScale*h/w);cam.position.x=parkedView?4.78:1.6+MAP.truckShift;cam.position.z=roadCameraZ+(parkedView?2.3:-1.57);cam.zoom=parkedView?.951:1;cam.updateMatrixWorld()
  Object.assign(cam,{left:-v*w/h/2,right:v*w/h/2,top:v/2,bottom:-v/2})
  cam.updateProjectionMatrix();renderer.setSize(w,h)
 }
@@ -6122,7 +6122,7 @@ function lettering(g,title,x,y,z,w,h,color,bg){
  }}
  walk(truck)
 }
-const vehicle=group(scene,1.55*(1-MAP.truckScale),CFG.yard.y*(1-MAP.truckScale),CFG.door.outerZ*(1-MAP.truckScale))
+const vehicle=group(scene,1.55*(1-MAP.truckScale)+MAP.truckShift,CFG.yard.y*(1-MAP.truckScale),CFG.door.outerZ*(1-MAP.truckScale))
 vehicle.scale.setScalar(MAP.truckScale)
 vehicle.add(truck,...wheels)
 const streetX=x=>vehicle.position.x+x*MAP.truckScale
@@ -6471,33 +6471,34 @@ for(let i=0;i<2200;i++){
  if(i%3===2)y=rand()*20
  fleck(x,y,7+rand()*23,6+rand()*11,['#86b348','#9cc753','#b6cf65','#79aa43'][i%4])
 }
-const plaza=box(patio,0xffffff,1.55,-.134,8.63,15.5*MAP.truckScale,.237,10.83,.105)
+const plaza=box(patio,0xffffff,1.55+MAP.truckShift/2,-.134,8.63,15.5*MAP.truckScale-MAP.truckShift,.237,10.83,.105)
 let groundMap=new THREE.CanvasTexture(groundCanvas);groundMap.colorSpace=THREE.SRGBColorSpace
 plaza.material=new THREE.MeshStandardMaterial({map:groundMap,roughness:1})
 
 const detailing=group(scene,0,0,0)
 
 box(detailing,0xeac68b,18.4,-.14,4.36,11.28,.24,2.31,.08)
-for(let row=0;row<4;row++)for(let i=0;i<(row<2?31:23);i++){
- let x=-9.12+i*.97,z=3.82+(row%2)*.6+(row>1?4.91:0)
+for(let row=0;row<4;row++)for(let i=0;i<(row<2?29:21);i++){
+ let x=-9.12+MAP.truckShift+i*.995,z=3.82+(row%2)*.6+(row>1?4.91:0)
  box(detailing,[0xe7c499,0xecd3a4,0xe6c093,0xf0d3a2][(i*3+row)%4],x,.001,z,.959,.048,.573,.024)
 }
-for(let i=0;i<10;i++){
+for(let i=2;i<10;i++){
  let z=8.96+i*.49
- box(detailing,[0xd49b63,0xe4ae72,0xeab77a][i%3],-12.51,-.072,z,5.53,.154,.475,.04)
- for(let x of [-15.07,-9.95])disc(detailing,0xb17d49,x,.011,z,.071,.016,.071)
+ box(detailing,[0xd49b63,0xe4ae72,0xeab77a][i%3],colX(MAP.market),-.072,z,4.6,.154,.475,.04)
+ for(let x of [colX(MAP.market)-2.1,colX(MAP.market)+2.1])disc(detailing,0xb17d49,x,.011,z,.071,.016,.071)
 }
 for(let k=0;k<90;k++){
  let x=12.95+11.08*rand(),z=5.8+7.74*rand()
  disc(detailing,k%2?0xadcd5c:0x90b441,x,.004,z,.08+rand()*.17,.016,.098)
 }
 
-for(let x of [-8.5,-4.3,-.2,3.6,7.6,11.65,16.45,20.6]){
- let z=13.62
+// 下の花壇。まん中は在庫表示に隠れるので、左右に分けて並べる
+for(let x of [-7.3,-5.9,3.2,5.6,8,10.4,17.65,21.75]){
+ let z=13.7
  for(let k=-1;k<=1;k++){
- let X=x+k*.23,Z=z+rand()*.16
- ball(detailing,0x729937,X,.056,Z,.42,.29,.38)
- ball(detailing,k?0xfff7cb:0xff8f50,X,.22,Z,.172,.12,.176)
+ let X=x+k*.33,Z=z+rand()*.16
+ ball(detailing,0x729937,X,.07,Z,.6,.4,.54)
+ ball(detailing,k?0xfff7cb:0xff8f50,X,.31,Z,.26,.18,.26)
  }
 }
 for(let z of [4.03,5.4,6.77,8.14,9.51,10.88,12.25,13.62]){
@@ -7761,8 +7762,8 @@ const PORT_HINTS=['切ったイカかエビを置いてください','あさり�
 
 // ===== 牧場：牛とひよこの世話（公開版と同じ仕組み）=====
 const FARM={
- cow:{n:'乳牛',e:'🐄',ke:'🐮',x:-13.9,z:7.0,w:1.23,d:1.03,grow:60,prod:22},
- chick:{n:'ひよこ',e:'🐔',ke:'🐥',x:-10.9,z:7.0,w:1.23,d:1.03,grow:40,prod:16}
+ cow:{n:'乳牛',e:'🐄',ke:'🐮',x:-14.2,z:7.0,w:1.23,d:1.03,grow:60,prod:22},
+ chick:{n:'ひよこ',e:'🐔',ke:'🐥',x:-11.2,z:7.0,w:1.23,d:1.03,grow:40,prod:16}
 }
 const FARM_K=['cow','chick'],HU_T=80,MO_T=55,FEED=.5,BRUSH=.35,RDY_MAX=3
 const newFarm=()=>Object.fromEntries(FARM_K.map(k=>[k,{g:0,hu:.6,mo:.5,pr:0,rd:0}]))
@@ -9605,9 +9606,9 @@ gatherPanel.id='gatherPanel';area.append(gatherPanel)
 const arrows=['↑','←','↓','→']
 
 const gathering=CFG.gatherSpots.map(def=>{
- let s={...def,w:1.23,d:1.03,label:tag()},g=group(patio,s.x,0,s.z)
+ let s={...def,w:1.02,d:.86,label:tag()},g=group(patio,s.x,0,s.z)
  s.g=g
- g.scale.setScalar(.99)
+ g.scale.setScalar(.82)
  outdoor.push(s)
  disc(g,0x9abd4e,0,.055,0,2.44,.102,1.97)
 

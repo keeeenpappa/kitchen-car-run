@@ -813,7 +813,7 @@ const GEAR_RANGE=3, SPRK_T=10, DRINK_T=15, DRINK_CD=20;   // sprinkler: reach (t
 const PRO_MUL={board:0.6,stove:0.6,oven:0.6,blender:0.5,juicer:0.5,sink:0.4};
 const DAY_LAYOUT_TIME=60, UP_TIME=120, EQ_TIME=120, PUP_TIME=120; // seconds to pick an upgrade / shop; nothing is chosen when time runs out
 const eqCw=id=>id==='stove'?{cw:Math.random()<0.5?'pan':'pot'}:{};   // a stove is sold as a set with a frying pan or a pot
-const XL_DESC='材料を2個まで一緒に調理できる（メニューにある組み合わせに限る）';
+const XL_DESC='材料を2個まで一緒に調理できる（同じ材料か、メニューにある組み合わせ）。焦げるまでの時間が2倍';
 const eqLabel=o=>o.xl?'巨大'+(o.cw==='pot'?'鍋':'フライパン')+'（コンロ付き）':equipName(o.id,o.pro)+(o.cw?'（'+(o.cw==='pot'?'鍋':'フライパン')+'付き）':'');
 function equipOffer(id,priceMul,proChance){
   const L=proList(id),pro=L.length&&Math.random()<proChance?1+rnd(L.length):0;
@@ -874,7 +874,7 @@ const HELP_T=new Set(['stove','board','blender','juicer','sink','planter']);
 const cookT=c=>COOK*proMul(c)*Math.pow(0.75,upN(c,'cook'));
 const chopT=c=>CHOP*proMul(c)*Math.pow(0.7,upN(c,'chop'));
 const blendT=c=>BLEND*proMul(c)*Math.pow(0.6,upN(c,'blend'));
-const burnT=c=>BURN+6*upN(c,'burn');
+const burnT=c=>BURN*(c.xl?2:1)+6*upN(c,'burn');
 
 // ---------- helpers ----------
 function rnd(n){return Math.floor(Math.random()*n)}
@@ -1246,6 +1246,9 @@ function scoreBegin(){
   const k=SCORE_TOWN;S.next=Object.assign({},TOWNS[k],{id:k,pay:SCORE_PAY,rate:crowdOf(SCORE_PAY),menu:townMenuOn(k,true)});
   confirmSeats();S.bonus=0;arrive();S.bonus=0}
 // ---------- equipment shop (between towns) → short layout ----------
+const XL_P=0.15;
+// Town Chef / Spot stay in one town, so an oven is offered only where that town's menu uses one
+const ovenUsed=()=>MODE!=='normal'||NCHAP[NT].flat().some(d=>RECIPES[d].ings.some(x=>{const [id,cw]=x.split('@');return (cw||(ING[id]&&ING[id].m))==='oven'}));
 const eqPrice=o=>Math.round(o.price*[1,1.5,2][Math.min(2,S.eqBuys||0)]);
 // what a piece of equipment does (the shop card and the side panel while it is in hand)
 function equipDesc(id,pro){
@@ -1269,14 +1272,21 @@ function showEquipShop(){
   // 3 random items per visit (a rare ★ pro version may appear); only one can be bought
   // 3 plain items; about every other visit one of them is a rare, picked evenly from ALL rare versions (each ★ is as likely as any other)
   if(!S.eqOffers){
-    S.eqOffers=pickN(Object.keys(EQUIP).filter(k=>!EQUIP[k].noShop&&!EQUIP[k].rareOnly&&!(EQUIP[k].minNp&&S.np<EQUIP[k].minNp)).flatMap(k=>k==='stove'?['stove:pan','stove:pot']:[k]),3+(S.extraOffer?1:0)).map((id0,i)=>{const [id,cw0]=id0.split(':'),o=equipOffer(id,1,PRO_ONLY.includes(id)?1:0);if(cw0)o.cw=cw0;   /* the (strong-fire) stove has two patterns: with a frying pan / with a pot */
-      return i===3&&S.extraOffer?Object.assign(o,{bonus:1}):o});
-    if(Math.random()<RARE_P){const R=[];for(const id of Object.keys(EQUIP))if(!EQUIP[id].noShop)proList(id).forEach((p0,i)=>{if(!p0.gone)(id==='stove'?['pan','pot']:[null]).forEach(cw=>R.push([id,i+1,cw]))});
-      R.push(['stove',0,'pan',1],['stove',0,'pot',1]);   /* the ★特大 pan / pot: a plain stove sold as a set with it */
-      const [id,pro,cw1,xl1]=R[rnd(R.length)];S.eqOffers[rnd(3)]=Object.assign({type:'equip',id,pro,qty:1,price:Math.round(EQUIP[id].price*1.8)},cw1?{cw:cw1}:{},xl1?{xl:1}:{})}
+    // one pool, drawn without repeats; the weight is the group (10 > 6 > 3 > 1)
+    const pool=[],add=(w,...ks)=>ks.forEach(k=>pool.push({w,k}));
+    add(10,'stove','xl','board','planter','counter','blender','juicer','sink');if(ovenUsed())add(10,'oven');
+    add(6,'sprinkler','drinks','table');
+    add(3,'trash',...['lucky','sign','teapot','bench','vault'].filter(k=>!hasSt(k)));   /* one of each is enough for these five */
+    if(!hasWarp())add(1,'warp');if(S.np>=EQUIP.warpc.minNp)add(1,'warpc');
+    const offer=k=>{
+      if(k==='xl')return {type:'equip',id:'stove',pro:0,qty:1,price:Math.round(EQUIP.stove.price*1.8),cw:rnd(2)?'pan':'pot',xl:1};   /* the ★特大 pan / pot */
+      const L=proList(k).map((p,i)=>p.gone?0:i+1).filter(Boolean),pro=L.length?L[rnd(L.length)]:0;
+      return Object.assign({type:'equip',id:k,pro,qty:1,price:Math.round(EQUIP[k].price*(pro?1.8:1))},eqCw(k))};
+    S.eqOffers=[];
+    while(S.eqOffers.length<3+(S.extraOffer?1:0)&&pool.length){
+      let r=Math.random()*pool.reduce((a,x)=>a+x.w,0),i=0;while(i<pool.length-1&&(r-=pool[i].w)>=0)i++;
+      const o=offer(pool.splice(i,1)[0].k);S.eqOffers.push(S.eqOffers.length===3?Object.assign(o,{bonus:1}):o)}
   }
-  const addSpecial=o=>{const cap=3+(S.extraOffer?1:0);if(S.eqOffers.length>=cap)S.eqOffers.splice(S.eqOffers.length-1,1,o);else S.eqOffers.push(o)};
-    if(!S.eqOffers.warpRolled){S.eqOffers.warpRolled=1;if(!hasWarp()&&Math.random()<WARP_P)addSpecial(equipOffer('warp',1,0));if(!hasSt('lucky')&&Math.random()<LUCKY_P)addSpecial(equipOffer('lucky',1,0));if(!hasSt('sign')&&Math.random()<SIGN_P)addSpecial(equipOffer('sign',1,0));if(!hasSt('teapot')&&Math.random()<TEA_P)addSpecial(equipOffer('teapot',1,0));if(!hasSt('bench')&&Math.random()<BENCH_P)addSpecial(equipOffer('bench',1,0));if(!hasSt('vault')&&Math.random()<VAULT_P)addSpecial(equipOffer('vault',1,0))}   /* the warp gate: its own chance, one per run */   /* one of each is enough: the mixer and sink only come as rare ★ versions */
   const cards=S.eqOffers.map((o,i)=>{const E=EQUIP[o.id],done=(S.eqBuys||0)>=3||!!o.sold,pr=eqPrice(o);
     const desc=o.xl?XL_DESC:equipDesc(o.id,o.pro);
     return `<button class="ovbtn town hold${done?' dim':''}" data-act="eqbuy" data-v="${i}">
@@ -2288,6 +2298,7 @@ function scoopBowl(p,holder){   // the plate in hand takes one portion of the sa
 }
 // ★特大 pan / pot: can these two ingredients cook together? (one recipe uses both, cooked in this kind of cookware)
 function xlPair(a,b,how){
+  if(a.id===b.id)return true;
   return Object.keys(RECIPES).some(r=>{const E=RECIPES[r].ings,i=E.findIndex(x=>rid(x)===a.id&&rhow(x)===how);
     return i>=0&&E.some((x,k)=>k!==i&&rid(x)===b.id&&rhow(x)===how)});
 }
@@ -2355,7 +2366,7 @@ function placeOrTake(p,c){
     if(x.burnt){say(p,badW(x));return}
     if(h.items.length>=3){say(p,'のせきれない');return}
     h.items.push(x);it.item=null;
-    {const y=it.xl&&it.item2;if(y){if(y.kind==='ing'&&plateOk(y)&&!y.burnt&&h.items.length<3){h.items.push(y);it.item2=null}else{it.item=y;it.item2=null}}}
+    {const y=it.xl&&it.item2;if(y){if(y.id!==x.id&&y.kind==='ing'&&plateOk(y)&&!y.burnt&&h.items.length<3){h.items.push(y);it.item2=null}else{it.item=y;it.item2=null}}}
     if(!it.item){it.cookP=0;it.cookB=0}sfx('put');return}
   if(h&&it){
     // Combining always leaves the result on the counter; the hand ends up empty.
@@ -2371,7 +2382,7 @@ function placeOrTake(p,c){
       const one=(it.q>1)?(()=>{const o=Object.assign({},it);delete o.q;return o})():it;
       const all=items(h).concat([one]);
       if(all.length>3){say(p,'のせきれない');return}
-      const i2=c.xl&&c.item2&&c.item2.kind==='ing'&&plateOk(c.item2)&&!c.item2.burnt?c.item2:null;   // ★特大: the second one comes along if there is room
+      const i2=c.xl&&c.item2&&c.item2.id!==it.id&&c.item2.kind==='ing'&&plateOk(c.item2)&&!c.item2.burnt?c.item2:null;   // ★特大: the second one comes along if there is room
       if(i2&&all.length<3){all.push(i2);c.item2=null}
       p.hold={kind:'plate',bare:!(h.kind==='plate'&&!h.bare),items:all};
       if(it.q>1)it.q--;else{c.item=null;if(c.item2){c.item=c.item2;c.item2=null}else{c.prog=0;c.burn=0}}   // (what is left in a ★特大 one keeps the gauge)

@@ -4,7 +4,7 @@
 const truckPaint={body:0xffc425,top:0xffda48,lower:0xf3a514}
 const MAP={
  truckScale:1.44, width:36, left:-12, cab:3, lastTable:26, queueFrom:27, queueTo:35, queueZ:4.32, queueHalf:1,
- market:-.25, marketScale:1.25, gatherX:[15.6,19.7,15.6,19.7,23.8,23.8], gatherZ:[7.92,7.92,11.81,11.81,7.92,11.81], truckShift:1.44, tableLeft:-7.46, tableRight:11.9, tableColumns:10, autoTables:[2,5,8], parkedHeight:20.65,
+ market:1.15, marketScale:1.25, gatherX:[14.4,18.5,14.4,18.5,22.6,22.6], gatherZ:[7.92,7.92,11.81,11.81,7.92,11.81], truckShift:1.44, tableLeft:-7.46, tableRight:11.9, tableColumns:10, autoTables:[2,5,8], parkedHeight:20.65,
  teams:{
   upTo4:{truck:12,slots:5,gap:1.85},
   upTo6:{truck:15,slots:6,gap:1},
@@ -5953,7 +5953,7 @@ function netId(n){
 }
 
 function resize(){
- let w=area.clientWidth,h=area.clientHeight,v=parkedView?Math.max(MAP.parkedHeight,(MAP.width+5.4)*h/w):Math.max(17.15,(21.5+extra)*MAP.truckScale*h/w);cam.position.x=parkedView?4.78:1.6+MAP.truckShift;cam.position.z=roadCameraZ+(parkedView?2.3:-1.57);cam.zoom=parkedView?.951:1;cam.updateMatrixWorld()
+ let w=area.clientWidth,h=area.clientHeight,v=parkedView?Math.max(MAP.parkedHeight,(MAP.width+5.4)*h/w):Math.max(17.15,(21.5+extra)*MAP.truckScale*h/w);cam.position.x=parkedView?4.78:1.6+MAP.truckShift;cam.position.z=roadCameraZ+(parkedView?2.6:-1.57);cam.zoom=parkedView?1.03:1;cam.updateMatrixWorld()
  Object.assign(cam,{left:-v*w/h/2,right:v*w/h/2,top:v/2,bottom:-v/2})
  cam.updateProjectionMatrix();renderer.setSize(w,h)
 }
@@ -6493,8 +6493,8 @@ for(let k=0;k<90;k++){
 }
 
 // 下の花壇。まん中は在庫表示に隠れるので、左右に分けて並べる
-for(let x of [-7.3,-5.9,3.2,5.6,8,10.4,17.65,21.75]){
- let z=13.7
+for(let x of [-7.3,-5.9,3.2,5.6,8,10.4,16.45,20.6]){
+ let z=13.1
  for(let k=-1;k<=1;k++){
  let X=x+k*.33,Z=z+rand()*.16
  ball(detailing,0x729937,X,.07,Z,.6,.4,.54)
@@ -7762,8 +7762,8 @@ const PORT_HINTS=['切ったイカかエビを置いてください','あさり�
 
 // ===== 牧場：牛とひよこの世話（公開版と同じ仕組み）=====
 const FARM={
- cow:{n:'乳牛',e:'🐄',ke:'🐮',x:-14.2,z:7.0,w:1.23,d:1.03,grow:60,prod:22},
- chick:{n:'ひよこ',e:'🐔',ke:'🐥',x:-11.2,z:7.0,w:1.23,d:1.03,grow:40,prod:16}
+ cow:{n:'乳牛',e:'🐄',ke:'🐮',x:-12.8,z:7.0,w:1.23,d:1.03,grow:60,prod:22},
+ chick:{n:'ひよこ',e:'🐔',ke:'🐥',x:-9.8,z:7.0,w:1.23,d:1.03,grow:40,prod:16}
 }
 const FARM_K=['cow','chick'],HU_T=80,MO_T=55,FEED=.5,BRUSH=.35,RDY_MAX=3
 const newFarm=()=>Object.fromEntries(FARM_K.map(k=>[k,{g:0,hu:.6,mo:.5,pr:0,rd:0}]))

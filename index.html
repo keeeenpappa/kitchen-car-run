@@ -3656,8 +3656,19 @@ function drawEvtHint(){
   const bx=pick[0],by=pick[1];
   ctx.globalAlpha=0.95;ctx.fillStyle='rgba(16,26,30,.94)';rr(bx,by,bw,bh,10);ctx.fill();ctx.strokeStyle='#ffe08a';ctx.lineWidth=2;ctx.stroke();ctx.globalAlpha=1;
   wrapText(h,bx+11,by+6+8.5,bw-20,17,13,'#ffe9a8',800,3);ctx.restore()}
+// the long instruction is shown while warning and for the first EVT_BAN s; after that only a small chip with what changes (count / fire / golden dish)
+const EVT_BAN=4; let evtBan={key:'',t:0};
+function evtChip(E){
+  const gold=E.goldRid&&RECIPES[E.goldRid]?RECIPES[E.goldRid].n:'';
+  if(E.k==='train')return '🧳 '+((E.by||[]).length)+'/'+E.need;
+  if(E.k==='snow')return '❄️ 火力 '+Math.round((E.fire||0)*100)+'%';
+  if(gold&&(E.k==='carrot'||E.k==='mountain'))return (E.k==='carrot'?'🥕':'🍄')+' 黄金 → '+gold;
+  return ''}
 function drawEvtBanner(){
   const E=S.evt;if(!E||E.st==='idle'||S.phase!=='stop')return;
+  const key=E.k+E.st;if(evtBan.key!==key||S.t<evtBan.t)evtBan={key,t:S.t};
+  if(E.st==='on'&&S.t-evtBan.t>EVT_BAN){const c=evtChip(E);if(!c)return;
+    ctx.save();ctx.font=`800 13px ${FNT}`;const cw=ctx.measureText(c).width+22;ctx.fillStyle='rgba(16,40,26,.8)';rr(GW*T/2-cw/2,T*2.15,cw,24,12);ctx.fill();text(c,GW*T/2,T*2.15+12,13,'#fff',800);ctx.restore();return}
   const warn=E.st==='warn',msg=warn?EVT_MSG[E.k]+'（あと'+Math.ceil(E.t)+'秒）':E.k==='snow'?'❄️ 吹雪！ 焚き火に材料をくべよう（火力 '+Math.round((E.fire||0)*100)+'%）':E.k==='mountain'?'⛰️ 山を登って黄金キノコで「'+(E.goldRid&&RECIPES[E.goldRid]?RECIPES[E.goldRid].n:'')+'」を作ろう':(E.k==='carrot'&&E.goldRid&&RECIPES[E.goldRid])?'🥕 にんじんを抜いて、黄金にんじんで「'+RECIPES[E.goldRid].n+'」を作ろう（にんじんが残ると、ボスの待ち時間が速く減る）':E.k==='train'?'🧳 荷物を駅へ運ぼう '+(E.by||[]).length+'/'+(E.need||0)+'（残るとボスの待ち時間が速く減る・1人は遅い、近くに仲間がいると速い）':E.k==='spring'?(E.warm>0?'♨️ ぽかぽか あと'+Math.ceil(E.warm)+'秒':'🥶 お湯が冷めた！ 桶でお湯を運ぼう（ボスの待ち時間が速く減る）'):(EVT_MSG[E.k]||'');
   ctx.save();ctx.font=`800 17px ${FNT}`;const w=ctx.measureText(msg).width+40,y=T*2.15;
   ctx.globalAlpha=warn?0.75+0.25*Math.sin(S.t*10):1;

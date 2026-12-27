@@ -1054,15 +1054,149 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
     isBrowserSupported:${this.isBrowserSupported()}
     isUnifiedPlanSupported:${this.isUnifiedPlanSupported()}`}constructor(){this.isIOS="undefined"!=typeof navigator&&["iPad","iPhone","iPod"].includes(navigator.platform),this.supportedBrowsers=["firefox","chrome","safari"],this.minFirefoxVersion=59,this.minChromeVersion=72,this.minSafariVersion=605}},ew=e=>!e||/^[A-Za-z0-9]+(?:[ _-][A-Za-z0-9]+)*$/.test(e),eE=()=>Math.random().toString(36).slice(2),eD={iceServers:[{urls:"stun:stun.l.google.com:19302"},{urls:["turn:eu-0.turn.peerjs.com:3478","turn:us-0.turn.peerjs.com:3478"],username:"peerjs",credential:"peerjsp"}],sdpSemantics:"unified-plan"},ex=new class extends n{noop(){}blobToArrayBuffer(e,t){let n=new FileReader;return n.onload=function(e){e.target&&t(e.target.result)},n.readAsArrayBuffer(e),n}binaryStringToArrayBuffer(e){let t=new Uint8Array(e.length);for(let n=0;n<e.length;n++)t[n]=255&e.charCodeAt(n);return t.buffer}isSecure(){return"https:"===location.protocol}constructor(...e){super(...e),this.CLOUD_HOST="0.peerjs.com",this.CLOUD_PORT=443,this.chunkedBrowsers={Chrome:1,chrome:1},this.defaultConfig=eD,this.browser=eP.getBrowser(),this.browserVersion=eP.getVersion(),this.pack=o,this.unpack=i,this.supports=function(){let e;let t={browser:eP.isBrowserSupported(),webRTC:eP.isWebRTCSupported(),audioVideo:!1,data:!1,binaryBlob:!1,reliable:!1};if(!t.webRTC)return t;try{let n;e=new RTCPeerConnection(eD),t.audioVideo=!0;try{n=e.createDataChannel("_PEERJSTEST",{ordered:!0}),t.data=!0,t.reliable=!!n.ordered;try{n.binaryType="blob",t.binaryBlob=!eP.isIOS}catch(e){}}catch(e){}finally{n&&n.close()}}catch(e){}finally{e&&e.close()}return t}(),this.validateId=ew,this.randomToken=eE}};(_=P||(P={}))[_.Disabled=0]="Disabled",_[_.Errors=1]="Errors",_[_.Warnings=2]="Warnings",_[_.All=3]="All";var eI=new class{get logLevel(){return this._logLevel}set logLevel(e){this._logLevel=e}log(...e){this._logLevel>=3&&this._print(3,...e)}warn(...e){this._logLevel>=2&&this._print(2,...e)}error(...e){this._logLevel>=1&&this._print(1,...e)}setLogFunction(e){this._print=e}_print(e,...t){let n=["PeerJS: ",...t];for(let e in n)n[e]instanceof Error&&(n[e]="("+n[e].name+") "+n[e].message);e>=3?console.log(...n):e>=2?console.warn("WARNING",...n):e>=1&&console.error("ERROR",...n)}constructor(){this._logLevel=0}},eM={},eO=Object.prototype.hasOwnProperty,ej="~";function eL(){}function eA(e,t,n){this.fn=e,this.context=t,this.once=n||!1}function eB(e,t,n,r,i){if("function"!=typeof n)throw TypeError("The listener must be a function");var o=new eA(n,r||e,i),s=ej?ej+t:t;return e._events[s]?e._events[s].fn?e._events[s]=[e._events[s],o]:e._events[s].push(o):(e._events[s]=o,e._eventsCount++),e}function eF(e,t){0==--e._eventsCount?e._events=new eL:delete e._events[t]}function eU(){this._events=new eL,this._eventsCount=0}Object.create&&(eL.prototype=Object.create(null),new eL().__proto__||(ej=!1)),eU.prototype.eventNames=function(){var e,t,n=[];if(0===this._eventsCount)return n;for(t in e=this._events)eO.call(e,t)&&n.push(ej?t.slice(1):t);return Object.getOwnPropertySymbols?n.concat(Object.getOwnPropertySymbols(e)):n},eU.prototype.listeners=function(e){var t=ej?ej+e:e,n=this._events[t];if(!n)return[];if(n.fn)return[n.fn];for(var r=0,i=n.length,o=Array(i);r<i;r++)o[r]=n[r].fn;return o},eU.prototype.listenerCount=function(e){var t=ej?ej+e:e,n=this._events[t];return n?n.fn?1:n.length:0},eU.prototype.emit=function(e,t,n,r,i,o){var s=ej?ej+e:e;if(!this._events[s])return!1;var a,c,l=this._events[s],p=arguments.length;if(l.fn){switch(l.once&&this.removeListener(e,l.fn,void 0,!0),p){case 1:return l.fn.call(l.context),!0;case 2:return l.fn.call(l.context,t),!0;case 3:return l.fn.call(l.context,t,n),!0;case 4:return l.fn.call(l.context,t,n,r),!0;case 5:return l.fn.call(l.context,t,n,r,i),!0;case 6:return l.fn.call(l.context,t,n,r,i,o),!0}for(c=1,a=Array(p-1);c<p;c++)a[c-1]=arguments[c];l.fn.apply(l.context,a)}else{var d,h=l.length;for(c=0;c<h;c++)switch(l[c].once&&this.removeListener(e,l[c].fn,void 0,!0),p){case 1:l[c].fn.call(l[c].context);break;case 2:l[c].fn.call(l[c].context,t);break;case 3:l[c].fn.call(l[c].context,t,n);break;case 4:l[c].fn.call(l[c].context,t,n,r);break;default:if(!a)for(d=1,a=Array(p-1);d<p;d++)a[d-1]=arguments[d];l[c].fn.apply(l[c].context,a)}}return!0},eU.prototype.on=function(e,t,n){return eB(this,e,t,n,!1)},eU.prototype.once=function(e,t,n){return eB(this,e,t,n,!0)},eU.prototype.removeListener=function(e,t,n,r){var i=ej?ej+e:e;if(!this._events[i])return this;if(!t)return eF(this,i),this;var o=this._events[i];if(o.fn)o.fn!==t||r&&!o.once||n&&o.context!==n||eF(this,i);else{for(var s=0,a=[],c=o.length;s<c;s++)(o[s].fn!==t||r&&!o[s].once||n&&o[s].context!==n)&&a.push(o[s]);a.length?this._events[i]=1===a.length?a[0]:a:eF(this,i)}return this},eU.prototype.removeAllListeners=function(e){var t;return e?(t=ej?ej+e:e,this._events[t]&&eF(this,t)):(this._events=new eL,this._eventsCount=0),this},eU.prototype.off=eU.prototype.removeListener,eU.prototype.addListener=eU.prototype.on,eU.prefixed=ej,eU.EventEmitter=eU,eM=eU,(C=w||(w={})).Data="data",C.Media="media",(b=E||(E={})).BrowserIncompatible="browser-incompatible",b.Disconnected="disconnected",b.InvalidID="invalid-id",b.InvalidKey="invalid-key",b.Network="network",b.PeerUnavailable="peer-unavailable",b.SslUnavailable="ssl-unavailable",b.ServerError="server-error",b.SocketError="socket-error",b.SocketClosed="socket-closed",b.UnavailableID="unavailable-id",b.WebRTC="webrtc",(v=D||(D={})).NegotiationFailed="negotiation-failed",v.ConnectionClosed="connection-closed",(k=x||(x={})).NotOpenYet="not-open-yet",k.MessageToBig="message-too-big",(T=I||(I={})).Binary="binary",T.BinaryUTF8="binary-utf8",T.JSON="json",T.None="raw",(S=M||(M={})).Message="message",S.Disconnected="disconnected",S.Error="error",S.Close="close",(R=O||(O={})).Heartbeat="HEARTBEAT",R.Candidate="CANDIDATE",R.Offer="OFFER",R.Answer="ANSWER",R.Open="OPEN",R.Error="ERROR",R.IdTaken="ID-TAKEN",R.InvalidKey="INVALID-KEY",R.Leave="LEAVE",R.Expire="EXPIRE";var ez={};ez=JSON.parse('{"name":"peerjs","version":"1.5.4","keywords":["peerjs","webrtc","p2p","rtc"],"description":"PeerJS client","homepage":"https://peerjs.com","bugs":{"url":"https://github.com/peers/peerjs/issues"},"repository":{"type":"git","url":"https://github.com/peers/peerjs"},"license":"MIT","contributors":["Michelle Bu <michelle@michellebu.com>","afrokick <devbyru@gmail.com>","ericz <really.ez@gmail.com>","Jairo <kidandcat@gmail.com>","Jonas Gloning <34194370+jonasgloning@users.noreply.github.com>","Jairo Caro-Accino Viciana <jairo@galax.be>","Carlos Caballero <carlos.caballero.gonzalez@gmail.com>","hc <hheennrryy@gmail.com>","Muhammad Asif <capripio@gmail.com>","PrashoonB <prashoonbhattacharjee@gmail.com>","Harsh Bardhan Mishra <47351025+HarshCasper@users.noreply.github.com>","akotynski <aleksanderkotbury@gmail.com>","lmb <i@lmb.io>","Jairooo <jairocaro@msn.com>","Moritz Stückler <moritz.stueckler@gmail.com>","Simon <crydotsnakegithub@gmail.com>","Denis Lukov <denismassters@gmail.com>","Philipp Hancke <fippo@andyet.net>","Hans Oksendahl <hansoksendahl@gmail.com>","Jess <jessachandler@gmail.com>","khankuan <khankuan@gmail.com>","DUODVK <kurmanov.work@gmail.com>","XiZhao <kwang1imsa@gmail.com>","Matthias Lohr <matthias@lohr.me>","=frank tree <=frnktrb@googlemail.com>","Andre Eckardt <aeckardt@outlook.com>","Chris Cowan <agentme49@gmail.com>","Alex Chuev <alex@chuev.com>","alxnull <alxnull@e.mail.de>","Yemel Jardi <angel.jardi@gmail.com>","Ben Parnell <benjaminparnell.94@gmail.com>","Benny Lichtner <bennlich@gmail.com>","fresheneesz <bitetrudpublic@gmail.com>","bob.barstead@exaptive.com <bob.barstead@exaptive.com>","chandika <chandika@gmail.com>","emersion <contact@emersion.fr>","Christopher Van <cvan@users.noreply.github.com>","eddieherm <edhermoso@gmail.com>","Eduardo Pinho <enet4mikeenet@gmail.com>","Evandro Zanatta <ezanatta@tray.net.br>","Gardner Bickford <gardner@users.noreply.github.com>","Gian Luca <gianluca.cecchi@cynny.com>","PatrickJS <github@gdi2290.com>","jonnyf <github@jonathanfoss.co.uk>","Hizkia Felix <hizkifw@gmail.com>","Hristo Oskov <hristo.oskov@gmail.com>","Isaac Madwed <i.madwed@gmail.com>","Ilya Konanykhin <ilya.konanykhin@gmail.com>","jasonbarry <jasbarry@me.com>","Jonathan Burke <jonathan.burke.1311@googlemail.com>","Josh Hamit <josh.hamit@gmail.com>","Jordan Austin <jrax86@gmail.com>","Joel Wetzell <jwetzell@yahoo.com>","xizhao <kevin.wang@cloudera.com>","Alberto Torres <kungfoobar@gmail.com>","Jonathan Mayol <mayoljonathan@gmail.com>","Jefferson Felix <me@jsfelix.dev>","Rolf Erik Lekang <me@rolflekang.com>","Kevin Mai-Husan Chia <mhchia@users.noreply.github.com>","Pepijn de Vos <pepijndevos@gmail.com>","JooYoung <qkdlql@naver.com>","Tobias Speicher <rootcommander@gmail.com>","Steve Blaurock <sblaurock@gmail.com>","Kyrylo Shegeda <shegeda@ualberta.ca>","Diwank Singh Tomer <singh@diwank.name>","Sören Balko <Soeren.Balko@gmail.com>","Arpit Solanki <solankiarpit1997@gmail.com>","Yuki Ito <yuki@gnnk.net>","Artur Zayats <zag2art@gmail.com>"],"funding":{"type":"opencollective","url":"https://opencollective.com/peer"},"collective":{"type":"opencollective","url":"https://opencollective.com/peer"},"files":["dist/*"],"sideEffects":["lib/global.ts","lib/supports.ts"],"main":"dist/bundler.cjs","module":"dist/bundler.mjs","browser-minified":"dist/peerjs.min.js","browser-unminified":"dist/peerjs.js","browser-minified-msgpack":"dist/serializer.msgpack.mjs","types":"dist/types.d.ts","engines":{"node":">= 14"},"targets":{"types":{"source":"lib/exports.ts"},"main":{"source":"lib/exports.ts","sourceMap":{"inlineSources":true}},"module":{"source":"lib/exports.ts","includeNodeModules":["eventemitter3"],"sourceMap":{"inlineSources":true}},"browser-minified":{"context":"browser","outputFormat":"global","optimize":true,"engines":{"browsers":"chrome >= 83, edge >= 83, firefox >= 80, safari >= 15"},"source":"lib/global.ts"},"browser-unminified":{"context":"browser","outputFormat":"global","optimize":false,"engines":{"browsers":"chrome >= 83, edge >= 83, firefox >= 80, safari >= 15"},"source":"lib/global.ts"},"browser-minified-msgpack":{"context":"browser","outputFormat":"esmodule","isLibrary":true,"optimize":true,"engines":{"browsers":"chrome >= 83, edge >= 83, firefox >= 102, safari >= 15"},"source":"lib/dataconnection/StreamConnection/MsgPack.ts"}},"scripts":{"contributors":"git-authors-cli --print=false && prettier --write package.json && git add package.json package-lock.json && git commit -m \\"chore(contributors): update and sort contributors list\\"","check":"tsc --noEmit && tsc -p e2e/tsconfig.json --noEmit","watch":"parcel watch","build":"rm -rf dist && parcel build","prepublishOnly":"npm run build","test":"jest","test:watch":"jest --watch","coverage":"jest --coverage --collectCoverageFrom=\\"./lib/**\\"","format":"prettier --write .","format:check":"prettier --check .","semantic-release":"semantic-release","e2e":"wdio run e2e/wdio.local.conf.ts","e2e:bstack":"wdio run e2e/wdio.bstack.conf.ts"},"devDependencies":{"@parcel/config-default":"^2.9.3","@parcel/packager-ts":"^2.9.3","@parcel/transformer-typescript-tsc":"^2.9.3","@parcel/transformer-typescript-types":"^2.9.3","@semantic-release/changelog":"^6.0.1","@semantic-release/git":"^10.0.1","@swc/core":"^1.3.27","@swc/jest":"^0.2.24","@types/jasmine":"^4.3.4","@wdio/browserstack-service":"^8.11.2","@wdio/cli":"^8.11.2","@wdio/globals":"^8.11.2","@wdio/jasmine-framework":"^8.11.2","@wdio/local-runner":"^8.11.2","@wdio/spec-reporter":"^8.11.2","@wdio/types":"^8.10.4","http-server":"^14.1.1","jest":"^29.3.1","jest-environment-jsdom":"^29.3.1","mock-socket":"^9.0.0","parcel":"^2.9.3","prettier":"^3.0.0","semantic-release":"^21.0.0","ts-node":"^10.9.1","typescript":"^5.0.0","wdio-geckodriver-service":"^5.0.1"},"dependencies":{"@msgpack/msgpack":"^2.8.0","eventemitter3":"^4.0.7","peerjs-js-binarypack":"^2.1.0","webrtc-adapter":"^9.0.0"},"alias":{"process":false,"buffer":false}}');class eN extends eM.EventEmitter{start(e,t){this._id=e;let n=`${this._baseUrl}&id=${e}&token=${t}`;!this._socket&&this._disconnected&&(this._socket=new WebSocket(n+"&version="+ez.version),this._disconnected=!1,this._socket.onmessage=e=>{let t;try{t=JSON.parse(e.data),eI.log("Server message received:",t)}catch(t){eI.log("Invalid server message",e.data);return}this.emit(M.Message,t)},this._socket.onclose=e=>{this._disconnected||(eI.log("Socket closed.",e),this._cleanup(),this._disconnected=!0,this.emit(M.Disconnected))},this._socket.onopen=()=>{this._disconnected||(this._sendQueuedMessages(),eI.log("Socket open"),this._scheduleHeartbeat())})}_scheduleHeartbeat(){this._wsPingTimer=setTimeout(()=>{this._sendHeartbeat()},this.pingInterval)}_sendHeartbeat(){if(!this._wsOpen()){eI.log("Cannot send heartbeat, because socket closed");return}let e=JSON.stringify({type:O.Heartbeat});this._socket.send(e),this._scheduleHeartbeat()}_wsOpen(){return!!this._socket&&1===this._socket.readyState}_sendQueuedMessages(){let e=[...this._messagesQueue];for(let t of(this._messagesQueue=[],e))this.send(t)}send(e){if(this._disconnected)return;if(!this._id){this._messagesQueue.push(e);return}if(!e.type){this.emit(M.Error,"Invalid message");return}if(!this._wsOpen())return;let t=JSON.stringify(e);this._socket.send(t)}close(){this._disconnected||(this._cleanup(),this._disconnected=!0)}_cleanup(){this._socket&&(this._socket.onopen=this._socket.onmessage=this._socket.onclose=null,this._socket.close(),this._socket=void 0),clearTimeout(this._wsPingTimer)}constructor(e,t,n,r,i,o=5e3){super(),this.pingInterval=o,this._disconnected=!0,this._messagesQueue=[],this._baseUrl=(e?"wss://":"ws://")+t+":"+n+r+"peerjs?key="+i}}class e${startConnection(e){let t=this._startPeerConnection();if(this.connection.peerConnection=t,this.connection.type===w.Media&&e._stream&&this._addTracksToConnection(e._stream,t),e.originator){let n=this.connection,r={ordered:!!e.reliable},i=t.createDataChannel(n.label,r);n._initializeDataChannel(i),this._makeOffer()}else this.handleSDP("OFFER",e.sdp)}_startPeerConnection(){eI.log("Creating RTCPeerConnection.");let e=new RTCPeerConnection(this.connection.provider.options.config);return this._setupListeners(e),e}_setupListeners(e){let t=this.connection.peer,n=this.connection.connectionId,r=this.connection.type,i=this.connection.provider;eI.log("Listening for ICE candidates."),e.onicecandidate=e=>{e.candidate&&e.candidate.candidate&&(eI.log(`Received ICE candidates for ${t}:`,e.candidate),i.socket.send({type:O.Candidate,payload:{candidate:e.candidate,type:r,connectionId:n},dst:t}))},e.oniceconnectionstatechange=()=>{switch(e.iceConnectionState){case"failed":eI.log("iceConnectionState is failed, closing connections to "+t),this.connection.emitError(D.NegotiationFailed,"Negotiation of connection to "+t+" failed."),this.connection.close();break;case"closed":eI.log("iceConnectionState is closed, closing connections to "+t),this.connection.emitError(D.ConnectionClosed,"Connection to "+t+" closed."),this.connection.close();break;case"disconnected":eI.log("iceConnectionState changed to disconnected on the connection with "+t);break;case"completed":e.onicecandidate=()=>{}}this.connection.emit("iceStateChanged",e.iceConnectionState)},eI.log("Listening for data channel"),e.ondatachannel=e=>{eI.log("Received data channel");let r=e.channel;i.getConnection(t,n)._initializeDataChannel(r)},eI.log("Listening for remote stream"),e.ontrack=e=>{eI.log("Received remote stream");let r=e.streams[0],o=i.getConnection(t,n);o.type===w.Media&&this._addStreamToMediaConnection(r,o)}}cleanup(){eI.log("Cleaning up PeerConnection to "+this.connection.peer);let e=this.connection.peerConnection;if(!e)return;this.connection.peerConnection=null,e.onicecandidate=e.oniceconnectionstatechange=e.ondatachannel=e.ontrack=()=>{};let t="closed"!==e.signalingState,n=!1,r=this.connection.dataChannel;r&&(n=!!r.readyState&&"closed"!==r.readyState),(t||n)&&e.close()}async _makeOffer(){let e=this.connection.peerConnection,t=this.connection.provider;try{let n=await e.createOffer(this.connection.options.constraints);eI.log("Created offer."),this.connection.options.sdpTransform&&"function"==typeof this.connection.options.sdpTransform&&(n.sdp=this.connection.options.sdpTransform(n.sdp)||n.sdp);try{await e.setLocalDescription(n),eI.log("Set localDescription:",n,`for:${this.connection.peer}`);let r={sdp:n,type:this.connection.type,connectionId:this.connection.connectionId,metadata:this.connection.metadata};if(this.connection.type===w.Data){let e=this.connection;r={...r,label:e.label,reliable:e.reliable,serialization:e.serialization}}t.socket.send({type:O.Offer,payload:r,dst:this.connection.peer})}catch(e){"OperationError: Failed to set local offer sdp: Called in wrong state: kHaveRemoteOffer"!=e&&(t.emitError(E.WebRTC,e),eI.log("Failed to setLocalDescription, ",e))}}catch(e){t.emitError(E.WebRTC,e),eI.log("Failed to createOffer, ",e)}}async _makeAnswer(){let e=this.connection.peerConnection,t=this.connection.provider;try{let n=await e.createAnswer();eI.log("Created answer."),this.connection.options.sdpTransform&&"function"==typeof this.connection.options.sdpTransform&&(n.sdp=this.connection.options.sdpTransform(n.sdp)||n.sdp);try{await e.setLocalDescription(n),eI.log("Set localDescription:",n,`for:${this.connection.peer}`),t.socket.send({type:O.Answer,payload:{sdp:n,type:this.connection.type,connectionId:this.connection.connectionId},dst:this.connection.peer})}catch(e){t.emitError(E.WebRTC,e),eI.log("Failed to setLocalDescription, ",e)}}catch(e){t.emitError(E.WebRTC,e),eI.log("Failed to create answer, ",e)}}async handleSDP(e,t){t=new RTCSessionDescription(t);let n=this.connection.peerConnection,r=this.connection.provider;eI.log("Setting remote description",t);try{await n.setRemoteDescription(t),eI.log(`Set remoteDescription:${e} for:${this.connection.peer}`),"OFFER"===e&&await this._makeAnswer()}catch(e){r.emitError(E.WebRTC,e),eI.log("Failed to setRemoteDescription, ",e)}}async handleCandidate(e){eI.log("handleCandidate:",e);try{await this.connection.peerConnection.addIceCandidate(e),eI.log(`Added ICE candidate for:${this.connection.peer}`)}catch(e){this.connection.provider.emitError(E.WebRTC,e),eI.log("Failed to handleCandidate, ",e)}}_addTracksToConnection(e,t){if(eI.log(`add tracks from stream ${e.id} to peer connection`),!t.addTrack)return eI.error("Your browser does't support RTCPeerConnection#addTrack. Ignored.");e.getTracks().forEach(n=>{t.addTrack(n,e)})}_addStreamToMediaConnection(e,t){eI.log(`add stream ${e.id} to media connection ${t.connectionId}`),t.addStream(e)}constructor(e){this.connection=e}}class eJ extends eM.EventEmitter{emitError(e,t){eI.error("Error:",t),this.emit("error",new eV(`${e}`,t))}}class eV extends Error{constructor(e,t){"string"==typeof t?super(t):(super(),Object.assign(this,t)),this.type=e}}class eG extends eJ{get open(){return this._open}constructor(e,t,n){super(),this.peer=e,this.provider=t,this.options=n,this._open=!1,this.metadata=n.metadata}}class eW extends eG{get type(){return w.Media}get localStream(){return this._localStream}get remoteStream(){return this._remoteStream}_initializeDataChannel(e){this.dataChannel=e,this.dataChannel.onopen=()=>{eI.log(`DC#${this.connectionId} dc connection success`),this.emit("willCloseOnRemote")},this.dataChannel.onclose=()=>{eI.log(`DC#${this.connectionId} dc closed for:`,this.peer),this.close()}}addStream(e){eI.log("Receiving stream",e),this._remoteStream=e,super.emit("stream",e)}handleMessage(e){let t=e.type,n=e.payload;switch(e.type){case O.Answer:this._negotiator.handleSDP(t,n.sdp),this._open=!0;break;case O.Candidate:this._negotiator.handleCandidate(n.candidate);break;default:eI.warn(`Unrecognized message type:${t} from peer:${this.peer}`)}}answer(e,t={}){if(this._localStream){eI.warn("Local stream already exists on this MediaConnection. Are you answering a call twice?");return}for(let n of(this._localStream=e,t&&t.sdpTransform&&(this.options.sdpTransform=t.sdpTransform),this._negotiator.startConnection({...this.options._payload,_stream:e}),this.provider._getMessages(this.connectionId)))this.handleMessage(n);this._open=!0}close(){this._negotiator&&(this._negotiator.cleanup(),this._negotiator=null),this._localStream=null,this._remoteStream=null,this.provider&&(this.provider._removeConnection(this),this.provider=null),this.options&&this.options._stream&&(this.options._stream=null),this.open&&(this._open=!1,super.emit("close"))}constructor(e,t,n){super(e,t,n),this._localStream=this.options._stream,this.connectionId=this.options.connectionId||eW.ID_PREFIX+ex.randomToken(),this._negotiator=new e$(this),this._localStream&&this._negotiator.startConnection({_stream:this._localStream,originator:!0})}}eW.ID_PREFIX="mc_";class eH{_buildRequest(e){let t=this._options.secure?"https":"http",{host:n,port:r,path:i,key:o}=this._options,s=new URL(`${t}://${n}:${r}${i}${o}/${e}`);return s.searchParams.set("ts",`${Date.now()}${Math.random()}`),s.searchParams.set("version",ez.version),fetch(s.href,{referrerPolicy:this._options.referrerPolicy})}async retrieveId(){try{let e=await this._buildRequest("id");if(200!==e.status)throw Error(`Error. Status:${e.status}`);return e.text()}catch(t){eI.error("Error retrieving ID",t);let e="";throw"/"===this._options.path&&this._options.host!==ex.CLOUD_HOST&&(e=" If you passed in a `path` to your self-hosted PeerServer, you'll also need to pass in that same path when creating a new Peer."),Error("Could not get an ID from the server."+e)}}async listAllPeers(){try{let e=await this._buildRequest("peers");if(200!==e.status){if(401===e.status){let e="";throw e=this._options.host===ex.CLOUD_HOST?"It looks like you're using the cloud server. You can email team@peerjs.com to enable peer listing for your API key.":"You need to enable `allow_discovery` on your self-hosted PeerServer to use this feature.",Error("It doesn't look like you have permission to list peers IDs. "+e)}throw Error(`Error. Status:${e.status}`)}return e.json()}catch(e){throw eI.error("Error retrieving list peers",e),Error("Could not get list peers from the server."+e)}}constructor(e){this._options=e}}class eY extends eG{get type(){return w.Data}_initializeDataChannel(e){this.dataChannel=e,this.dataChannel.onopen=()=>{eI.log(`DC#${this.connectionId} dc connection success`),this._open=!0,this.emit("open")},this.dataChannel.onmessage=e=>{eI.log(`DC#${this.connectionId} dc onmessage:`,e.data)},this.dataChannel.onclose=()=>{eI.log(`DC#${this.connectionId} dc closed for:`,this.peer),this.close()}}close(e){if(e?.flush){this.send({__peerData:{type:"close"}});return}this._negotiator&&(this._negotiator.cleanup(),this._negotiator=null),this.provider&&(this.provider._removeConnection(this),this.provider=null),this.dataChannel&&(this.dataChannel.onopen=null,this.dataChannel.onmessage=null,this.dataChannel.onclose=null,this.dataChannel=null),this.open&&(this._open=!1,super.emit("close"))}send(e,t=!1){if(!this.open){this.emitError(x.NotOpenYet,"Connection is not open. You should listen for the `open` event before sending messages.");return}return this._send(e,t)}async handleMessage(e){let t=e.payload;switch(e.type){case O.Answer:await this._negotiator.handleSDP(e.type,t.sdp);break;case O.Candidate:await this._negotiator.handleCandidate(t.candidate);break;default:eI.warn("Unrecognized message type:",e.type,"from peer:",this.peer)}}constructor(e,t,n){super(e,t,n),this.connectionId=this.options.connectionId||eY.ID_PREFIX+eE(),this.label=this.options.label||this.connectionId,this.reliable=!!this.options.reliable,this._negotiator=new e$(this),this._negotiator.startConnection(this.options._payload||{originator:!0,reliable:this.reliable})}}eY.ID_PREFIX="dc_",eY.MAX_BUFFERED_AMOUNT=8388608;class eK extends eY{get bufferSize(){return this._bufferSize}_initializeDataChannel(e){super._initializeDataChannel(e),this.dataChannel.binaryType="arraybuffer",this.dataChannel.addEventListener("message",e=>this._handleDataMessage(e))}_bufferedSend(e){(this._buffering||!this._trySend(e))&&(this._buffer.push(e),this._bufferSize=this._buffer.length)}_trySend(e){if(!this.open)return!1;if(this.dataChannel.bufferedAmount>eY.MAX_BUFFERED_AMOUNT)return this._buffering=!0,setTimeout(()=>{this._buffering=!1,this._tryBuffer()},50),!1;try{this.dataChannel.send(e)}catch(e){return eI.error(`DC#:${this.connectionId} Error when sending:`,e),this._buffering=!0,this.close(),!1}return!0}_tryBuffer(){if(!this.open||0===this._buffer.length)return;let e=this._buffer[0];this._trySend(e)&&(this._buffer.shift(),this._bufferSize=this._buffer.length,this._tryBuffer())}close(e){if(e?.flush){this.send({__peerData:{type:"close"}});return}this._buffer=[],this._bufferSize=0,super.close()}constructor(...e){super(...e),this._buffer=[],this._bufferSize=0,this._buffering=!1}}class eX extends eK{close(e){super.close(e),this._chunkedData={}}_handleDataMessage({data:e}){let t=i(e),n=t.__peerData;if(n){if("close"===n.type){this.close();return}this._handleChunk(t);return}this.emit("data",t)}_handleChunk(e){let t=e.__peerData,n=this._chunkedData[t]||{data:[],count:0,total:e.total};if(n.data[e.n]=new Uint8Array(e.data),n.count++,this._chunkedData[t]=n,n.total===n.count){delete this._chunkedData[t];let e=function(e){let t=0;for(let n of e)t+=n.byteLength;let n=new Uint8Array(t),r=0;for(let t of e)n.set(t,r),r+=t.byteLength;return n}(n.data);this._handleDataMessage({data:e})}}_send(e,t){let n=o(e);if(n instanceof Promise)return this._send_blob(n);if(!t&&n.byteLength>this.chunker.chunkedMTU){this._sendChunks(n);return}this._bufferedSend(n)}async _send_blob(e){let t=await e;if(t.byteLength>this.chunker.chunkedMTU){this._sendChunks(t);return}this._bufferedSend(t)}_sendChunks(e){let t=this.chunker.chunk(e);for(let e of(eI.log(`DC#${this.connectionId} Try to send ${t.length} chunks...`),t))this.send(e,!0)}constructor(e,t,r){super(e,t,r),this.chunker=new n,this.serialization=I.Binary,this._chunkedData={}}}class eq extends eK{_handleDataMessage({data:e}){super.emit("data",e)}_send(e,t){this._bufferedSend(e)}constructor(...e){super(...e),this.serialization=I.None}}class eQ extends eK{_handleDataMessage({data:e}){let t=this.parse(this.decoder.decode(e)),n=t.__peerData;if(n&&"close"===n.type){this.close();return}this.emit("data",t)}_send(e,t){let n=this.encoder.encode(this.stringify(e));if(n.byteLength>=ex.chunkedMTU){this.emitError(x.MessageToBig,"Message too big for JSON channel");return}this._bufferedSend(n)}constructor(...e){super(...e),this.serialization=I.JSON,this.encoder=new TextEncoder,this.decoder=new TextDecoder,this.stringify=JSON.stringify,this.parse=JSON.parse}}class eZ extends eJ{get id(){return this._id}get options(){return this._options}get open(){return this._open}get socket(){return this._socket}get connections(){let e=Object.create(null);for(let[t,n]of this._connections)e[t]=n;return e}get destroyed(){return this._destroyed}get disconnected(){return this._disconnected}_createServerConnection(){let e=new eN(this._options.secure,this._options.host,this._options.port,this._options.path,this._options.key,this._options.pingInterval);return e.on(M.Message,e=>{this._handleMessage(e)}),e.on(M.Error,e=>{this._abort(E.SocketError,e)}),e.on(M.Disconnected,()=>{this.disconnected||(this.emitError(E.Network,"Lost connection to server."),this.disconnect())}),e.on(M.Close,()=>{this.disconnected||this._abort(E.SocketClosed,"Underlying socket is already closed.")}),e}_initialize(e){this._id=e,this.socket.start(e,this._options.token)}_handleMessage(e){let t=e.type,n=e.payload,r=e.src;switch(t){case O.Open:this._lastServerId=this.id,this._open=!0,this.emit("open",this.id);break;case O.Error:this._abort(E.ServerError,n.msg);break;case O.IdTaken:this._abort(E.UnavailableID,`ID "${this.id}" is taken`);break;case O.InvalidKey:this._abort(E.InvalidKey,`API KEY "${this._options.key}" is invalid`);break;case O.Leave:eI.log(`Received leave message from ${r}`),this._cleanupPeer(r),this._connections.delete(r);break;case O.Expire:this.emitError(E.PeerUnavailable,`Could not connect to peer ${r}`);break;case O.Offer:{let e=n.connectionId,t=this.getConnection(r,e);if(t&&(t.close(),eI.warn(`Offer received for existing Connection ID:${e}`)),n.type===w.Media){let i=new eW(r,this,{connectionId:e,_payload:n,metadata:n.metadata});t=i,this._addConnection(r,t),this.emit("call",i)}else if(n.type===w.Data){let i=new this._serializers[n.serialization](r,this,{connectionId:e,_payload:n,metadata:n.metadata,label:n.label,serialization:n.serialization,reliable:n.reliable});t=i,this._addConnection(r,t),this.emit("connection",i)}else{eI.warn(`Received malformed connection type:${n.type}`);return}for(let n of this._getMessages(e))t.handleMessage(n);break}default:{if(!n){eI.warn(`You received a malformed message from ${r} of type ${t}`);return}let i=n.connectionId,o=this.getConnection(r,i);o&&o.peerConnection?o.handleMessage(e):i?this._storeMessage(i,e):eI.warn("You received an unrecognized message:",e)}}}_storeMessage(e,t){this._lostMessages.has(e)||this._lostMessages.set(e,[]),this._lostMessages.get(e).push(t)}_getMessages(e){let t=this._lostMessages.get(e);return t?(this._lostMessages.delete(e),t):[]}connect(e,t={}){if(t={serialization:"default",...t},this.disconnected){eI.warn("You cannot connect to a new Peer because you called .disconnect() on this Peer and ended your connection with the server. You can create a new Peer to reconnect, or call reconnect on this peer if you believe its ID to still be available."),this.emitError(E.Disconnected,"Cannot connect to new Peer after disconnecting from server.");return}let n=new this._serializers[t.serialization](e,this,t);return this._addConnection(e,n),n}call(e,t,n={}){if(this.disconnected){eI.warn("You cannot connect to a new Peer because you called .disconnect() on this Peer and ended your connection with the server. You can create a new Peer to reconnect."),this.emitError(E.Disconnected,"Cannot connect to new Peer after disconnecting from server.");return}if(!t){eI.error("To call a peer, you must provide a stream from your browser's `getUserMedia`.");return}let r=new eW(e,this,{...n,_stream:t});return this._addConnection(e,r),r}_addConnection(e,t){eI.log(`add connection ${t.type}:${t.connectionId} to peerId:${e}`),this._connections.has(e)||this._connections.set(e,[]),this._connections.get(e).push(t)}_removeConnection(e){let t=this._connections.get(e.peer);if(t){let n=t.indexOf(e);-1!==n&&t.splice(n,1)}this._lostMessages.delete(e.connectionId)}getConnection(e,t){let n=this._connections.get(e);if(!n)return null;for(let e of n)if(e.connectionId===t)return e;return null}_delayedAbort(e,t){setTimeout(()=>{this._abort(e,t)},0)}_abort(e,t){eI.error("Aborting!"),this.emitError(e,t),this._lastServerId?this.disconnect():this.destroy()}destroy(){this.destroyed||(eI.log(`Destroy peer with ID:${this.id}`),this.disconnect(),this._cleanup(),this._destroyed=!0,this.emit("close"))}_cleanup(){for(let e of this._connections.keys())this._cleanupPeer(e),this._connections.delete(e);this.socket.removeAllListeners()}_cleanupPeer(e){let t=this._connections.get(e);if(t)for(let e of t)e.close()}disconnect(){if(this.disconnected)return;let e=this.id;eI.log(`Disconnect peer with ID:${e}`),this._disconnected=!0,this._open=!1,this.socket.close(),this._lastServerId=e,this._id=null,this.emit("disconnected",e)}reconnect(){if(this.disconnected&&!this.destroyed)eI.log(`Attempting reconnection to server with ID ${this._lastServerId}`),this._disconnected=!1,this._initialize(this._lastServerId);else if(this.destroyed)throw Error("This peer cannot reconnect to the server. It has already been destroyed.");else if(this.disconnected||this.open)throw Error(`Peer ${this.id} cannot reconnect because it is not disconnected from the server!`);else eI.error("In a hurry? We're still trying to make the initial connection!")}listAllPeers(e=e=>{}){this._api.listAllPeers().then(t=>e(t)).catch(e=>this._abort(E.ServerError,e))}constructor(e,t){let n;if(super(),this._serializers={raw:eq,json:eQ,binary:eX,"binary-utf8":eX,default:eX},this._id=null,this._lastServerId=null,this._destroyed=!1,this._disconnected=!1,this._open=!1,this._connections=new Map,this._lostMessages=new Map,e&&e.constructor==Object?t=e:e&&(n=e.toString()),t={debug:0,host:ex.CLOUD_HOST,port:ex.CLOUD_PORT,path:"/",key:eZ.DEFAULT_KEY,token:ex.randomToken(),config:ex.defaultConfig,referrerPolicy:"strict-origin-when-cross-origin",serializers:{},...t},this._options=t,this._serializers={...this._serializers,...this.options.serializers},"/"===this._options.host&&(this._options.host=window.location.hostname),this._options.path&&("/"!==this._options.path[0]&&(this._options.path="/"+this._options.path),"/"!==this._options.path[this._options.path.length-1]&&(this._options.path+="/")),void 0===this._options.secure&&this._options.host!==ex.CLOUD_HOST?this._options.secure=ex.isSecure():this._options.host==ex.CLOUD_HOST&&(this._options.secure=!0),this._options.logFunction&&eI.setLogFunction(this._options.logFunction),eI.logLevel=this._options.debug||0,this._api=new eH(t),this._socket=this._createServerConnection(),!ex.supports.audioVideo&&!ex.supports.data){this._delayedAbort(E.BrowserIncompatible,"The current browser does not support WebRTC");return}if(n&&!ex.validateId(n)){this._delayedAbort(E.InvalidID,`ID "${n}" is invalid`);return}n?this._initialize(n):this._api.retrieveId().then(e=>this._initialize(e)).catch(e=>this._abort(E.ServerError,e))}}eZ.DEFAULT_KEY="peerjs",window.peerjs={Peer:eZ,util:ex},window.Peer=eZ})();
 </script>
+<style>
+#casting:has(#people:not([hidden]) #journey:not([hidden])){--aw:min(96vw,170vh);--ah:calc(var(--aw)*.563);background:#9fd4ec}
+#titleCanvas{position:fixed;inset:0;z-index:-1;display:block}
+#casting:has(#people:not([hidden]) #journey:not([hidden])):before,#casting:has(#people:not([hidden]) #journey:not([hidden])) :is(.brand,#castTitle,#lineup,#personal,#people .help){display:none}
+#journey{position:fixed;left:50%;bottom:2.5%;transform:translateX(-50%);width:calc(var(--aw)*.527);font-size:calc(var(--aw)*.0124);background:#17262ee6;border:2px solid #47606d;border-radius:1em;padding:.7em 1em;box-sizing:border-box;text-align:left;color:#fff8e6}
+#journey h3{margin:.35em 0 .3em;font-size:1em;color:#ffd257;border-bottom:1px solid #ffffff30;padding-bottom:.15em}
+#journey .jrow{display:flex;gap:.6em;margin:.4em 0}
+#journey hr{border:0;border-top:1px solid #ffffff30;margin:.6em 0 0}
+#casting #journey button{flex:1;width:auto;margin:0;padding:.5em .8em;font-size:1em;border-radius:.6em;background:#2c4652;color:#fff8e6;border:2px solid #47606d;box-shadow:none;justify-content:center}
+#casting #journey button[hidden]{display:none}
+#casting #journey #tutorialBtn{width:100%;background:#3f76a8;border:.22em solid #ffd257;font-size:1.05em}
+#casting #journey #startGame{background:#4a9d6e;border-color:#7ccf9e;font-size:1.1em}
+#casting #journey #roomMake{background:#c4834a;border-color:#efb27c}
+#casting #journey #roomLobby{background:#7f6bb0;border-color:#b09be0}
+#casting #journey button:focus-visible,#casting #journey button:focus{outline:3px solid #38b5e5;outline-offset:2px}
+#journey .jcont{text-align:center}#casting #journey .jcont button{display:block;width:100%;margin:.5em 0}
+#netBox #pickRun{display:flex;gap:.55em;margin:.55em auto}#netBox #pickRun button{flex:1;background:#e5ecdc;padding:.5em}#netBox #pickRun button[aria-pressed=true]{background:#266c58;color:white}#netBox #pickRun[hidden]{display:none}
+#netBox .netSeat.small{font-size:.75em;padding:.3em}#netBox .netSeat.small img{width:4em;height:4em}#netBox .netSeat strong{display:block}#netBox .animalGrid{margin:.6em auto;width:100%;grid-template-columns:repeat(8,minmax(0,1fr))}#netBox .animalGrid .gcell img{max-width:100%;object-fit:contain}#netBox .animalGrid .gcell{padding-top:1.3em}#netBox .animalGrid .gcell img{height:min(8.5vh,7vw)}#netBox .animalGrid .gcell.pk{border-color:var(--p);box-shadow:0 0 0 3px var(--p)}#netBox .pickTown{flex-wrap:wrap;justify-content:center;width:min(100%,40em);margin:.8em auto}#netBox .pickTown button{flex:0 0 7.5em;background:#e5ecdc}#netBox .pickTown button[aria-pressed=true]{background:#ffd25f;color:#244438}#netBox .pickTown small{display:block;font-size:.75em}#netBox #pickRun{width:min(100%,30em)}#netBox .skillNote{margin:.4em 0}
+/* 5人以上の部屋：席を小さくして、下のボタンまで画面に収める */
+#netBox .netSeat strong{white-space:nowrap}
+#netBox .netSeats:has(>:nth-child(5)){gap:.5em;margin:.5em auto;flex-wrap:nowrap}
+#netBox .netSeats:has(>:nth-child(5)) .netSeat{width:min(10.6vw,8em);padding:.3em .1em;font-size:.72em;min-width:0}
+#netBox .netSeats:has(>:nth-child(5)) .netSeat img{width:min(3.6em,7vh);height:min(3.6em,7vh)}
+#netBox .netSeats:has(>:nth-child(5)) .netSeat span{white-space:nowrap;font-size:.85em;padding-left:.4em;padding-right:.4em}
+#netBox .sheet:has(.pickTown.townGrid),#netBox:has(.pickTown.townGrid){max-height:100vh;overflow:auto}
+#netBox:has(.netSeats>:nth-child(5)) .townCard{padding:.25em .7em!important}
+/* キャラ選択：動物の一覧の下に、みんなの選んでいる動物とスキル */
+#netBox .pickSeats .netSeat .seatSkill{display:flex;flex-direction:column;gap:.15em;line-height:1.3;margin-top:.2em}
+#netBox .pickSeats .netSeat .seatSkill b{color:#ffd257}#netBox .pickSeats .netSeat .seatSkill small{color:#9fb6c0}
+#netBox .netSeats.pickSeats .netSeat .seatSkill span{white-space:normal;padding:0;font-size:1em}
+#netBox .netSeats.pickSeats{align-items:stretch}
+#netBox .netSeats.pickSeats .netSeat{width:min(11.6vw,12em);font-size:.78em}
+#netBox .netSeats.pickSeats .netSeat img{width:3.4em;height:3.4em}
+#netBox:has(.pickSeats) .animalGrid img{width:min(8.5vh,6vw)!important;height:min(8.5vh,6vw)!important}
+#netBox:has(.pickSeats){max-height:100vh;overflow:auto}
+#helpSound{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:1.2em;margin:.5em 0}
+</style>
+
+<style>
+/* 公開版と同じ配色と並び */
+#casting{background:#17262e!important;color:#fff8e6}
+#casting:before{display:none!important}
+#casting:not(:has(#people:not([hidden]) #journey:not([hidden]))):before{display:block!important;content:'';position:fixed;inset:0;height:auto;background:#101c24c4;box-shadow:none;z-index:-1}
+#titleCanvas{z-index:-2!important}
+#casting h1{color:#ffd257;letter-spacing:.04em}
+#casting .brand,#casting #lineup,#casting #personal{display:none!important}
+#casting #counts:is([data-kind=town],[data-kind=stage],[data-kind=resume]){display:block;width:100%}
+#casting .townGrid,#netBox .pickTown.townGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:.6em;width:min(94vw,62em);margin:.4em auto}
+#casting .townCard,#netBox .pickTown .townCard{display:grid;grid-template-columns:1fr auto;align-items:center;gap:.1em .5em;text-align:left;background:#2c4652;color:#fff8e6;border:2px solid #47606d;border-radius:.6em;padding:.5em .8em;min-height:0;box-shadow:none;font-size:clamp(12px,1.9vh,17px);flex:none}
+#casting .townCard.current,#netBox .pickTown .townCard[aria-pressed=true]{border-color:#ffd257;background:#355562;color:#fff8e6}
+.townCard em{font-style:normal;font-size:.8em;color:#9fd4ec}.townCard>.stars{grid-column:1/3;font-size:1.2em}
+.townCard small{grid-column:1/3;display:none;flex-wrap:wrap;gap:0 .7em;font-size:.72em;color:#cfdde3}
+#casting .townCard.current small,#netBox .townCard[aria-pressed=true] small{display:flex}
+.stars{color:#ffd257;letter-spacing:.05em}.stars .off{color:#ffffff38}
+#casting .sheetBox{width:min(92vw,34em);margin:0 auto;background:#22343ff2;border:2px solid #47606d;border-radius:1em;padding:.8em 1.2em 1em;text-align:left;font-size:clamp(13px,2.2vh,19px)}
+.sheetBox p{margin:.2em 0 .7em;color:#cfdde3}
+.stageRow{display:flex;align-items:center;gap:.8em;background:#2c4652;border-radius:.5em;padding:.35em .8em;margin:.35em 0}
+.stageRow>b{color:#ffd257;min-width:2.4em}.stageRow>span:not(.stars){flex:1;display:flex;flex-wrap:wrap;gap:.2em .9em;align-items:center}
+.stageRow u{text-decoration:none;display:inline-flex;align-items:center;gap:.3em}.stageRow .ordPic{display:inline-flex;width:1.7em;height:1.7em}.stageRow .ordPic img,.stageRow .ordPic svg{width:100%;height:100%;object-fit:contain}
+#casting .btnRow{display:flex;justify-content:center;gap:.6em;flex-wrap:wrap;margin-top:.9em}
+#casting .btnRow button,#casting #recount{background:#2c4652;color:#fff8e6;border:2px solid #47606d;border-radius:.6em;padding:.55em 1.4em;box-shadow:none;font-weight:800}
+#casting .btnRow button.current{border-color:#ffd257;box-shadow:0 0 0 2px #ffd25766}
+#casting #counts[data-kind=count] .countBtn{background:#2c4652;color:#fff8e6;border:2px solid #47606d}
+/* キャラ選択 */
+#casting .gcell,#netBox .gcell{background:#2c4652!important;color:#fff8e6;border:2px solid #47606d;box-shadow:none;padding:.3em .1em .2em}
+#casting .gcell.pk,#netBox .gcell.pk{border-color:var(--p);box-shadow:0 0 0 3px var(--p)}
+#casting .gcell img,#netBox .animalGrid .gcell img{width:min(11vh,8vw)!important;height:min(11vh,8vw)!important;transform:scale(1.55);transform-origin:50% 30%;margin:0 auto;clip-path:inset(6% 17% 34% 17%)}
+#casting .gcell,#netBox .gcell{overflow:hidden}
+#casting #chooseChef .playerNo{display:block;margin:-.2em 0 .3em;border-radius:.5em}
+#casting #chooseChef .card,#netBox .netSeat{background:#22343f;color:#fff8e6;border:3px solid var(--p,#47606d);box-shadow:none}
+#casting #chooseChef .card{width:min(23vw,36vh,300px)}
+#casting #chooseChef .card .portrait{height:min(22vh,16vw);background:none}
+#casting .card .castSkill{color:#cfdde3}#casting .card .kb{color:#9fb6c0}
+#casting .card .confirm{background:#4a9d6e;color:#fff;box-shadow:none}#casting .card.locked .confirm{background:#ffd257;color:#25343c}
+#casting #chooseChef .hint{color:#cfdde3;margin-bottom:1vh}
+/* 部屋 */
+#netBox .sheet{background:#22343ff2;color:#fff8e6;border:2px solid #47606d;box-shadow:none}
+#netBox .sheet input{background:#17262e;color:#fff8e6;border-color:#47606d}
+#netBox button,#netBox #pickRun button,#netBox .pickCap button{background:#2c4652;color:#fff8e6;border:2px solid #47606d;box-shadow:none;border-radius:.6em}
+#netBox .pickCap button[aria-pressed=true],#netBox #pickRun button[aria-pressed=true]{background:#355562;border-color:#ffd257;color:#ffd257}
+#netBox .primary{background:#4a9d6e!important;border-color:#7ccf9e!important;color:#fff!important}
+#netBox .netPlace{background:#2c4652;color:#fff8e6}
+/* ダイアログ（一時停止・結果・強化・遊び方） */
+dialog#panel,dialog#helpBox,dialog#netExit{background:#22343f!important;color:#fff8e6!important;border:2px solid #47606d!important;border-radius:1em}
+dialog#panel h2,dialog#helpBox h2,dialog#netExit h2{color:#ffd257}
+dialog#panel button,dialog#helpBox button,dialog#netExit button{background:#2c4652;color:#fff8e6;border:2px solid #47606d;border-radius:.6em;box-shadow:none}
+dialog#panel button:focus,dialog#helpBox button:focus,dialog#netExit button:focus{outline:3px solid #ffd257;outline-offset:2px}
+dialog#panel #resultNext,dialog#panel #resume{border-color:#ffd257}
+dialog#panel #detail *:not(button):not(input):not(svg):not(svg *):not(.stars):not(.stars *):not(.grade):not(.grade *){color:inherit}
+dialog#panel #detail table,dialog#panel #detail tr,dialog#panel #detail th,dialog#panel #detail td,dialog#helpBox table,dialog#helpBox th,dialog#helpBox td{background:#2c4652!important;color:#fff8e6!important;border-color:#47606d!important}
+dialog#panel .offer,dialog#panel #upgrades button{background:#2c4652!important;color:#fff8e6!important;border:2px solid #47606d!important}
+dialog#panel .offer.current,dialog#panel #upgrades button.current,dialog#panel .offer:focus{border-color:#ffd257!important}
+dialog#panel .pickDone,dialog#panel .buyLimit,dialog#panel #pickLeft,dialog#panel #shopLeft{background:#17262e!important;color:#ffd257!important;border-color:#47606d!important}
+dialog#panel .skillSide{display:grid;gap:.2em;background:#17262e;border-radius:.7em;padding:.6em 1em;margin-bottom:.6em;text-align:left}.skillSide strong{color:#ffd257}
+/* 上の帯：お金・評判・チップ・ステージ・中断・時間の順 */
+header{background:#17262e!important;border-bottom-color:#47606d!important}
+header>section:nth-child(2){order:1;justify-content:flex-start}
+header>section:nth-child(1){order:2}
+header>section:nth-child(3){order:3}
+header #num{display:none!important}
+dialog#panel .grade{font-size:2.6em}
+.stageStars{display:flex;flex-wrap:wrap;justify-content:center;gap:.1em 1em;font-size:.85em;max-width:24em;margin:.4em auto}.stageStars .now{font-weight:900}
+.bigScore{font-size:3.4em;font-weight:900;color:#ffe08a!important;line-height:1.2}.bigScore small{font-size:.35em}
+.sums{max-width:18em;margin:0 auto}.sums p{display:flex;justify-content:space-between;margin:.15em 0;gap:1em}
+.money{margin-top:.5em}.hearts{color:#ff6b6b!important}
+/* 器具屋・全体強化は公開版と同じ3枚並び */
+dialog#panel:has(#upgrades){width:min(92vw,56em);max-width:none}
+dialog#panel #upgrades{display:grid;grid-template-columns:repeat(3,1fr);gap:.7em;margin:.7em 0}
+dialog#panel #upgrades button{width:auto;max-width:none;margin:0;min-height:11em;align-self:stretch;text-align:left;display:flex;flex-direction:column;justify-content:flex-start;align-items:flex-start}
+dialog#panel #upgrades button.reroll{grid-column:1/-1;min-height:0;justify-self:center;text-align:center;align-items:center}
+/* 町のカード */
+#casting .townCard small>span,#netBox .townCard small>span{display:inline-block!important;white-space:nowrap;width:auto!important;margin:0!important}
+#netBox .pickTown .townCard:not([aria-pressed=true]) small{display:none!important}
+#netBox .pickTown .townCard[aria-pressed=true] small{display:flex!important;flex-wrap:wrap}
+#casting:has(#chooseChef:not([hidden])) .help{display:none}
+/* 注文の帯はゲーム画面の下に置く（画面を帯の分だけ縮める） */
+#world.hasBoard{bottom:13vh!important;overflow:visible!important}
+#world.hasBoard~#custBoard{height:13vh;box-sizing:border-box}
+/* 一時停止：つづけるが先頭、自分のスキルは右側 */
+dialog#panel[open]:has(.skillSide){display:flex;flex-direction:column;align-items:center}
+dialog#panel:has(.skillSide) h2{order:0}dialog#panel:has(.skillSide) #resume{order:1;margin:.2em 0 .6em}dialog#panel:has(.skillSide) #detail{order:2;align-self:stretch}dialog#panel:has(.skillSide)>*{order:3}
+dialog#panel:has(.skillSide){width:min(92vw,46em);max-width:none}
+dialog#panel:has(.skillSide) #detail{display:grid;grid-template-columns:1fr 15em;gap:.2em 1em;align-items:center;justify-items:center}
+dialog#panel:has(.skillSide) #detail>*{grid-column:1}
+dialog#panel:has(.skillSide) #detail>.skillSide{grid-column:2;grid-row:1/span 9;align-self:start;margin:0;justify-self:stretch}
+dialog#panel .grade{color:#ffffff30!important}dialog#panel .grade span{color:#ffd257!important}
+#casting #chooseChef .card{padding:.5em .8em .6em}
+#casting #chooseChef .card .portrait{height:min(17vh,13vw)!important;margin:.1em auto}
+#casting #chooseChef .roster{margin:1.2vh auto}
+#casting #chooseChef .card .kb{margin-top:.3em}#casting #chooseChef .card .confirm{margin-top:.4em}
+#casting #chooseChef .help{margin:.3em 0}
+header .pill.gold{order:-1}
+header>section:nth-child(1){margin:0 auto 0 1.5em}
+</style>
 <div id="casting"><div>
 <div class="brand">こもれび食堂　／　牧場の町</div>
 <h1 id="castTitle">何人で遊ぶ？</h1>
-<div id="people"><div id="lineup" class="lineup"></div><div id="journey" hidden><button id="continueRun">つづきから</button><button id="fresh">最初から</button><button id="onlineBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1 8a16 16 0 0 1 22 0l-2.1 2.1a13 13 0 0 0-17.8 0zM5 12a10 10 0 0 1 14 0l-2 2.1a7 7 0 0 0-10 0zM9 16a4.3 4.3 0 0 1 6 0l-3 3.4z"/></svg>オンライン</button><button id="autoSet"></button><button id="showHelp">遊び方</button><button id="tutorialBtn">チュートリアル</button><div id="personal"></div></div><div id="counts" class="roster"></div>
+<div id="people"><div id="lineup" class="lineup"></div><div id="journey" hidden><div class="jmain"><button id="tutorialBtn">📘 はじめての人はここから　チュートリアル（1人・約6分）</button><h3>ローカルプレイ</h3><div class="jrow"><button id="autoSet"></button></div><div class="jrow"><button id="startGame">ゲームをはじめる</button><button id="crewBtn"></button></div><h3>オンライン</h3><div class="jrow"><button id="roomMake">部屋を作る</button><button id="roomLobby">ロビーへ入る</button></div><hr><div class="jrow"><button id="showHelp">遊び方・設定</button></div><button id="onlineBtn" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1 8a16 16 0 0 1 22 0l-2.1 2.1a13 13 0 0 0-17.8 0zM5 12a10 10 0 0 1 14 0l-2 2.1a7 7 0 0 0-10 0zM9 16a4.3 4.3 0 0 1 6 0l-3 3.4z"/></svg>オンライン</button></div><div id="personal"></div></div><div id="counts" class="roster"></div>
 <div class="help">人数を選択　・　タップ または Space で決定</div></div>
 <div id="netBox" hidden><div id="netView"></div><div id="netStatus" role="status"></div></div>
 <div id="chooseChef" hidden><div class="hint">同じ動物でもOK！　全員が決定すると配置スタート</div>
 <div id="animalGrid" class="animalGrid"></div>
-<div id="roster" class="roster"></div><button class="back" id="recount">人数を選び直す</button>
+<div id="roster" class="roster"></div><button class="back" id="recount">町選びへもどる</button>
 <div class="help">上下左右で選択・持つで決定　<span id="padHint"></span></div></div>
 </div></div>
 <header><section><strong id="townName">🌤️ 牧場の町</strong><small id="stageName">ステージ 1 / 5</small></section>
@@ -1112,7 +1246,7 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  <button id="touchReady">準備OK</button><button id="menuSkill" hidden>スキル</button><button id="touchSwap">切替</button><button id="touchWork">作業</button><button id="touchAct">持つ</button>
 </div>
 <div id="custBoard" hidden></div><footer><div id="recipes"></div><div id="controls"></div></footer>
-<dialog id="helpBox"><h2>遊び方</h2><table class="scores"><thead><tr><th>操作</th><th>移動</th><th>持つ・置く</th><th>作業（長押し）</th><th>切替</th><th>準備OK</th><th>一時停止</th></tr></thead><tbody id="keyTable"></tbody></table>
+<dialog id="helpBox"><h2>遊び方・設定</h2><table class="scores"><thead><tr><th>操作</th><th>移動</th><th>持つ・置く</th><th>作業（長押し）</th><th>切替</th><th>準備OK</th><th>一時停止</th></tr></thead><tbody id="keyTable"></tbody></table>
 <p>① 持つで器具や客席を配置。全員が準備OKを長押し、またはFの長押しで出発します。</p>
 <p>② 窓や市場で商品を切替、作業を長押しして購入。冷蔵庫では持つで取り出します。</p>
 <p>走行中は車内の右端で右を向き、手ぶらで「持つ」を押して運転席へ。「作業」でふつう／急ぐ、長押しでゆっくり。「持つ」で降ります。窓口の前は一定速です。</p>
@@ -1121,7 +1255,7 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 <p>④ 列のお客さん、空席、料理を運んだ席の順に、持つで案内・配膳します。</p>
 <p>パッドは1台目から1P順。スマホは1P専用。3P・4Pのキーボードも使えます。</p>
 <button id="closeHelp">もどる</button></dialog>
-<dialog id="panel"><h2 id="title"></h2><div id="detail"></div><div id="netPanelNote" hidden></div><button id="resume">再開</button><button id="resultNext" hidden></button><button id="reset">最初から</button></dialog>
+<dialog id="panel"><h2 id="title"></h2><div id="detail"></div><div id="netPanelNote" hidden></div><button id="resume">つづける</button><button id="resultNext" hidden></button><button id="reset">最初から</button></dialog>
 <div id="netBanner" role="status" hidden></div>
 <dialog id="netExit"><h2></h2><p></p><button id="netStay">もどる</button><button id="netSound"></button><button id="netQuit"></button></dialog>
 <script>/*
@@ -6116,7 +6250,7 @@ function netId(n){
 }
 
 function resize(){
- let w=area.clientWidth,h=area.clientHeight,v=parkedView?Math.max(MAP.parkedHeight,(MAP.width+5.4)*h/w):Math.max(17.15,(21.5+extra)*MAP.truckScale*h/w);cam.position.x=parkedView?4.78:1.6+MAP.truckShift;cam.position.z=roadCameraZ+(parkedView?2.6:-1.57);cam.zoom=parkedView?1.03:1;cam.updateMatrixWorld()
+ let w=area.clientWidth,h=area.clientHeight,v=parkedView?Math.max(MAP.parkedHeight,(MAP.width+5.4)*(h+(area.classList.contains('hasBoard')?innerHeight*.13:0))/w):Math.max(17.15,(21.5+extra)*MAP.truckScale*h/w);cam.position.x=parkedView?4.78:1.6+MAP.truckShift;cam.position.z=roadCameraZ+(parkedView?2.6:-1.57);cam.zoom=parkedView?1.03:1;cam.updateMatrixWorld()
  Object.assign(cam,{left:-v*w/h/2,right:v*w/h/2,top:v/2,bottom:-v/2})
  cam.updateProjectionMatrix();renderer.setSize(w,h)
 }
@@ -6929,7 +7063,7 @@ function beginLayout(){
  stations.forEach(s=>{if(stage===1&&!s.equip||(s.machine||s.equip)&&s.introduced===stage)rack(s)})
  for(const t of tables)if(!t.placed)storeTable(t,t.z?t.x:undefined,t.z||undefined)
  parkView(true);if(stage===1)selectDoor();travelView()
- players.forEach((p,i)=>Object.assign(p,{out:true,x:-3+(i%4)*2+(i>3?1:0),z:4.27+(i>3?.9:0),dx:0,dz:1,carry:null,ready:false,hold:0}))
+ players.forEach((p,i)=>Object.assign(p,stage===1?{out:false,x:[-5.5,5.5,-1.5,1.5,-3.5,2.5,-.5,.5][i],z:i>1?1:0,dx:0,dz:1}:{out:true,x:-3+(i%4)*2+(i>3?1:0),z:4.27+(i>3?.9:0),dx:0,dz:1},{carry:null,ready:false,hold:0}))
  layoutChanged();layoutTick(0)
  introOpen=!skipIntro&&!restoring&&(!online()||isHost());drawIntro()
  if(autoOn&&!tut&&!restoring&&(!online()||isHost()))autoStage()
@@ -6993,7 +7127,7 @@ function autoLayout(){
 }
 const AUTO_KEY='komorebi.ranch.autoLayout'
 let autoOn=false;try{autoOn=localStorage.getItem(AUTO_KEY)==='1'}catch{}
-const drawAutoSet=()=>{const b=$('autoSet');if(b)b.textContent='配置：'+(autoOn?'おまかせ':'自分で並べる')}
+const drawAutoSet=()=>{const b=$('autoSet');if(b)b.textContent='支給器具：'+(autoOn?'おまかせ':'自分で並べる')}
 drawAutoSet()
 $('autoSet').onclick=()=>{autoOn=!autoOn;try{localStorage.setItem(AUTO_KEY,autoOn?'1':'0')}catch{};drawAutoSet()}
 // おまかせ：1ステージ目は全部並べる。2ステージ目からは、外に出ている備え付けの器具だけを並べる（買った器具はそのまま）
@@ -7141,10 +7275,11 @@ $('zoomBtn').onclick=e=>{toggleZoom();e.currentTarget.blur()}
 $('zoomBtn').classList.toggle('on',pcZoom)
 addEventListener('keydown',e=>{if(e.code==='KeyZ'&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!introOpen&&!$('helpBox').open&&!(draft?.open)&&!castPhase)toggleZoom()})
 function followCam(){
- const on=zoomActive(),b=$('custBoard')
+ const on=zoomActive(),b=$('custBoard'),board=parkedView&&!layout&&!driving&&!castPhase&&!!queue
+ if($('world').classList.contains('hasBoard')!==board){$('world').classList.toggle('hasBoard',board);resize()}
  if(!on){
   if(camSmooth.on){camSmooth.on=false;resize()}
-  if(!b.hidden)b.hidden=true
+  if(board)drawBoard(b);else if(!b.hidden)b.hidden=true
   return
  }
  const base=.951,W0=(cam.right-cam.left)/base,H0=(cam.top-cam.bottom)/base,W1=W0/ZOOM_K,H1=H0/ZOOM_K,S=Math.sin(57*Math.PI/180)
@@ -7677,15 +7812,15 @@ function installEquip(id,introduced,used){
 }
 function addCrewKitchen(){
  if(crewTier<5)return
- const counter=(x,z)=>{const o=makeCounter(x+side,z);counters.push(o);return o}
- const copy=(src,x,z)=>{const o=station(x+side,z,src.name,0xffffff);copyLook(o,src);return o}
+ const counter=(x,z)=>{const o=makeCounter(x+side,z);o.crew=true;counters.push(o);return o}
+ const copy=(src,x,z)=>{const o=station(x+side,z,src.name,0xffffff);o.crew=true;copyLook(o,src);return o}
  counter(5.5,0)
  boards.push(copy(boards[0],5.5,-1))
  copy(pan,6.5,-1)
  if(crewTier<7)return
  copy(pot,7.5,-1)
  counter(6.5,0).item={tool:'basket',contents:[]}
- gardens.push(makePlanter([7.5,0]))
+ const bed=makePlanter([7.5,0]);bed.crew=true;gardens.push(bed)
 }
 function syncKitchen(level,list){
  const wanted=list||[]
@@ -11014,7 +11149,7 @@ function hud(){
  $('cash').textContent=gold+' G'
  {const b=$('departBtn');if(b.hidden!==!layout){b.hidden=!layout}b.disabled=!!layoutErrors.length||(online()&&!isHost());if(!layout&&$('departInfo').textContent)$('departInfo').textContent=''}
  const cnt=$('count'),svc=!layout&&!stopped&&!driving
- const label=layout?(layoutLeft?'配置　'+Math.ceil(layoutLeft)+'秒':'配置　出発待ち'):stopped?'準備中':driving?'走行中':serviceLabel()
+ const label=layout?(layoutLeft?'レイアウト　'+Math.floor(Math.ceil(layoutLeft)/60)+':'+String(Math.ceil(layoutLeft)%60).padStart(2,'0'):'配置　出発待ち'):stopped?'準備中':driving?'走行中':serviceLabel()
  cnt.classList.toggle('big',svc)
  const parts=svc?label.split('　来客'):[label]
  const html=svc?'<b>'+parts[0]+'</b>':label
@@ -11989,7 +12124,14 @@ function pause(){
   view.textContent+='　押すと切り替えて再読み込み'
   view.onclick=()=>{const next={auto:'phone',phone:'pc',pc:'auto'}[viewMode];try{localStorage.setItem(VIEW_KEY,next)}catch{};location.reload()}
  }else{view.disabled=true;view.textContent+='　（配置フェーズで変更できます）'}
- $('detail').replaceChildren(sound,slider('音楽','music'),slider('効果音','fx'),...sensRows,view);$('panel').showModal()
+ const quit=document.createElement('button')
+ quit.textContent='セーブしてやめる'+(layout?'':'（配置フェーズで使えます）');quit.disabled=!layout||!!tut||players.some(p=>p.carry)
+ quit.onclick=()=>{paused=false;saveRun('layout');if(online())netEnd('ended');else location.reload()}
+ const skill=CFG.skills[myChef().animal||0],mine=document.createElement('div')
+ mine.className='skillSide';mine.innerHTML='<strong>'+animals[myChef().animal||0].name+' のスキル</strong><span>'+skill.name+'　'+skill.desc+'</span><small>効果 '+skill.dur+'秒　待ち時間 '+skill.cd+'秒</small>'
+ const toTitle=document.createElement('button')
+ toTitle.textContent='ゲームをやめてタイトルへ';toTitle.onclick=()=>{if(online()&&isHost())netEnd('ended');else location.reload()}
+ $('detail').replaceChildren(mine,toTitle,quit,sound,slider('音楽','music'),slider('効果音','fx'),...sensRows,view);$('panel').showModal()
  if(online()){$('reset').textContent='部屋を閉じる';$('reset').onclick=netExit;NET.phase='paused';netReleaseAll()}
 }
 $('pause').onclick=pause
@@ -12968,7 +13110,7 @@ function finish(){
  const stars=life?[.2,.45,.6,.75,.9].filter(b=>points/target>=b).length:0
  const row={stars,sales,served,missed,life,points,tips,best,gift,missionPoints,partyCame:!!partyPlan?.came,partyPoints}
  if(!life){failures++;if(stage>1)penalties++}
- else results[stage-1]=row
+ else{results[stage-1]=row;(bests[TOWN]||=[0,0,0,0,0])[stage-1]=Math.max(bests[TOWN]?.[stage-1]||0,stars)}
  const hearts=results.reduce((n,r)=>n+r.life,0)
  const units=results.reduce((n,r)=>n+(r?.stars||0),0)
  const total=results.reduce((n,r)=>n+r.points,0)+(final&&life?life*sc.heart+sc.town:0)
@@ -12988,14 +13130,14 @@ function resultDetails({units,hearts,failures,penalties,total,updated,rows,missi
  const sc=CFG.scoring
   const got=rows.at(-1)?.stars||0
  $('detail').innerHTML='<div class="grade"><span style="width:'+(final?100*Math.round(units/CFG.chapters.length)/5:20*got)+'%">★★★★★</span>★★★★★</div>'+
- (final?'町の星（5ステージの平均）<br>':'このステージの星<br>')+
- '<strong>合計 '+total+' 点'+(updated?'　ベスト更新！':'')+'</strong>'+
- '<table class="scores"><tr><th>面</th><th>売上</th><th>提供</th><th>怒り</th><th>♥</th><th>星</th><th>得点</th></tr>'+
- rows.map((r,i)=>!r?'':'<tr><td>1-'+(i+1)+'</td><td>'+r.sales+' G</td><td>'+r.served+'皿</td><td>'+r.missed+'人</td><td>'+r.life+'</td><td>'+'★'.repeat(r.stars||0)+'</td><td>'+(r.life?r.points:'失敗')+'</td></tr>').join('')+'</table>'+
- (missionPoints?'🎯 ミッション ＋'+missionPoints+'点'+(gift?'　次の冷蔵庫に '+CFG.ingredients[gift.k]+' ＋'+gift.n:'')+'<br>':'')+
- rows.filter(r=>r?.partyCame).map(r=>'👥 団体ボーナス（1-'+(rows.indexOf(r)+1)+'） ＋'+r.partyPoints+'点<br>').join('')+
- (final&&life?'最終 ♥ ＋'+life*sc.heart+'　町クリア ＋'+sc.town+'<br>':'')+
- '今回のチップ '+tips+' G　最大コンボ '+best
+ (final?'町の星（5ステージの平均）':'')+
+ '<div class="stageStars">'+CFG.chapters.map((c,k)=>'<span'+(k===stage-1?' class="now"':'')+'>1-'+(k+1)+' '+starText(rows[k]?.stars||0)+'</span>').join('')+'</div>'+
+ '<div class="bigScore">'+total+'<small>点</small></div>'+(updated?'<div>ベスト更新！</div>':'')+
+ '<div class="sums">'+[['売上（チップ込み）',(rows.at(-1)?.sales||0)+' G'],['提供',(rows.at(-1)?.served||0)+'皿'],['怒って帰った',(rows.at(-1)?.missed||0)+'人'],['このステージの点',rows.at(-1)?.life?rows.at(-1).points+'点':'失敗'],['今回のチップ',tips+' G'],['最大コンボ',best]].map(r=>'<p><span>'+r[0]+'</span><b>'+r[1]+'</b></p>').join('')+
+ (missionPoints?'<p><span>ミッション</span><b>＋'+missionPoints+'点'+(gift?'　次の冷蔵庫に '+CFG.ingredients[gift.k]+' ＋'+gift.n:'')+'</b></p>':'')+
+ rows.filter(r=>r?.partyCame).map(r=>'<p><span>団体ボーナス（1-'+(rows.indexOf(r)+1)+'）</span><b>＋'+r.partyPoints+'点</b></p>').join('')+
+ (final&&life?'<p><span>最終 ♥／町クリア</span><b>＋'+life*sc.heart+' ／ ＋'+sc.town+'</b></p>':'')+'</div>'+
+ '<div class="money">評判 <span class="hearts">'+'♥'.repeat(life)+'</span>　所持金 '+gold+' G</div>'
 }
 
 const mapping=[
@@ -13094,7 +13236,7 @@ function handlePads(){
  for(let i=0;i<pads.length;i++){
   const {now,edge}=pads[i],d=edge('dir')?now.dir:0,a=edge('pick'),back=edge('back')
   if(castPhase==='online'){
-   if(d&&NET.page==='room'&&Math.abs(d)===1)netChoose(Math.sign(d))
+   if(NET.page==='room'&&NET.step==='chars'&&(d||a)){if(d)netChoose(Math.abs(d)===1?d:Math.sign(d)*8);else $('netOk').click()}
    else if(d||a||back)netNavigate(Math.sign(d),a,back)
    return
   }
@@ -13119,10 +13261,10 @@ function handlePads(){
     if(edge('pause')&&!layoutErrors.length&&(!online()||isHost())){departNow=true;continue}
    }
    if(i<players.length&&edge('pause')){pause();return}continue}
-  if(castPhase==='town'){
-   if(d)castKey(d<0?'ArrowLeft':'ArrowRight')
-   if(a||edge('pause')){pickTown();return}
-   else if(back)titleScreen()
+  if(castPhase==='town'||castPhase==='stage'||castPhase==='resume'){
+   if(d)castKey(d===-1?'ArrowLeft':d===1?'ArrowRight':d<0?'ArrowUp':'ArrowDown')
+   if(a||edge('pause')){castKey('Enter');return}
+   else if(back){castKey('Escape');return}
    continue
   }
   if(castPhase==='count'){
@@ -13132,7 +13274,7 @@ function handlePads(){
    continue
   }
   if(i>=players.length)continue
-  if(back){if(locked[i]){confirmChef(i);continue}chooseCount(countChoice);return}
+  if(back){if(locked[i]){confirmChef(i);continue}chooseTown();return}
   if(d)moveChef(i,d)
   if(a){confirmChef(i);if(!castPhase)return}
  }
@@ -13180,26 +13322,36 @@ function portrait(animal,i){
  return url
 }
 const slot='komorebi.ranch.v8'
-let restoring=false,saveData=null
+let restoring=false,saves={},bests={}
 try{
  const data=JSON.parse(localStorage.getItem(slot))
  if(data?.record)record=data.record
- if(data?.run&&CFG.chapters[data.run.stage-1])saveData=data.run
+ if(data?.bests)bests=data.bests
+ for(const [id,run] of Object.entries(data?.runs||(data?.run?{[data.run.town||'ranch']:data.run}:{})))if(RULES[id]&&run?.stage>=1&&run.stage<=5)saves[id]=run
 }catch{}
 function persist(run){
  if(isGuest()||NET.closing)return
- try{localStorage.setItem(slot,JSON.stringify({record,run}))}
+ if(run)saves[run.town]=run;else delete saves[TOWN]
+ try{localStorage.setItem(slot,JSON.stringify({record,runs:saves,bests}))}
  catch{$('castTitle').textContent='保存できません';$('notice').textContent='このブラウザでは保存できません'}
 }
 function snapshot(){
  return structuredClone({...(NET.drops.length?{drops:NET.drops}:{}),journey,gold,clean,soiled,sinks:sinkSave(),seeds,otherSeeds,ranchFarm,bossOrders:CFG.bossOrders,bowlAway:mixer?.away,plants:gardens.map(({phase,left,crop,growth})=>({phase,left,crop,growth})),stock,items:stations.map(s=>s.item),stash:stations.map(s=>s.stash||null),crew:players.map(({x,z,dx,dz,item,out,remaining,perks,skillLeft,cool,pouch})=>({x,z,dx,dz,item,out,remaining,perks,skillLeft,cool,pouch}))})
 }
 function saveRun(phase){
- if(tut||isGuest()||crewTier>4||players.length>4||NET.closing||restoring||castPhase||players.some(p=>p.carry))return
- persist({town:TOWN,phase,draft:phase==='personal'?saveDraft():null,stage,picks,results,failures,penalties,up:upCount,ups:stations.map(o=>o.ups||null),extra:stations.map(o=>[o.item2||null,+!!o.away]),shop:shopState,equip:bought.map(b=>[...b]),door:door.x,bonus,layoutLeft,
+ if(phase!=='layout'||tut||isGuest()||NET.closing||restoring||castPhase||players.some(p=>p.carry))return
+ const run=structuredClone({town:TOWN,phase,tier:crewTier,draft:phase==='personal'?saveDraft():null,stage,picks,results,failures,penalties,up:upCount,ups:stations.map(o=>o.ups||null),extra:stations.map(o=>[o.item2||null,+!!o.away]),shop:shopState,equip:bought.map(b=>[...b]),door:door.x,bonus,layoutLeft,
   fuel,gear,lastLineup,road:phase==='drive'?{key:lastLineup,shops:trip.shops.map(({id,items})=>({id,items}))}:null,
   state:phase==='service'?checkpoint:snapshot(),
   positions:stations.map(o=>[o.x,o.z,o.outside]),seats:tables.map(t=>t.placed?cells.indexOf(t.cell):-1),looseTables:tables.map(t=>[t.x,t.z])})
+ // 町ごとのセーブ。多人数で増える器具の分は分けて持ち、トラックの大きさが違っても続けられるようにする
+ const split=(list,by)=>[list.filter((_,i)=>!by[i].crew),list.filter((_,i)=>by[i].crew)]
+ const extra={}
+ for(const k of ['positions','ups','extra'])[run[k],extra[k]]=split(run[k],stations)
+ for(const k of ['items','stash'])if(run.state[k])[run.state[k],extra[k]]=split(run.state[k],stations)
+ ;[run.state.plants,extra.plants]=split(run.state.plants,gardens)
+ run.crewPart=extra
+ persist(run)
 }
 // 旧6行のセーブでは、使える位置を優先して残し、奥の器具を近くの空きへ移す。
 function restoreKitchen(d){
@@ -13261,29 +13413,46 @@ function restoreKitchen(d){
   if(cell)[p.x,p.z]=cell
  }
 }
-function restoreRun(){
- const d=saveData;if(!d)return
+const PHASE_NAME={shop:'強化・器具屋',personal:'個人強化',layout:'配置',drive:'走行開始',prep:'準備開始',service:'営業開始'}
+// 分けて保存した器具の分を、今の並び順に戻す（大きさが違うトラックでは増えた分を使わない）
+function joinCrew(run,same){
+ if(!run.crewPart)return run
+ const d=structuredClone(run),x=d.crewPart
+ const join=(main,more,by)=>{let i=0,j=0;const r=by.map(o=>o.crew?(same?more?.[j++]:undefined):main[i++]);while(r.length&&r[r.length-1]===undefined)r.pop();return r}
+ for(const k of ['positions','ups','extra'])d[k]=join(d[k],x[k],stations)
+ for(const k of ['items','stash'])if(d.state[k])d.state[k]=join(d.state[k],x[k],stations)
+ d.state.plants=join(d.state.plants,x.plants,gardens)
+ return d
+}
+function restoreRun(d){
+ if(!d)return
+ const team=online()?NET.team.map(q=>q.animal):d.picks.slice(0,4)
+ const same=(d.tier||4)===crewTier
  applyTown(d.town||'ranch')
  restoring=true
  stage=d.stage;results=d.results;failures=d.failures;penalties=d.penalties
  upCount={...(d.up||{})};shopState=d.shop?structuredClone(d.shop):null
  syncKitchen(stage,d.equip)
+ d=joinCrew(d,same)
  stations.forEach((o,i)=>{o.ups=d.ups?.[i]||null})
- selectChefs(d.picks.length);picks=d.picks
+ selectChefs(team.length);picks=[...team]
  players.forEach((p,i)=>confirmChef(i))
- door.x=entry.position.x=d.door;frontTiles.forEach((strip,x)=>strip.visible=x!==door.x)
- if(d.positions.length===stations.length-1)dropWarmer() // ウォーマー追加前の途中セーブ
- restoreKitchen(d)
- tables.forEach((t,i)=>d.seats[i]<0?storeTable(t,...(d.looseTables?.[i]||[])):placeTable(t,cells[d.seats[i]]))
+ if(same){
+  door.x=entry.position.x=d.door;frontTiles.forEach((strip,x)=>strip.visible=x!==door.x)
+  if(d.positions.length===stations.length-1)dropWarmer() // ウォーマー追加前の途中セーブ
+  restoreKitchen(d)
+  tables.forEach((t,i)=>d.seats[i]<0?storeTable(t,...(d.looseTables?.[i]||[])):placeTable(t,cells[d.seats[i]]))
+ }
  bonus=d.bonus;layoutLeft=d.layoutLeft
  fuel=d.fuel??roadCfg.maxFuel;gear=d.gear??1;lastLineup=d.lastLineup||''
  const a=d.state;journey=structuredClone(a.journey||null)
  ranchFarm=a.ranchFarm||newFarm();if(a.bossOrders)CFG.bossOrders=a.bossOrders
  if(mixer)mixer.away=!!a.bowlAway
- seeds=a.seeds;gold=a.gold;clean=a.clean;soiled=a.soiled||0;sinkLoad(a.sinks);otherSeeds=a.otherSeeds||{};stock=a.stock
- gardens.forEach((o,i)=>Object.assign(o,a.plants[i]))
- stations.forEach((s,i)=>{s.item=a.items[i];if(s.stash)s.stash=a.stash?.[i]||[];if(d.extra?.[i]){s.item2=d.extra[i][0];if(isMixer(s)&&d.extra[i][1])s.away=true}})
- players.forEach((p,i)=>Object.assign(p,a.crew[i],{down:false}))
+ seeds=a.seeds;gold=a.gold;clean=same?a.clean:CFG.plateCount;soiled=same?a.soiled||0:0;sinkLoad(a.sinks);otherSeeds=a.otherSeeds||{};stock=a.stock
+ gardens.forEach((o,i)=>{if(a.plants[i])Object.assign(o,a.plants[i])})
+ stations.forEach((s,i)=>{if(a.items[i]===undefined)return;s.item=a.items[i];if(s.stash)s.stash=a.stash?.[i]||[];if(d.extra?.[i]){s.item2=d.extra[i][0];if(isMixer(s)&&d.extra[i][1])s.away=true}})
+ if(same)players.forEach((p,i)=>Object.assign(p,a.crew[i],{down:false}))
+ if(!same)autoLayout() // トラックの大きさが違うときは、おまかせで並べ直す（配置中に動かせる）
  restoreDrops(a)
  layoutChanged()
  if(d.phase==='drive')depart(d.road)
@@ -13294,12 +13463,28 @@ function restoreRun(){
   else{
    paused=true;$('resume').hidden=$('reset').hidden=true;$('resultNext').hidden=false
    $('panel').showModal()
-   if(d.phase==='personal'&&d.draft){draft=d.draft;showDraft()}else upgradeShop()
+   if(d.phase==='personal'&&d.draft&&team.length===d.picks.length){draft=d.draft;showDraft()}else upgradeShop()
   }
  }
  restoring=false;saveRun(d.phase==='personal'&&!draft?'shop':d.phase);hud();draw()
 }
+function helpSound(){
+ let box=$('helpSound')
+ if(!box){box=document.createElement('div');box.id='helpSound';$('closeHelp').before(box)}
+ const sound=document.createElement('button'),label=()=>sound.textContent='音楽・効果音　'+(muted?'OFF':'ON')
+ label();sound.onclick=()=>{muted=!muted;label();if(!muted){enableSound();playFX('pickup')}}
+ const slider=(text,bus)=>{
+  const row=document.createElement('label'),input=document.createElement('input'),value=document.createElement('b')
+  row.className='volRow';input.type='range';input.min=0;input.max=10;input.step=1;input.value=Math.round(volume[bus]*10)
+  const show=()=>value.textContent=Math.round(volume[bus]*10)
+  input.oninput=()=>{volume[bus]=input.value/10;show();saveVolume()}
+  input.onchange=()=>{if(bus==='fx'){enableSound();playFX('pickup')}}
+  show();row.append(text,input,value);return row
+ }
+ box.replaceChildren(sound,slider('音楽','music'),slider('効果音','fx'))
+}
 $('showHelp').onclick=()=>{
+ helpSound()
  $('keyTable').innerHTML=Object.values(labels).map((row,i)=>'<tr><th>'+['1P','2P','3P','4P','Xbox','PS','Switch','スマホ'][i]+'</th>'+row.slice(0,6).map(v=>'<td>'+v+'</td>').join('')+'</tr>').join('')
  $('helpBox').showModal()
 }
@@ -13353,10 +13538,11 @@ function titleScreen(){
  chooseCount(1);castPhase='title'
  $('counts').hidden=true;$('journey').hidden=false
  $('castTitle').textContent='こもれび食堂';document.querySelector('#casting .brand').textContent=R.name+'　／　全'+CFG.chapters.length+'ステージ'
- $('continueRun').disabled=!saveData
- if(saveData)$('continueRun').textContent='つづきから　'+(RULES[saveData.town||'ranch']?.name||'')+' 1-'+saveData.stage+' '+({shop:'強化・器具屋',layout:'配置',drive:'走行開始',prep:'準備開始',service:'営業開始'})[saveData.phase]
- $('continueRun').onclick=restoreRun
- $('fresh').onclick=()=>chooseTown()
+const drawCrew=()=>$('crewBtn').textContent='人数：'+localCount+'人 ▾'
+ drawCrew();$('crewBtn').onclick=()=>{localCount=localCount%4+1;drawCrew()}
+ $('startGame').onclick=()=>chooseTown()
+ $('roomMake').onclick=()=>{netBanner('');netSetup()}
+ $('roomLobby').onclick=()=>{netBanner('');netBrowse()}
  $('tutorialBtn').onclick=()=>{
   applyTown('ranch')
   // 器具は配置済み・到着済みの状態から始める（公開版と同じ）
@@ -13393,35 +13579,67 @@ function chooseCount(n){
  }
  Array.from($('counts').children).forEach((b,i)=>b.classList.toggle('current',i===n-1))
 }
-let townChoice='ranch'
+let townChoice='ranch',localCount=1
+const starText=n=>'<span class="stars">'+'★'.repeat(n)+'<span class="off">'+'★'.repeat(5-n)+'</span></span>'
+function panelScreen(phase,title,kind,html){
+ castPhase=phase
+ $('counts').hidden=false;$('journey').hidden=true
+ $('castTitle').textContent=title
+ $('people').hidden=false;$('chooseChef').hidden=true
+ $('counts').dataset.kind=kind
+ $('counts').innerHTML=html
+}
+function townCard(id,i,current){
+ const b=bests[id]||[],avg=Math.round([0,1,2,3,4].reduce((n,k)=>n+(b[k]||0),0)/5)
+ return '<button type="button" class="townCard'+(current?' current':'')+'" data-town="'+id+'" aria-pressed="'+current+'"><strong>'+(i+1)+'. '+RULES[id].icon+' '+RULES[id].name+'</strong><em>'+(saves[id]?'続き '+(i+1)+'-'+saves[id].stage:b.some(Boolean)?'':'まだ')+'</em>'+starText(avg)+
+  '<small>'+[0,1,2,3,4].map(k=>'<span>'+(i+1)+'-'+(k+1)+' '+starText(b[k]||0)+'</span>').join('')+'</small></button>'
+}
 function chooseTown(){
  tut=null;tutHide()
  const ids=Object.keys(RULES)
- castPhase='town'
- $('counts').hidden=false;$('journey').hidden=true
- $('castTitle').textContent='どの町へ行く？'
- $('people').hidden=false;$('chooseChef').hidden=true
- $('people').querySelector('.help').textContent='左右で町を選択　・　'+labelFor(activeDevice)[1]+' で決定'
- $('counts').replaceChildren(...ids.map(id=>{
-  const b=document.createElement('button')
-  b.className='countBtn';b.textContent=RULES[id].name
-  b.classList.toggle('current',id===townChoice)
-  b.onclick=()=>{townChoice=id;pickTown()}
-  return b
- }));$('counts').dataset.kind='town'
+ panelScreen('town','町を選ぶ','town','<div class="townGrid">'+ids.map((id,i)=>townCard(id,i,id===townChoice)).join('')+'</div><div class="btnRow"><button type="button" id="townBack">もどる</button></div>')
+ $('people').querySelector('.help').textContent='上下左右で町を選択　・　'+labelFor(activeDevice)[1]+' で決定'
+ $('counts').querySelectorAll('.townCard').forEach(b=>b.onclick=()=>{townChoice=b.dataset.town;pickTown()})
+ $('townBack').onclick=()=>titleScreen()
 }
 function pickTown(){
  if(townChoice!==TOWN&&stations.some(s=>s.machine)){
-  try{sessionStorage.setItem('komorebi.town',townChoice)}catch{}
+  try{sessionStorage.setItem('komorebi.town',townChoice);sessionStorage.setItem('komorebi.view','stage')}catch{}
+  location.reload();return
+ }
+ applyTown(townChoice)
+ stageScreen()
+}
+function listButtons(list){
+ $('counts').querySelector('.btnRow').replaceChildren(...list.map(([text,act],i)=>{const b=document.createElement('button');b.type='button';b.textContent=text;b.onclick=act;if(!i)b.className='current';return b}))
+}
+function stageScreen(){
+ const i=Object.keys(RULES).indexOf(townChoice),b=bests[townChoice]||[]
+ panelScreen('stage',RULES[townChoice].icon+' '+RULES[townChoice].name,'stage','<div class="sheetBox"><p>各ステージで新しく出る料理</p>'+
+  CFG.chapters.map((c,k)=>'<div class="stageRow"><b>'+(i+1)+'-'+(k+1)+'</b><span>'+c.add.map(d=>'<u>'+ordPic(d)+CFG.dishes[d][1]+'</u>').join('')+(c.boss?'<small>＋ボス客</small>':'')+'</span>'+starText(b[k]||0)+'</div>').join('')+
+  '<div class="btnRow"></div></div>')
+ listButtons([['遊ぶ',()=>saves[townChoice]?askRun():goTown(false)],['もどる',chooseTown]])
+ $('people').querySelector('.help').textContent=''
+}
+// その町に続きがあるときは、続きからか始め直すかを選ぶ
+function askRun(){
+ const d=saves[townChoice],n=Object.keys(RULES).indexOf(townChoice)+1
+ panelScreen('resume','Town Chef　'+RULES[townChoice].name,'resume','<div class="sheetBox"><p>続きがあります（'+n+'-'+d.stage+'）。</p><div class="btnRow"></div></div>')
+ listButtons([[n+'-'+d.stage+' から続ける',()=>goTown(true)],[n+'-1 から始め直す',()=>goTown(false)],['もどる',stageScreen]])
+}
+function goTown(resume){
+ if(townChoice!==TOWN&&stations.some(s=>s.machine)){
+  try{sessionStorage.setItem('komorebi.town',townChoice);sessionStorage.setItem('komorebi.resume',resume?'1':'')}catch{}
   location.reload();return
  }
  applyTown(townChoice)
  document.querySelector('#casting .brand').textContent=R.name+'　／　全'+CFG.chapters.length+'ステージ'
- chooseCount(1)
+ if(resume&&saves[townChoice])return restoreRun(saves[townChoice])
+ selectChefs(localCount)
 }
 function selectChefs(n){
  countChoice=n;team(n);castPhase='animals'
- $('castTitle').textContent='コックを選ぼう'
+ $('castTitle').textContent='キャラを選ぶ'
  $('people').hidden=true;$('chooseChef').hidden=false
  $('padHint').textContent='パッドは1台目から1P順';prevDisplay=''
  picks=players.map((_,i)=>i);locked=players.map(()=>false)
@@ -13510,10 +13728,19 @@ function castKey(code){
  if(castPhase==='title'){if(['Enter','Space','KeyE','Slash'].includes(code))menuPress(0,true);else if(['KeyA','KeyD','ArrowLeft','ArrowRight'].includes(code))menuPress(['KeyA','ArrowLeft'].includes(code)?-1:1);else if(/^Digit[1-4]$/.test(code))selectChefs(+code.slice(-1));return}
  if(castPhase==='town'){
   const ids=Object.keys(RULES),n=ids.length,i=ids.indexOf(townChoice)
-  if(['KeyA','ArrowLeft','KeyD','ArrowRight'].includes(code)){townChoice=ids[(i+(['KeyA','ArrowLeft'].includes(code)?n-1:1))%n];chooseTown()}
+  const step=['KeyA','ArrowLeft'].includes(code)?-1:['KeyD','ArrowRight'].includes(code)?1:['KeyW','ArrowUp'].includes(code)?-3:['KeyS','ArrowDown'].includes(code)?3:0
+  if(step){townChoice=ids[(i+step+n)%n];chooseTown()}
   else if(['Enter','Space','KeyE','Slash'].includes(code))pickTown()
   else if(code==='Escape')titleScreen()
   else if(/^Digit[1-9]$/.test(code)&&ids[Number(code.slice(-1))-1]){townChoice=ids[Number(code.slice(-1))-1];pickTown()}
+  return
+ }
+ if(castPhase==='resume'||castPhase==='stage'){
+  const bs=[...$('counts').querySelectorAll('.btnRow button')];let i=Math.max(0,bs.findIndex(b=>b.classList.contains('current')))
+  const step=['KeyA','ArrowLeft','KeyW','ArrowUp'].includes(code)?-1:['KeyD','ArrowRight','KeyS','ArrowDown'].includes(code)?1:0
+  if(step){bs[i].classList.remove('current');bs[(i+step+bs.length)%bs.length].classList.add('current')}
+  else if(['Enter','Space','KeyE','Slash'].includes(code))bs[i].click()
+  else if(code==='Escape')castPhase==='stage'?chooseTown():stageScreen()
   return
  }
  if(castPhase==='count'){
@@ -13522,7 +13749,7 @@ function castKey(code){
   else if(/^Digit[1-4]$/.test(code))selectChefs(Number(code.slice(-1)))
   return
  }
- if(code==='Escape'){chooseCount(countChoice);return}
+ if(code==='Escape'){chooseTown();return}
  players.forEach((p,i)=>{
   if(!mapping[i])return
   let [,l,,r,k]=mapping[i]
@@ -13567,30 +13794,29 @@ function netHome(){
 }
 function netSetup(){
  netDispose()
- netView('setup','部屋を作る','<form id="netForm" class="sheet" autocomplete="off"><div class="netlabel">最大人数　（自分を含む）</div><div class="pickCap">'+
-  [1,2,3,4,5,6,7,8].map(n=>'<button type="button" aria-pressed="'+(n===4)+'">'+n+'人</button>').join('')+'</div>'+
-  '<div class="netlabel">町</div><div class="pickTown">'+Object.keys(RULES).map(id=>'<button type="button" data-town="'+id+'" aria-pressed="'+(id===TOWN)+'">'+RULES[id].name+'</button>').join('')+'</div>'+
+ const pick=(cls,list)=>'<div class="'+cls+'">'+list.map(([v,text,on])=>'<button type="button" data-v="'+v+'" aria-pressed="'+on+'">'+text+'</button>').join('')+'</div>'
+ netView('setup','部屋を作る','<form id="netForm" class="sheet" autocomplete="off">'+
   '<label class="netlabel" for="netPass">パスワード　（任意）</label><input id="netPass" type="password" autocomplete="new-password" maxlength="32" placeholder="空欄ならパスワードなし">'+
-  '<div class="note">進行はホストの「つづきから」に保存されます（5人以上の部屋は保存されません）</div>'+
-  '<div class="netrow actions">'+netBack()+'<button id="netOpen" class="primary">部屋を作る</button></div></form>')
-const townButtons=[...document.querySelectorAll('.pickTown button')]
- townButtons.forEach(b=>b.onclick=()=>{applyTown(b.dataset.town);townChoice=b.dataset.town;townButtons.forEach(el=>el.setAttribute('aria-pressed',String(el===b)))})
- const buttons=[...document.querySelectorAll('.pickCap button')]
- buttons.forEach((b,i)=>b.onclick=()=>{
-  NET.cap=i+1;buttons.forEach(el=>el.setAttribute('aria-pressed',String(el===b)))
- })
- $('netBack').onclick=netHome
+  '<div class="netlabel">最大人数　（自分を含む）</div>'+pick('pickCap',[4,6,8].map(n=>[n,n+'人',n===4]))+
+  '<div class="netlabel">支給器具</div>'+pick('pickCap pickKit',[['0','自分で並べる',!autoOn],['1','おまかせ',autoOn]])+
+  '<div class="netrow actions">'+netBack()+'<button id="netOpen" class="primary">この設定で部屋を作る</button></div></form>')
+ const press=(list,b)=>list.forEach(el=>el.setAttribute('aria-pressed',String(el===b)))
+ const caps=[...document.querySelectorAll('.pickCap:not(.pickKit) button')],kits=[...document.querySelectorAll('.pickKit button')]
+ NET.cap=4
+ caps.forEach(b=>b.onclick=()=>{NET.cap=+b.dataset.v;press(caps,b)})
+ kits.forEach(b=>b.onclick=()=>{autoOn=b.dataset.v==='1';try{localStorage.setItem(AUTO_KEY,autoOn?'1':'0')}catch{};drawAutoSet();press(kits,b)})
+ $('netBack').onclick=()=>netTitle()
  $('netForm').onsubmit=e=>{
   e.preventDefault()
   if(NET.peer)return
   NET.password=$('netPass').value
   const cap=NET.cap||4
   if(tierOf(cap)!==crewTier){
-   try{sessionStorage.setItem('komorebi.crew',cap);sessionStorage.setItem('komorebi.host',JSON.stringify({cap,town:TOWN,pass:NET.password}))}catch{}
+   try{sessionStorage.setItem('komorebi.crew',cap);sessionStorage.setItem('komorebi.host',JSON.stringify({cap,pass:NET.password}))}catch{}
    location.reload();return
   }
-  NET.role='host';NET.team=[{animal:0}]
-  for(const el of [...buttons,...townButtons,$('netOpen'),$('netPass')])el.disabled=true
+  NET.role='host';NET.team=[{animal:0,ok:false}];NET.step='lobby'
+  for(const el of [...caps,...kits,$('netOpen'),$('netPass')])el.disabled=true
   netStatus('部屋を作っています…');netOpenHost()
  }
 }
@@ -13634,50 +13860,100 @@ function netEnter(code,forcePass=false,reason=''){
   $('netPass').focus()
  }else netConnect(code,'')
 }
+// 部屋の流れ：人数が集まる（lobby）→ キャラ選択（chars）→ 町を選ぶ（town）
 function netRoom(){
- const mine=NET.me,n=NET.team.length
- if(NET.page!=='room'){
-  netView('room','部屋　'+NET.code,'<div class="roomMeta"></div><div class="netSeats"></div><div class="skillNote"></div>'+
-   '<div class="netrow actions">'+netBack(isHost()?'部屋を閉じる':'退出する')+
-   (isHost()?'<button class="primary" id="netStart">開始</button>':'<span>ホストの開始を待っています</span>')+'</div>')
-  $('netBack').onclick=()=>netTitle()
-  if(isHost())$('netStart').onclick=netStart
- }
- const sel=document.activeElement?.id
- document.querySelector('.roomMeta').textContent=(NET.locked||NET.password?'🔒　':'')+n+' / '+NET.cap+' 人　・　あなたは P'+(mine+1)+'　・　左右で動物を選ぼう'
- const seats=document.querySelector('.netSeats');seats.replaceChildren()
- for(let i=0;i<NET.cap;i++){
-  const c=NET.team[i],el=document.createElement('article')
-  el.className='netSeat'+(i===mine?' mine':c?'':' empty')
-  seats.append(el)
-  if(!c){el.innerHTML='<span>＋</span>P'+(i+1)+'　空席';continue}
-  const a=c.animal,own=i===mine
+ const mine=NET.me,team=NET.team,n=team.length,host=isHost(),step=NET.step||'lobby',focused=document.activeElement?.id
+ const title={lobby:'部屋　'+NET.code,chars:'キャラ選択',town:'町を選ぶ'}[step]
+ const seat=(c,i,small)=>{
+  const el=document.createElement('article')
+  el.className='netSeat'+(i===mine?' mine':c?'':' empty')+(small?' small':'')
+  if(!c){el.innerHTML='<span>＋</span>P'+(i+1)+'　空席';return el}
   el.style.setProperty('--p','#'+teamColors[i].toString(16).padStart(6,'0'))
-  el.innerHTML='<div class="playerNo">P'+(i+1)+(own?' あなた':i===0?' ホスト':'')+'</div><img alt="" class="netFace"><div class="switch">'+
-   (own?'<button id="netPrev" aria-label="前の動物">‹</button>':'')+'<strong>'+animals[a].name+'</strong>'+
-   (own?'<button id="netNext" aria-label="次の動物">›</button>':'')+'</div>'
-  el.querySelector('img').src=portrait(a,i)
-  if(own){
-   $('netPrev').onclick=()=>netChoose(-1);$('netNext').onclick=()=>netChoose(1)
-   const skill=CFG.skills[a]
-   document.querySelector('.skillNote').innerHTML='<b>'+skill.icon+' '+skill.name+'</b>　'+skill.desc
-  }
+  el.innerHTML='<div class="playerNo">P'+(i+1)+(i===mine?' あなた':i===0?' ホスト':'')+(c.ok?' ✓':'')+'</div><img alt="" class="netFace"><strong>'+animals[c.animal].name+'</strong>'
+  el.querySelector('img').src=portrait(c.animal,i)
+  if(step==='chars'){const u=CFG.skills[c.animal],info=document.createElement('div');info.className='seatSkill';info.innerHTML='<b>'+u.icon+' '+u.name+'</b><span>'+u.desc+'</span><small>効果 '+u.dur+'秒　待ち '+u.cd+'秒</small>';el.append(info)}
+  return el
  }
- if(sel==='netPrev'||sel==='netNext')$(sel).focus({preventScroll:true})
+ const back=step==='town'&&host?'キャラ選択へもどる':host?'部屋を閉じる':'退出する'
+ let body='<div class="roomMeta"></div><div class="netSeats"></div>',action=''
+ if(step==='lobby')action=host?'<button class="primary" id="netGo">キャラ選択へ（みんなで選ぶ）</button>':'<span>ホストが始めるのを待っています</span>'
+ if(step==='chars'){
+  body='<div class="roomMeta"></div><div class="animalGrid" id="netGrid"></div><div class="skillNote"></div><div class="netSeats pickSeats"></div>'
+  action='<button class="primary" id="netOk">'+(team[mine].ok?'✓ 決定済み（押すと選び直し）':'決定')+'</button>'
+ }
+ if(step==='town'){
+  if(host){
+   body+='<div class="pickTown townGrid">'+Object.keys(RULES).map((id,i)=>townCard(id,i,id===NET.town)).join('')+'</div><div class="pickCap" id="pickRun"></div>'
+   action='<button class="primary" id="netStart">この町で始める</button>'
+  }else action='<span>ホストが町を選んでいます</span>'
+ }
+ netView('room',title,body+'<div class="netrow actions">'+netBack(back)+action+'</div>',$('netStatus').textContent)
+ document.querySelector('.roomMeta').textContent=(NET.locked||NET.password?'🔒　':'')+n+' / '+NET.cap+' 人　・　あなたは P'+(mine+1)+(step==='chars'?'　・　全員が決定すると町を選びます':'')
+ const seats=document.querySelector('.netSeats')
+ for(let i=0;i<(step==='lobby'?NET.cap:n);i++)seats.append(seat(team[i],i,step!=='lobby'))
+ $('netBack').onclick=()=>{
+  if(step==='town'&&host){team.forEach(q=>q.ok=false);NET.step='chars';netRoster()}
+  else netTitle()
+ }
+ if($('netGo'))$('netGo').onclick=()=>{NET.step='chars';team.forEach(q=>q.ok=false);netRoster()}
+ if(step==='chars'){
+  animals.forEach((a,k)=>{
+   const c=document.createElement('div');c.className='gcell'
+   c.innerHTML='<div class="tags"></div><img alt=""><span class="n"></span>'
+   c.querySelector('img').src=portrait(k,0);c.querySelector('.n').textContent=a.name
+   team.forEach((q,i)=>{
+    if(q.animal!==k)return
+    const color='#'+teamColors[i].toString(16).padStart(6,'0'),tag=document.createElement('b')
+    tag.textContent='P'+(i+1)+(q.ok?' ✓':'');tag.style.setProperty('--p',color);c.querySelector('.tags').append(tag)
+    if(i===mine){c.classList.add('pk');c.style.setProperty('--p',color)}
+   })
+   c.onclick=()=>netPick(k)
+   $('netGrid').append(c)
+  })
+  // マウスを乗せた動物のスキルを先に確かめられる
+  const note=k=>{const u=CFG.skills[k];document.querySelector('.skillNote').innerHTML='<b>'+animals[k].name+'　'+u.icon+' '+u.name+'</b>　'+u.desc+'　<small>効果 '+u.dur+'秒・待ち '+u.cd+'秒</small>'}
+  note(team[mine].animal)
+  ;[...$('netGrid').children].forEach((c,k)=>{c.onmouseenter=()=>note(k);c.onmouseleave=()=>note(team[mine].animal)})
+  $('netOk').onclick=()=>netReady(!NET.team[NET.me].ok)
+ }
+ if(step==='town'&&host){
+  const towns=[...document.querySelectorAll('.pickTown button')]
+  const drawRun=()=>{
+   const box=$('pickRun'),d=saves[NET.town]
+   NET.resume=!!d&&NET.wantResume!==false;box.hidden=!d
+   if(!d)return box.replaceChildren()
+   box.replaceChildren(...[['はじめから',false],['続きから（1-'+d.stage+'）',true]].map(([text,v])=>{const b=document.createElement('button');b.type='button';b.textContent=text;b.setAttribute('aria-pressed',String(v===NET.resume));b.onclick=()=>{NET.wantResume=v;drawRun()};return b}))
+  }
+  towns.forEach(b=>b.onclick=()=>{NET.town=b.dataset.town;towns.forEach(el=>el.setAttribute('aria-pressed',String(el===b)));drawRun()})
+  drawRun()
+  $('netStart').onclick=netStart
+ }
+ if(focused&&$(focused))$(focused).focus({preventScroll:true})
+}
+function netPick(k){
+ if(NET.page!=='room'||NET.step!=='chars')return
+ const me=NET.team[NET.me]
+ if(me.ok)return
+ me.animal=(k+animals.length)%animals.length
+ if(isHost())netRoster()
+ else{netSend(NET.link,['animal',me.animal]);netRoom()}
+}
+function netReady(ok){
+ if(NET.page!=='room'||NET.step!=='chars')return
+ NET.team[NET.me].ok=ok
+ if(isHost())netRoster()
+ else{netSend(NET.link,['ok',ok]);netRoom()}
 }
 function netChoose(dir){
- if(NET.page!=='room')return
- const member=NET.team[NET.me]
- member.animal=(member.animal+dir+animals.length)%animals.length
- if(isHost())netRoster()
- else{netSend(NET.link,['animal',member.animal]);netRoom()}
+ if(NET.page==='room'&&NET.step==='chars')netPick(NET.team[NET.me].animal+dir)
 }
 function netKey(e){
  if(e.code==='Escape'){e.preventDefault();$('netBack')?.click();return}
  if(e.target.tagName==='INPUT'||e.key==='Tab')return
  const d=['ArrowLeft','KeyA','ArrowUp','KeyW'].includes(e.code)?-1:['ArrowRight','KeyD','ArrowDown','KeyS'].includes(e.code)?1:0
- if(d){e.preventDefault();if(NET.page==='room'&&!/Up|Down|Key[WS]/.test(e.code))netChoose(d);else netNavigate(d,false)}
+ if(d){e.preventDefault();if(NET.page==='room'&&NET.step==='chars')netChoose(/Up|Down|Key[WS]/.test(e.code)?d*8:d);else netNavigate(d,false)}
  else if(['Enter','Space','KeyE'].includes(e.code)&&e.target.tagName!=='BUTTON'){
+  if(NET.page==='room'&&NET.step==='chars'){e.preventDefault();if(!e.repeat)$('netOk').click();return}
   e.preventDefault();if(!e.repeat)netNavigate(0,true)
  }
 }
@@ -13858,7 +14134,7 @@ function netConnect(code,pass,retry=false){
   if(!current())return
   const m=netRead(c,data,100000)
   if(!m)return
-  const [kind,a,b,d,e,f]=m
+  const [kind,a,b,d,e,f,g,h]=m
   if(kind==='reject')return retry?netEnd('lost'):netRefused(a)
   if(kind==='closed')return netEnd('closed')
   if(kind==='lost')return netEnd('lost')
@@ -13871,7 +14147,7 @@ function netConnect(code,pass,retry=false){
     try{sessionStorage.setItem('komorebi.crew',d);sessionStorage.setItem('komorebi.join',JSON.stringify({code,pass:joinPass}))}catch{}
     netDispose();setTimeout(()=>location.reload(),250);return
    }
-   s.me=a;s.team=b.map(animal=>({animal}));s.cap=d;s.locked=!!e;s.token=f
+   s.me=a;s.team=b.map((animal,i)=>({animal,ok:!!h?.[i]}));s.cap=d;s.locked=!!e;s.token=f;s.step=['chars','town'].includes(g)?g:'lobby'
    netRoom();return
   }
   if(kind==='start'&&s.page==='room'&&!s.playing){if(typeof a==='string'&&RULES[a])applyTown(a);netBoot();return}
@@ -13903,7 +14179,10 @@ function netLost(){
 }
 function netRoster(){
  const s=NET
- s.team.forEach((q,i)=>{if(i)netSend(q.c,['room',i,s.team.map(m=>m.animal),s.cap,!!s.password,q.token])})
+ const all=s.team.every(q=>q.ok)
+ if(s.step==='chars'&&all){s.step='town';s.town=s.town||TOWN}
+ else if(s.step==='town'&&!all)s.step='chars'
+ s.team.forEach((q,i)=>{if(i)netSend(q.c,['room',i,s.team.map(m=>m.animal),s.cap,!!s.password,q.token,s.step,s.team.map(m=>!!m.ok)])})
  netRoom()
 }
 function netAccept(c){
@@ -13939,7 +14218,8 @@ function netAccept(c){
   if(kind==='ping'){netSend(c,['pong',a]);return}
   if(kind==='pong'){slot.rtt=performance.now()-a;return}
   if(!s.playing){
-   if(kind==='animal'&&safeIndex(a,animals.length)){slot.animal=a;netRoster()}
+   if(kind==='animal'&&s.step==='chars'&&safeIndex(a,animals.length)){slot.animal=a;netRoster()}
+   if(kind==='ok'&&s.step==='chars'){slot.ok=a===true;netRoster()}
   }else netCommand(slot,s.team.indexOf(slot),msg)
  })
  function close(){
@@ -13968,11 +14248,12 @@ function netWatch(){
  }
 }
 function netStart(){
- if(!isHost()||NET.playing)return
+ if(!isHost()||NET.playing||NET.step!=='town')return
+ applyTown(NET.town);townChoice=NET.town
  NET.beacon?.destroy();NET.beacon=null;NET.password=''
- netRoster();netAll(['start',TOWN]);netBoot()
+ netRoster();netAll(['start',TOWN]);netBoot(NET.resume?saves[TOWN]:null)
 }
-function netBoot(){
+function netBoot(run){
  NET.playing=true;NET.page='game';NET.phase='layout'
  $('num').hidden=true;$('netBadge').hidden=false
  $('netBadge').textContent='P'+(NET.me+1)+' ・ '+NET.code
@@ -13980,8 +14261,9 @@ function netBoot(){
  $('stick').setAttribute('aria-label','P'+(NET.me+1)+' 移動')
  $('handCard').setAttribute('aria-label','P'+(NET.me+1)+'の手元')
  $('autoSet')?.toggleAttribute('hidden',isGuest())
- selectChefs(NET.team.length);picks=NET.team.map(q=>q.animal)
- players.forEach((p,i)=>confirmChef(i))
+ if(run)restoreRun(run)
+ else{selectChefs(NET.team.length);picks=NET.team.map(q=>q.animal)
+  players.forEach((p,i)=>confirmChef(i))}
  netClearLocal();prevDisplay='';refreshButtons()
 }
 function netClearLocal(){
@@ -14412,7 +14694,7 @@ function restoreDrops(saved){
  if(online())players.filter(p=>p.away).forEach(netDropItem)
 }
 // Online game sync
-$('recount').onclick=()=>chooseCount(countChoice)
+$('recount').onclick=()=>chooseTown()
 $('world').inert=true
 document.querySelector('header').inert=true
 
@@ -14490,12 +14772,13 @@ $('casting').inert=false
 titleScreen()
 try{
  const t=sessionStorage.getItem('komorebi.town');sessionStorage.removeItem('komorebi.town')
- if(t&&RULES[t]){townChoice=t;pickTown()}
+ const resume=!!sessionStorage.getItem('komorebi.resume');sessionStorage.removeItem('komorebi.resume')
+ const view=sessionStorage.getItem('komorebi.view');sessionStorage.removeItem('komorebi.view')
+ if(t&&RULES[t]){townChoice=t;view==='stage'?pickTown():goTown(resume)}
  const host=JSON.parse(sessionStorage.getItem('komorebi.host')||'null'),join=JSON.parse(sessionStorage.getItem('komorebi.join')||'null')
  sessionStorage.removeItem('komorebi.host');sessionStorage.removeItem('komorebi.join')
  if(host){
-  if(RULES[host.town]){applyTown(host.town);townChoice=host.town}
-  netSetup();document.querySelectorAll('.pickCap button')[host.cap-1]?.click()
+  netSetup();document.querySelector('.pickCap button[data-v="'+host.cap+'"]')?.click()
   $('netPass').value=host.pass||'';$('netForm').requestSubmit()
  }else if(join){
   netBrowse();netStatus('部屋に入り直しています…')
@@ -14506,5 +14789,96 @@ try{
  }
 }catch(err){console.error(err)}
 requestAnimationFrame(frame)
+// タイトルの背景：ゲーム内の3Dモデルで組んだキッチンカーの一場面
+const title3d={r:null,key:'',t:0,bob:[],last:0}
+const TITLE_SIGN=new THREE.TextureLoader().load('data:image/jpeg;base64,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',t=>{t.colorSpace=THREE.SRGBColorSpace})
+TITLE_SIGN.colorSpace=THREE.SRGBColorSpace
+function buildTitle(){
+ const view=new THREE.Scene();view.background=new THREE.Color(0x9fd4ec);view.fog=new THREE.Fog(0x9fd4ec,34,60)
+ title3d.view=view;title3d.bob=[]
+ view.add(new THREE.HemisphereLight(0xfffcf6,0xc9d8a8,1.75))
+ const sun=new THREE.DirectionalLight(0xfff0d6,1.9);sun.position.set(-7,12,9);sun.castShadow=true
+ sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-14,right:14,top:12,bottom:-10,near:1,far:40});view.add(sun)
+ const g=group(view,0,0,0)
+ const flat=(c,x,y,z,w,d)=>box(g,c,x,y,z,w,.1,d,.02)
+ flat(0x8fc257,0,-.1,-8,70,46);flat(0x7d7a78,0,-.06,-3,70,3.6);flat(0xf0c583,0,-.03,3.2,70,7.4)
+ for(let x=-18;x<=18;x+=2.4)flat(0xfff0bd,x,0,-1.4,1.1,.14)
+ // 町並みと木
+ for(const [x,h,c] of [[-13,5.5,0xf6dfae],[-9.6,4,0xb98a62],[8.8,4.6,0xf3ecd8],[12.2,6.4,0xc9935f]]){
+  box(g,c,x,h/2,-11,2.6,h,2,.1);box(g,0x8a4f34,x,h+.18,-11,2.95,.4,2.3,.12)
+  for(let i=0;i<3;i++)for(let j=0;j<Math.floor(h/1.3);j++)box(g,0x9fd0e6,x-.75+i*.75,1+j*1.25,-9.98,.42,.6,.06,.03)
+ }
+ for(const x of [-16,-11.3,-7.4,-3,1.6,6.6,10.5,15]){
+  disc(g,0x9a6a3e,x,.6,-8.2,.34,1.3,.34)
+  for(const [u,y,v,c] of [[0,1.8,0,0x75b540],[-.43,1.38,0,0x599b37],[.43,1.41,.1,0x69a435],[0,1.38,.48,0x83be45]])ball(g,c,x+u,y,-8.2+v,1.24,1.35,1.23)
+ }
+ // キッチンカー本体
+ const car=group(g,-.55,0,-3)
+ box(car,0xf0ab2c,-1.1,2.95,0,8.5,4,2.1,.45)
+ box(car,0xf0ab2c,4.05,2.35,0,2.1,2.8,2,.55)
+ box(car,0x2f5a70,4.3,2.95,.98,1.25,1.05,.12,.12);box(car,0xbfe6f5,4.3,2.95,1.04,1.08,.88,.06,.06)
+ box(car,0xfff0b8,5.05,1.65,.95,.3,.3,.14,.13)
+ box(car,0xe0661f,.4,1.02,0,11,.28,2.2,.12)
+ const sign=new THREE.Mesh(new THREE.PlaneGeometry(7.5,2.37),new THREE.MeshBasicMaterial({map:TITLE_SIGN,fog:false}))
+ sign.position.set(-1.1,2.92,1.065);car.add(sign)
+ for(let i=0;i<16;i++){
+  const x=-5.02+i*.523,c=i%2?0xfff6e6:0xff7488
+  box(car,c,x,4.5,1.22,.525,.34,.55,.08).rotation.x=.45
+  disc(car,c,x,4.28,1.48,.5,.07,.5).rotation.x=Math.PI/2
+ }
+ box(car,0xe85d70,-1.1,4.72,1.02,8.6,.18,.3,.08)
+ for(const x of [-3.6,3.9]){
+  disc(car,0x2b2b33,x,.72,1.02,1.45,.5,1.45).rotation.x=Math.PI/2
+  disc(car,0xfff0d0,x,.72,1.29,.72,.08,.72).rotation.x=Math.PI/2
+  disc(car,0xf0ab2c,x,.72,1.35,.3,.08,.3).rotation.x=Math.PI/2
+ }
+ const put=(src,x,y,z,scale=1,ry=0)=>{if(!src)return null;const m=src.clone();m.position.set(x,y,z);m.scale.setScalar(scale);m.rotation.y=ry;m.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});g.add(m);return m}
+ const S=stationTemplates,F=foodTemplates
+ // コック（左右に3人ずつ）
+ const chef=(i,x,z,ry,food)=>{
+  const animal=[0,1,2,3,4,5][i]%animals.length,m=doll(teamColors[i],false,animal)
+  m.ring.visible=false;m.position.set(x,0,z);m.rotation.y=ry;m.scale.setScalar(1.12);g.add(m)
+  m.traverse(o=>{if(o.isMesh)o.castShadow=true})
+  if(food&&S.plate_clean){const p=put(S.plate_clean,x+Math.sin(ry)*.55,.72,z+Math.cos(ry)*.55,.85);if(F[food]){const f=F[food].clone();f.position.y=.08;f.scale.setScalar(.8);p.add(f)}title3d.bob.push([p,.72,i])}
+  title3d.bob.push([m,0,i])
+ }
+ const dishes=Object.keys(F)
+ chef(0,-5.5,1,.45,dishes[0]);chef(1,-4.6,2.7,.4);chef(2,-6.8,2.3,.6,dishes[3])
+ chef(3,5.5,1,-.45,dishes[6]);chef(4,4.6,2.7,-.4);chef(5,6.8,2.3,-.6,dishes[9])
+ // 器具と客席、牧場の動物
+ put(S.stove_pan,-6.6,0,.2,1,.35);put(S.oven,-5.45,0,-.1,1,.2)
+ put(S.juicer,5.6,.81,-.15,.85,-.2);put(S.sink,6.75,0,.15,1,-.35);put(S.planter_ripe,5.6,0,-.15,1,-.2)
+ for(const k of [-1,1]){put(S.table,k*5,0,5.3,.9,0);put(S.chair,k*6.05,0,5.3,1,-k*Math.PI/2);put(S.plate_clean,k*5,1.01,5.3,1.1)}
+ put(S.dairy_cow,-6.9,0,-.9,1.45,.55);put(S.dairy_calf,-8,0,1.1,1,.8)
+ put(S.hen,6.35,0,3.75,1.1,-.6);put(S.chick,5.75,0,4.05,1.1,-.3)
+}
+function titleLoop(now){
+ const host=$('casting')
+ if(!host||!host.isConnected){title3d.r?.dispose();title3d.r=null;return}
+ requestAnimationFrame(titleLoop)
+ const on=!!castPhase
+ if(title3d.r)title3d.r.domElement.style.display=on?'block':'none'
+ if(!on||now-title3d.last<30)return
+ title3d.last=now
+ if(!title3d.r){
+  const r=title3d.r=new THREE.WebGLRenderer({antialias:true})
+  r.setPixelRatio(Math.min(devicePixelRatio,1.5));r.shadowMap.enabled=true;r.shadowMap.type=THREE.PCFSoftShadowMap
+  r.domElement.id='titleCanvas';host.prepend(r.domElement)
+  title3d.cam=new THREE.PerspectiveCamera(30,1,.5,90);title3d.size=''
+ }
+ // モデルが読み込まれるたびに組み直す
+ const key=[chefTemplates,stationTemplates,foodTemplates].map(o=>Object.keys(o).length).join()
+ if(key!==title3d.key){title3d.key=key;buildTitle()}
+ const w=innerWidth,h=innerHeight,cam3=title3d.cam
+ if(title3d.size!==w+'x'+h){
+  title3d.size=w+'x'+h;title3d.r.setSize(w,h)
+  cam3.aspect=w/h;cam3.fov=2*Math.atan(Math.tan(Math.PI/12)*Math.max(1,16/9/(w/h)))*180/Math.PI;cam3.updateProjectionMatrix()
+ }
+ const t=now/1000
+ cam3.position.set(Math.sin(t*.25)*.35,6.2,18.2);cam3.lookAt(0,1.55,0)
+ for(const [m,y,i] of title3d.bob)m.position.y=y+Math.abs(Math.sin(t*2.2+i*1.1))*.09
+ title3d.r.render(title3d.view,cam3)
+}
+requestAnimationFrame(titleLoop)
 }).catch(error=>{console.error(error);$('castTitle').textContent='キャラのモデルを読み込めませんでした'})
 </script></html>

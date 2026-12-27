@@ -3439,12 +3439,13 @@ function climbInput(p,inp){
   if(!E||E.k!=='mountain'||E.st!=='on'){p.cl=null;return}
   if(inp.bk){p.cl=null;return}
   if(c.done){if(evtGoldSpawn(E.obs[0]))p.cl=null;return}   // waits for a free spot by the foot
+  if(c.okT){if(S.t<c.okT)return;c.okT=0;c.i=0;c.seq=climbSeq()}   // the finished row stays lit for a moment, then the next one
   const dx=inp.mx>0.5?1:inp.mx<-0.5?-1:0,dy=inp.my>0.5?1:inp.my<-0.5?-1:0,key=dx+','+dy;
   if(key!=='0,0'&&key!==p.gLast&&(dx===0||dy===0)){
     const want=ARW[c.seq[c.i]];
     if(want[0]===dx&&want[1]===dy){c.i++;sfx('open');
-      if(c.i>=CLIMB_LEN){c.set++;c.i=0;c.seq=climbSeq();
-        if(c.set>=CLIMB_SETS){c.done=true;sfx('catch');if(evtGoldSpawn(E.obs[0]))p.cl=null}}}
+      if(c.i>=CLIMB_LEN){c.set++;sfx(c.set>=CLIMB_SETS?'catch':'ready');float(p.x,p.y-0.9,c.set>=CLIMB_SETS?'✨ 登頂成功！':'✨ 成功！','#ffe08a');
+        if(c.set>=CLIMB_SETS){c.done=true;if(evtGoldSpawn(E.obs[0]))p.cl=null}else c.okT=S.t+0.7}}
     else{say(p,'ちがう！もう一回');sfx('miss');c.i=0;c.seq=climbSeq()}
   }
   p.gLast=key;
@@ -3597,11 +3598,15 @@ function drawEvt(){
   }
 
   if(E.k==='snow'&&E.st==='on'){ctx.save();ctx.fillStyle='rgba(235,245,255,.10)';ctx.fillRect(0,0,GW*T,GH*T);ctx.fillStyle='#fff';ctx.globalAlpha=.8;for(let i=0;i<70;i++){const sx=((i*97)%GW)*T+Math.sin(S.t*1.5+i)*14,sy=(((i*53)%GH)*T+S.t*(60+i%5*14))%(GH*T);ctx.beginPath();ctx.arc(sx,sy,2+i%3,0,7);ctx.fill()}ctx.restore()}
-  if(E.k==='cake'&&E.st==='on'){const o=E.obs[0];if(o)text('🍓 '+E.by.length+'/'+E.need,o.x*T+o.w*T/2,o.y*T-10,16,'#fff',800)}
 }
 // drawn in front of the truck: the dizzy stars, and the barn mark while cows are loose
 function drawEvtFront(){
   const E=S.evt;if(!E||S.phase!=='stop')return;
+  if(E.k==='cake'&&E.st==='on'){const o=E.obs[0];if(o){const cx=(o.x+o.w/2)*T,cy=(o.y+o.h/2)*T-4,m='🍓 '+E.by.length+'/'+E.need;ctx.save();ctx.font=`800 20px ${FNT}`;const w=ctx.measureText(m).width+20;ctx.fillStyle='rgba(60,20,30,.92)';rr(cx-w/2,cy-15,w,30,15);ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.stroke();text(m,cx,cy,20,'#fff',800);ctx.restore()}}
+  if(E.k==='spring'&&E.st==='on'){const bs=S.cust.find(c=>c.type==='boss'&&c.st==='seat');if(bs){const [px,py]=custPos(bs),cx=px*T,cy=py*T+T*0.66,f=Math.max(0,Math.min(1,(E.warm||0)/SPRING_WARM)),w=108;
+    ctx.save();ctx.fillStyle='rgba(16,26,30,.92)';rr(cx-w/2,cy,w,30,9);ctx.fill();ctx.strokeStyle=f>0?'#ffb36b':'#8fd4ff';ctx.lineWidth=2;ctx.stroke();
+    text(f>0?'♨️ ぽかぽか':'🥶 ひえている',cx,cy+10,11,'#fff',800);
+    ctx.fillStyle='rgba(255,255,255,.2)';rr(cx-w/2+8,cy+18,w-16,7,3);ctx.fill();if(f>0){ctx.fillStyle='#ff9a45';rr(cx-w/2+8,cy+18,Math.max(4,(w-16)*f),7,3);ctx.fill()}ctx.restore()}}
   if(E.k==='wave'||E.k==='train')S.players.forEach((q,i)=>{const f=S.guest?(E.frz&&E.frz.find(r=>r[0]===i)):((q.frz||0)>0);if(f)evStun(q.x*T,(q.y-0.85)*T,T*1.05)});
   if(E.k==='cow'&&E.st==='on'){const X=GOBJ.barn.x*T,Y=GROW*T,cx=X+T/2,b=Math.abs(Math.sin(S.t*5))*8,a=0.5+0.5*Math.sin(S.t*7);
     ctx.save();ctx.strokeStyle='#ffe033';ctx.lineWidth=4+a*3;ctx.shadowColor='#ffb000';ctx.shadowBlur=18;rr(X-4,Y-4,T+8,T+8,12);ctx.stroke();ctx.shadowBlur=0;
@@ -3610,20 +3615,26 @@ function drawEvtFront(){
 }
 // a world point in screen pixels (the world can be zoomed)
 const evtScreen=(x,y)=>{const z=camZoom();return [(x*T-(z!==1?CAM.x*T:0))*z,(y*T-(z!==1?CAM.y*T:0))*z,z]};
-// the mountain climb: one big arrow at a time, drawn last so no window covers it
+// the mountain climb: the four arrows of one row at once, drawn last so no window covers it
+const climbFx=[];
 function drawClimbBox(){
   const E=S.evt;if(!E||E.k!=='mountain'||E.st==='idle'||S.phase!=='stop')return;
   S.players.forEach((q,i)=>{
     const c=S.guest?(E.cl&&E.cl.find(r=>r.i===i)):q.cl;if(!c||isBotP(q))return;
-    const cur=S.guest?c.k:c.i,A=ARW[c.seq[Math.min(cur,CLIMB_LEN-1)]];if(!A)return;
-    const w=190,h=128,[sx,sy,z]=evtScreen(q.x,q.y),W=GW*T,H=(VH-boardH())*T,top=T*2.15+46;
+    const cur=S.guest?c.k:c.i,ok=cur>=CLIMB_LEN;
+    if(!ok)climbFx[i]=null;else if(climbFx[i]==null)climbFx[i]=S.t;
+    const age=ok?S.t-climbFx[i]:0;
+    const w=236,h=124,[sx,sy,z]=evtScreen(q.x,q.y),W=GW*T,H=(VH-boardH())*T,top=T*2.15+46;
     let x=Math.max(8,Math.min(W-353-w,sx-w/2)),y=sy-T*1.9*z-h;
     if(y<top)y=Math.min(H-h-8,sy+T*0.8*z);
-    ctx.save();ctx.fillStyle='rgba(16,26,30,.95)';rr(x,y,w,h,14);ctx.fill();ctx.strokeStyle='#ffd84a';ctx.lineWidth=3;ctx.stroke();
-    text('⛰️ この矢印を押す（'+Math.min(c.set+1,CLIMB_SETS)+'/'+CLIMB_SETS+'）',x+w/2,y+15,13,'#fff',800);
-    text(A[2],x+w/2,y+62,60,'#ffe08a',800);
-    for(let j=0;j<CLIMB_LEN;j++){ctx.fillStyle=j<cur?'#7fd893':'rgba(255,255,255,.22)';ctx.beginPath();ctx.arc(x+w/2+(j-(CLIMB_LEN-1)/2)*20,y+101,6,0,7);ctx.fill()}
-    text('もどる で やめる',x+w-8,y+h-8,9,'#9db3b4',700,'right');ctx.restore()});
+    ctx.save();ctx.fillStyle=ok?'rgba(24,70,44,.97)':'rgba(16,26,30,.95)';rr(x,y,w,h,14);ctx.fill();ctx.strokeStyle=ok?'#8cffa8':'#ffd84a';ctx.lineWidth=ok?5:3;ctx.stroke();
+    text(ok?'✨ 成功！':'⛰️ 順番に押す（'+Math.min(c.set+1,CLIMB_SETS)+'/'+CLIMB_SETS+'）',x+w/2,y+17,14,'#fff',800);
+    for(let j=0;j<CLIMB_LEN;j++){const A=ARW[c.seq[j]];if(!A)continue;const bx=x+w/2+(j-(CLIMB_LEN-1)/2)*54,by=y+66,done=j<cur,now=j===cur,r=now?26:23;
+      ctx.fillStyle=done?'#3f9a63':now?'#fff3c4':'rgba(255,255,255,.14)';rr(bx-r,by-r,r*2,r*2,10);ctx.fill();if(now){ctx.strokeStyle='#ffd84a';ctx.lineWidth=3;ctx.stroke()}
+      text(A[2],bx,by,now?36:30,done?'#eafff0':now?'#4a3200':'#ffe08a',800)}
+    if(ok){ctx.globalAlpha=Math.max(0,1-age/0.7);for(let k=0;k<12;k++){const a=k/12*Math.PI*2,d=40+age*190;emoji(k%2?'✨':'⭐',x+w/2+Math.cos(a)*d*1.3,y+h/2+Math.sin(a)*d*0.7,18)}ctx.globalAlpha=1}
+    else text('もどる で やめる',x+w-8,y+h-9,9,'#9db3b4',700,'right');
+    ctx.restore()});
 }
 // how to clear the obstacle: shown only on this player's own screen, beside the thing, once they are close; kept inside the field and clear of the top banner
 function evtHintTargets(E){
@@ -5950,11 +5961,12 @@ function drawTown(){
 // tall event pictures stand in front of the truck (the big tree's crown reaches up over its wall)
 function drawEvtTall(){
   const E=S.evt;if(!E||E.st!=='on')return;
+  if(E.k==='train'){ctx.save();ctx.beginPath();ctx.rect(0,0,GW*T,7.9*T);ctx.clip();drawTrain(E);ctx.restore()}   // the part that reaches up over the truck
   if(E.k==='mountain'){const im=fimg('ev_mountain');if(!im)return;
     for(const o of E.obs){const X=o.x*T,Y=o.y*T,W=o.w*T,H=o.h*T,shk=o.sh>0?Math.sin(S.t*60)*3:0,dw=W*1.15,dh=dw*im.naturalHeight/im.naturalWidth;
       ctx.drawImage(im,X+W/2-dw/2+shk,Y+H-dh+dh*0.03,dw,dh)}}
   if(E.k==='tree'){const im=fimg('ev_tree');if(!im)return;
-    for(const o of E.obs){const X=o.x*T,Y=o.y*T,W=o.w*T,H=o.h*T,shk=o.sh>0?Math.sin(S.t*60)*3:0,dw=T*1.5,dh=dw*im.naturalHeight/im.naturalWidth;
+    for(const o of E.obs){const X=o.x*T,Y=o.y*T,W=o.w*T,H=o.h*T,shk=o.sh>0?Math.sin(S.t*60)*3:0,dw=T*2.25,dh=dw*im.naturalHeight/im.naturalWidth;
       ctx.drawImage(im,X+W/2-dw/2+shk,Y+H-4+dh*0.04-dh,dw,dh)}}
 }
 /* the giant cake's decoration: a cream rosette on every slot round the top (a ring), a halved strawberry set cut-side-up on the slots already filled */

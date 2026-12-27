@@ -6742,7 +6742,7 @@ function move(p,x,z,dt){
    }
    const hit=outdoor.some(o=>Math.abs(o.x-p.x)<o.w&&Math.abs(o.z-p.z)<o.d&&!(layout&&o.tablePiece&&Math.abs(o[a]-v)<(a==='x'?o.w:o.d)))
    const loose=layout&&[...stations,...tables].some(s=>s.outside&&!s.owner&&Math.abs(s.x-p.x)<.77&&Math.abs(s.z-p.z)<.77&&Math.abs(s[a]-v)>=.77)
-   if(!outsideFloor(p.x,p.z)||hit||loose)p[a]=v
+   if(!outsideFloor(p.x,p.z)||hit||loose||evBlockMove(p.x,p.z,a==='x'?v:p.x,a==='z'?v:p.z))p[a]=v
    continue
   }
   if(onSteps(p)){
@@ -6752,6 +6752,7 @@ function move(p,x,z,dt){
     p.x+=Math.sign(dx)*Math.min(Math.abs(dx),speed*.65)
    }
    if(a==='z'&&p.z>=bottomStep){
+    if(evBlocksDoor()){p[a]=v;continue}
     p.x=streetX(p.x);p.z=vehicle.position.z+p.z*MAP.truckScale;p.out=true;return
    }
    continue
@@ -7430,7 +7431,7 @@ function markBase(o,from=0){for(const c of o.g.children.slice(from))c.userData.b
 for(const o of stations)markBase(o)
 for(const c of [pan.fire,...pan.steam,pot.fire,...pot.steam,...plateStack,...dirtyStack,...seedDots,...boards.map(o=>o.knife)])c.userData.base=false
 
-function installMachine(level){for(const kind of [].concat(CFG.chapters[level-1].machine||[]))installKind(level,kind)}
+function installMachine(level){if(level===1)installWarmer();for(const kind of [].concat(CFG.chapters[level-1].machine||[]))installKind(level,kind)}
 function installKind(level,kind,force){
  if(!force&&stations.some(o=>o.machine===kind))return
  const [x,z]=CFG.machines[kind]
@@ -7755,6 +7756,7 @@ function drawTeaRange(){
  }
 }
 function effects(){
+ evDraw();warmTags()
  for(const o of stations)if(o.planter)skinGarden(o);else skinStation(o)
  fireVisual()
  drawTeaRange()
@@ -9096,6 +9098,7 @@ function equipInfo(o){
  if(def)return [def.name,def.effect]
  const tool=o.item?.tool,name=tool?{can:'じょうろ',ext:'消火器',basket:'カゴ'}[tool]:null
  if(name&&o.name==='台')return [name,EQUIP_TEXT[name]]
+ if(o.warmer)return ['ウォーマー','下拵えした物（パン・ご飯・ソースなど）を作り置き。手ぶら・皿で「持つ」で取り出し、切替で種類を変える']
  const key=o.planter?'プランター':o.name.startsWith('冷蔵庫')?'冷蔵庫':o.name
  return EQUIP_TEXT[key]?[key,EQUIP_TEXT[key]]:null
 }
@@ -9636,6 +9639,7 @@ function returnIngredient(p){
 function act(p,s){
  let a=p.item,b=s.item
  if(s.blaze)return a?.tool==='ext'?undefined:say('🔥 燃えています！　消火器で消す')
+ if(s.warmer)return warmUse(p,s)
  if(s.equip==='multi')return multiUse(p,s)
  if(s.equip==='drinks')return drinkUse(p,s)
  if(s.equip==='bench')return benchUse(p,s)
@@ -9699,6 +9703,11 @@ const partKey=a=>platePart(a)||(a.state==='完成'||a.state==='切済'?'x'+a.k+'
 const partArt=x=>{if(platedArt[x])return platedArt[x];if(x[0]!=='x')return x;const [k,st]=x.slice(1).split(':');return st==='切済'?rawArt[k]?.replace('_raw','_chopped'):doneArt[k]||rawArt[k]}
 const isJunk=a=>(a.state==='盛付中'||a.state==='重ね中')&&a.recipe==null
 function assemble(plate,ingredient,bare=false){
+ const r=assembleParts(plate,ingredient,bare)
+ if(r&&(plate.gold||ingredient.gold))r.gold=true
+ return r
+}
+function assembleParts(plate,ingredient,bare=false){
  if(isPlate(ingredient)){say('皿は重ねられません');return}
  const parts=[...(plate.parts||(bare?[platePart(plate)]:[])),...(ingredient.parts||[bare?platePart(ingredient):partKey(ingredient)])]
  if(parts.some(p=>!p)){say(bare?'この組み合わせでは重ねられません':'切るか調理してから乗せます');return}
@@ -9726,9 +9735,10 @@ function combine(p,s){
  if(b?.state==='完成')return say('先に中身を取り出してください')
  const mix=CFG.mixes.find(([kind,x,y])=>kind===s.machine&&(a.k===x&&(!b||b.k===y)||a.k===y&&(!b||b.k===x)))
  if(!mix||a.state!==(R.cutIn.includes(a.k)?'切済':'生'))return say(R.mixMsg(isJuicer(s)))
- if(mix[4]&&!b){s.item=food(mix[3],'ミックス中');s.item.chef=players.indexOf(p);p.item=null;return}
+ if(mix[4]&&!b){s.item=food(mix[3],'ミックス中');s.item.chef=players.indexOf(p);if(a.gold)s.item.gold=true;p.item=null;return}
  if(!b){transfer(p,s);return}
- s.item=food(mix[3],'ミックス中');s.item.chef=players.indexOf(p);p.item=null
+ const gold=a.gold||b?.gold
+ s.item=food(mix[3],'ミックス中');s.item.chef=players.indexOf(p);if(gold)s.item.gold=true;p.item=null
 }
 function cook(dt){
  for(const machine of stations.filter(o=>isMixer(o)||isJuicer(o))){let mix=machine.item
@@ -10553,6 +10563,7 @@ function input(p,i,dt){
  p.padReady=readyPress
  if(skillPhase()&&pickReady){useSkill(p);return}
  if(p.seat){seatInput(p,press||back,workPress,down,dt);return}
+ if(!driving&&!stopped&&evInput(p,i,x,z,press,workPress,down,back,dt))return
  if(press&&nearCab(p)){takeDriverSeat(p);return}
  if(pocketInput(p,!!(h&2),step,dir,dt))return
 
@@ -10654,6 +10665,7 @@ function input(p,i,dt){
  p.fillTime=0
  if(s?.planter&&s.phase===3&&workPress){act(p,s);return}
  if(swap&&s===seedBag)return seedCycle(p)
+ if(swap&&s?.warmer)return warmCycle(s)
  if(press&&s){
   if(isSink(s)&&p.item?.tool==='can')return say('「作業」を長押し')
   act(p,s)
@@ -10665,7 +10677,7 @@ function update(dt){
  drinkTick(dt)
  if(serviceEnd==='closing'){
   endLeft-=dt
-  music();players.forEach((p,i)=>{if(!p.away)input(p,i,dt)});taps.clear()
+  evUpdate(dt);music();players.forEach((p,i)=>{if(!p.away)input(p,i,dt)});taps.clear()
   if(endLeft<=1e-8&&!leavers.length)finish()
   return
  }
@@ -10682,7 +10694,7 @@ function update(dt){
  if(!prepLeft)openService()
  return
  }
- cook(dt);if(driving)drive(dt);else customers(dt)
+ cook(dt);if(driving)drive(dt);else{evUpdate(dt);customers(dt)}
 }
 
 let juicer=null,oven=null,mixer=null,sales=0,previous=0,stage=1,stock=CFG.ingredients.map((_,i)=>CFG.initialStock[i]||0),driving=true,travel=0,activeShop=null,checkpoint=null
@@ -10904,6 +10916,441 @@ function lastOrders(){
  for(let i=queue.length-1;i>=0;i--)if(!queue[i].table||queue[i].path.length)removeGuest(i)
  $('callout').textContent='ラストオーダー！';hud()
 }
+// ---------- ボス戦の妨害イベント（公開版の Town Chef と同じ9種） ----------
+const EVT_TOWN={forest:'tree',farm:'carrot',sweets:'cake',ranch:'cow',busy:'train',port:'wave',onsen:'spring',mountain:'mountain',snow:'snow'}
+const EVT_WARN=6,EVT_FIRST=[5,12],EVT_GAP=[15,20],EVT_MAX=2,EVT_BAN=4,SPRING_WARM=20
+const EVT_MSG={tree:'🌳 大木が生えてくる！ 出口がふさがるよ',carrot:'🥕 にんじんが生えてくる！ ボス客の我慢が早く減るよ',cake:'🎂 巨大ショートケーキが出てくる！ みんなでいちごを載せよう',cow:'🐄 牛が逃げ出す！',train:'🚃 電車が走り出す！ 荷物を駅へ運ぼう（線路に注意）',wave:'🌊 高波が来る！ トラックの中に逃げよう',spring:'♨️ 大きな温泉がわき出る！ ボス客にお湯を届けて',mountain:'⛰️ 大きな山が現れた！ 登って黄金キノコを取ろう',snow:'❄️ 吹雪が来る！ 焚き火に材料をくべて、氷を溶かそう'}
+const EVT_HINT={tree:'「作業」を連打して切る',carrot:'「作業」を長押しで抜く',cake:'切ったいちごを「持つ」で載せる',cow:'牛を「持つ」で捕まえて、牛の囲いへ',train:'荷物を「持つ」で左の駅へ',wave:'トラックの中へ！',spring:'手を空けて「持つ」でお湯をくみ、ボス客の席へ',mountain:'手を空けて「持つ」で登る',snow:'材料を持って「持つ」でくべる／氷は「作業」連打'}
+const EVT_LOOP={x0:-8,x1:12.5,z0:5.8,z1:13.2},EVT_STATION={x:-9.8,z:9.8},TRAIN_LEN3=8,TRAIN_V3=7
+const loopW=EVT_LOOP.x1-EVT_LOOP.x0,loopH=EVT_LOOP.z1-EVT_LOOP.z0,loopP=2*(loopW+loopH)
+let evt=null
+const evRand=a=>a[0]+Math.random()*(a[1]-a[0])
+const evOn=k=>!!evt&&evt.st==='on'&&(!k||evt.k===k)
+const evBoss=()=>queue.find(c=>c.boss)
+function evReset(){evt=null;for(const p of players){p.evh=null;p.stun=0;p.climb=null}}
+// 料理の材料名（'carrot' など）から食材番号を探す
+function evFood(name){for(const map of [R.raw,R.cut,R.done])for(const [k,v] of Object.entries(map||{}))if(v===name)return +k;return -1}
+const evGoldParts=k=>k==='carrot'?['carrot','cjuice']:['mushroom']
+function evGoldDish(k){
+ const left=CFG.bossOrders.slice(bossServed).filter(i=>CFG.plateParts[i].some(x=>evGoldParts(k).includes(x)))
+ return left.length&&evFood(k)>=0?left[0]:null
+}
+function loopXY(s){
+ s=((s%loopP)+loopP)%loopP;const {x0,x1,z0,z1}=EVT_LOOP
+ if(s<loopW)return [x0+s,z0,0];s-=loopW
+ if(s<loopH)return [x1,z0+s,1];s-=loopH
+ if(s<loopW)return [x1-s,z1,2];s-=loopW
+ return [x0,z1-s,3]
+}
+function loopS(x,z){
+ const {x0,x1,z0,z1}=EVT_LOOP,cl=(v,a,b)=>Math.max(a,Math.min(b,v))
+ const d=[Math.abs(z-z0),Math.abs(x-x1),Math.abs(z-z1),Math.abs(x-x0)],i=d.indexOf(Math.min(...d))
+ if(d[i]>.55||x<x0-.55||x>x1+.55||z<z0-.55||z>z1+.55)return -1
+ return i===0?cl(x-x0,0,loopW):i===1?loopW+cl(z-z0,0,loopH):i===2?loopW+loopH+cl(x1-x,0,loopW):2*loopW+loopH+cl(z1-z,0,loopH)
+}
+// 空いている場所を選ぶ（テーブル・屋台・人・ボス客の席は避ける）
+function evSpot(r,list=[]){
+ const boss=evBoss()?.table
+ for(let n=0;n<160;n++){
+  const x=-11+Math.random()*22,z=6+Math.random()*6.6
+  if(outdoor.some(o=>Math.abs(o.x-x)<o.w+r*.8&&Math.abs(o.z-z)<o.d+r*.8))continue
+  if(players.some(p=>p.out&&Math.hypot(p.x-x,p.z-z)<r+1))continue
+  if(queue.some(c=>Math.hypot(c.g.position.x-x,c.g.position.z-z)<r+1))continue
+  if(boss&&Math.hypot(boss.x-x,boss.z-z)<r+2)continue
+  if(list.some(o=>Math.hypot(o.x-x,o.z-z)<r+o.r+.8))continue
+  return {x:Math.round(x*100)/100,z:Math.round(z*100)/100}
+ }
+ return null
+}
+function evPlan(k){
+ const np=players.length,obs=[]
+ if(k==='tree'){const need=Math.max(20,25*np);return {obs:[{x:streetX(door.x),z:5.3,r:.9,hp:need,max:need}]}}
+ if(k==='carrot'){
+  const n=Math.max(2,Math.min(8,np+1))
+  for(let i=0;i<n;i++){const s=evSpot(.45,obs);if(s)obs.push({...s,r:.45,hp:1.6,max:1.6})}
+  if(!obs.length)return null
+  const goldDish=evGoldDish('carrot');if(goldDish!=null)obs[Math.floor(Math.random()*obs.length)].gold=1
+  return {obs,goldDish}
+ }
+ if(k==='cake'||k==='spring'||k==='snow'){
+  const s=evSpot(1.1);if(!s)return null
+  return {obs:[{...s,r:1.1,hp:1,max:1,kind:k==='snow'?'fire':k}],need:k==='cake'?Math.max(1,Math.min(8,np)):0}
+ }
+ if(k==='mountain'){
+  const goldDish=evGoldDish('mushroom'),s=goldDish!=null&&evSpot(1.2)
+  return s?{obs:[{...s,r:1.2,hp:1,max:1}],goldDish}:null
+ }
+ if(k==='train')return {obs:[],need:np<=3?2:np<=5?3:4}
+ if(k==='cow')return {obs:[],n:Math.max(2,Math.min(8,np+1))}
+ return {obs:[]}
+}
+function evBegin(E){
+ E.st='on'
+ if(E.k==='train'){E.tx=0;E.bags=[];for(let i=0;i<E.need;i++)E.bags.push({x:3+Math.random()*7,z:8+Math.random()*2.6})}
+ if(E.k==='wave'){E.tx=yard.front+1;E.ph=0;E.pt=0;E.hit=[]}
+ if(E.k==='spring')E.warm=0
+ if(E.k==='cow'){E.cows=[];for(let i=0;i<E.cn;i++){const s=evSpot(.5)||{x:-6+i*3,z:9.6};E.cows.push({x:s.x,z:s.z,dx:1,dz:0,t:0,sp:1})}}
+ playFX('hurt')
+}
+function evEnd(E,msg){
+ const chain=E.goldDish!=null&&E.n<EVT_MAX
+ E.st='idle';E.obs=[];E.cows=[];E.bags=[];E.by=[];E.next=chain?4:evRand(EVT_GAP)
+ for(const p of players){p.evh=null;p.climb=null}
+ if(msg){say(msg);playFX('done')}
+}
+function evGoldExists(){
+ const has=it=>!!it&&!!it.gold&&it.state!=='焦げ'
+ return !!evt?.gold||stations.some(s=>has(s.item)||has(s.item2)||s.stash?.some(has))||players.some(p=>has(p.item)||p.pouch.some(has))
+}
+function cowMove(w,dt){
+ w.t-=dt
+ let near=null,nd=2.4;for(const p of players){const d=p.out?Math.hypot(p.x-w.x,p.z-w.z):9;if(d<nd){nd=d;near=p}}
+ if(near){const a=Math.atan2(w.z-near.z,w.x-near.x)+(Math.random()-.5)*.9;w.dx=Math.cos(a);w.dz=Math.sin(a);w.t=.4;w.sp=2.6}
+ else if(w.t<=0){const a=Math.random()*Math.PI*2;w.dx=Math.cos(a);w.dz=Math.sin(a);w.t=1+Math.random()*1.6;w.sp=Math.random()<.35?0:1.3}
+ const nx=Math.max(-12,Math.min(12.5,w.x+w.dx*w.sp*dt)),nz=Math.max(5.6,Math.min(13,w.z+w.dz*w.sp*dt))
+ if(outdoor.some(o=>Math.abs(o.x-nx)<o.w&&Math.abs(o.z-nz)<o.d)){const s=Math.random()<.5?1:-1,dx=w.dx;w.dx=-w.dz*s;w.dz=dx*s;w.t=.3;return}
+ w.x=nx;w.z=nz
+}
+function evUpdate(dt){
+ for(const p of players)if(p.stun>0)p.stun=Math.max(0,p.stun-dt)
+ if(isGuest())return
+ const k=EVT_TOWN[TOWN];if(!k)return
+ const b=evBoss()
+ if(!b||!b.seated||b.eating||serviceEnd==='closing'){if(evt&&evt.st!=='idle')evEnd(evt);if(!b)evt=null;else if(evt)evt.next=null;return}
+ if(!evt)evt={k,n:0,st:'idle',t:0,obs:[],by:[],need:0,next:null,cows:[],bags:[]}
+ const E=evt
+ if(E.st==='idle'){
+  if(E.n>=EVT_MAX)return
+  E.next??=evRand(EVT_FIRST)
+  if((E.next-=dt)>0)return
+  const pl=evPlan(k);if(!pl){E.next=3;return}
+  Object.assign(E,{n:E.n+1,st:'warn',t:EVT_WARN,obs:pl.obs,need:pl.need||0,by:[],cn:pl.n||0,goldDish:pl.goldDish??null,gdone:false,had:false,lost:0,gold:null,doneT:null,fire:.35,dur:40,ice:6,warm:0})
+  if(k==='cake'){const s=evFood('strawberry');if(s>=0&&stock[s]<E.need)stock[s]=E.need}
+  playFX('hurt');return
+ }
+ if(E.st==='warn'){if((E.t-=dt)<=0)evBegin(E);return}
+ for(const o of E.obs)if(o.sh>0)o.sh=Math.max(0,o.sh-dt)
+ if(k==='cake'){
+  if(E.by.length>=E.need){if(E.doneT==null){E.doneT=3;say('🎂 ケーキ完成！');playFX('done')}else if((E.doneT-=dt)<=0)evEnd(E,'🎂 ボス客が食べ始めた')}
+ }else if(k==='snow'){
+  E.fire=Math.max(0,E.fire-dt*.03);E.dur-=dt
+  const melt=Math.max(0,E.fire-.4)*1.2
+  for(const o of E.obs)if(o.kind==='ice')o.hp-=dt*melt
+  E.obs=E.obs.filter(o=>o.kind==='fire'||o.hp>0)
+  if((E.ice-=dt)<=0){E.ice=4+10*E.fire
+   if(E.fire<.8&&E.obs.filter(o=>o.kind==='ice').length<8){const s=evSpot(.5,E.obs);if(s)E.obs.push({...s,r:.5,hp:8,max:8,kind:'ice'})}}
+  if(E.dur<=0)evEnd(E,'❄️ 吹雪がやんだ！')
+ }else if(k==='mountain'){
+  if(E.gdone)evEnd(E,'⛰️ 黄金キノコの料理が出せた！')
+  else{const has=evGoldExists();if(E.had&&!has)say('🍄 黄金キノコがなくなった！ もう一度登ろう');E.had=has}
+ }else if(k==='spring')E.warm=Math.max(0,E.warm-dt)
+ else if(k==='wave'){
+  if(E.ph===0){E.tx-=dt*9;if(E.tx<=5){E.tx=5;E.ph=1;E.pt=.7}}
+  else if(E.ph===1){if((E.pt-=dt)<=0)E.ph=2}
+  else E.tx+=dt*5
+  players.forEach((p,i)=>{
+   if(E.hit.includes(i)){p.stun=3;return}
+   if(E.ph<2&&p.out&&p.z>=E.tx){E.hit.push(i);p.stun=3;p.evh=null;if(p.item&&(p.item.state==='皿'||p.item.state==='盛付中')&&p.item.parts)p.item=food(-1,'汚れ');playFX('hurt')}
+  })
+  if(E.ph===2&&E.tx>yard.front+1)evEnd(E)
+ }else if(k==='train'){
+  E.tx=(E.tx+dt*TRAIN_V3)%loopP
+  players.forEach(p=>{
+   if(p.imm>0)p.imm-=dt
+   if(!p.out||p.stun>0||p.imm>0)return
+   const s=loopS(p.x,p.z);if(s<0)return
+   if(((E.tx-s)%loopP+loopP)%loopP<=TRAIN_LEN3+.4){p.stun=5;p.imm=6.5;playFX('hurt');if(p.evh==='bag'){p.evh=null;E.bags.push({x:p.x,z:p.z})}}
+  })
+  if(E.by.length>=E.need)evEnd(E,'🧳 荷物を全部届けた！')
+ }else if(k==='cow'){
+  for(const w of E.cows)cowMove(w,dt)
+  if(!E.cows.length&&!players.some(p=>p.evh==='cow'))evEnd(E,'🐄 牛を全部戻した！')
+ }else if(k==='carrot'){
+  for(const o of E.obs)if(o.hp<=0&&o.gold)E.gold={x:o.x,z:o.z,k:evFood('carrot')}
+  E.obs=E.obs.filter(o=>o.hp>0)
+  if(E.goldDish==null){if(!E.obs.length)evEnd(E,'🥕 にんじんを全部抜いた！')}
+  else if(E.gdone)evEnd(E,'🥕 黄金にんじんの料理が出せた！')
+  else if(E.obs.some(o=>o.gold)||evGoldExists())E.lost=0
+  else if((E.lost+=dt)>2){const s=evSpot(.45,E.obs);if(s){E.obs.push({...s,r:.45,hp:1.6,max:1.6,gold:1});E.lost=0;say('🥕 黄金にんじんがまた生えた！')}}
+ }else{E.obs=E.obs.filter(o=>o.hp>0);if(!E.obs.length)evEnd(E,'🌳 大木を切り倒した！')}
+}
+// ボス客の我慢の減りかた
+function evPatMul(){
+ if(!evOn())return 1
+ const E=evt
+ if(E.k==='carrot')return E.obs.length?1.5:1
+ if(E.k==='train')return E.by.length<E.need?1.5:1
+ if(E.k==='cow')return 2
+ if(E.k==='spring')return E.warm>0?1:2
+ if(E.k==='snow')return Math.max(.5,1.6-1.1*E.fire)
+ return 1
+}
+const evSolid=()=>evOn()&&evt.obs.length&&evt.k!=='wave'&&evt.k!=='train'
+function evBlockMove(x,z,ox,oz){
+ if(!evSolid())return false
+ const inside=(o,a,b)=>Math.abs(o.x-a)<o.r*.9&&Math.abs(o.z-b)<o.r*.75
+ return evt.obs.some(o=>inside(o,x,z)&&!inside(o,ox,oz))
+}
+const evBlocksDoor=()=>evOn('tree')
+function evNear(p,o,extra=.7){return Math.abs(p.x+p.dx*.6-o.x)<o.r+extra*.6&&Math.abs(p.z+p.dz*.6-o.z)<o.r+extra*.6||Math.hypot(p.x-o.x,p.z-o.z)<o.r+extra}
+const PEN_COW=()=>pens[0]
+const CLIMB_SETS=3,CLIMB_LEN=4,CLIMB_ARW=['↑','→','↓','←']
+const climbSeq=()=>Array.from({length:CLIMB_LEN},()=>Math.floor(Math.random()*4))
+function evClimbInput(p,x,z,back){
+ const c=p.climb
+ if(back||!evOn('mountain')){p.climb=null;return}
+ const dir=z<-.5?0:x>.5?1:z>.5?2:x<-.5?3:-1
+ if(dir>=0&&dir!==p.climbLast){
+  if(dir===c.seq[c.i]){c.i++;playFX('pickup')
+   if(c.i>=CLIMB_LEN){c.set++;c.i=0;c.seq=climbSeq()
+    if(c.set>=CLIMB_SETS){const o=evt.obs[0];evt.gold={x:o.x+(o.x<0?1:-1)*(o.r+.8),z:o.z,k:evFood('mushroom')};p.climb=null;playFX('done');say('🍄 黄金キノコが出た！ 「持つ」で拾おう')}}
+  }else{c.i=0;c.seq=climbSeq();playFX('hurt')}
+ }
+ p.climbLast=dir
+}
+// 「持つ」
+function evPick(p){
+ const E=evt
+ if(E.gold&&!p.item&&Math.hypot(p.x-E.gold.x,p.z-E.gold.z)<1.3){p.item={...food(E.gold.k),gold:true};E.gold=null;playFX('pickup');return true}
+ if(E.st!=='on')return false
+ if(E.k==='cow'){
+  if(p.item)return false
+  let bi=-1,bd=1.3;E.cows.forEach((w,i)=>{const d=Math.hypot(p.x-w.x,p.z-w.z);if(d<bd){bd=d;bi=i}})
+  if(bi<0)return false
+  E.cows.splice(bi,1);p.evh='cow';playFX('pickup');return true
+ }
+ if(E.k==='train'){
+  if(p.item)return false
+  const i=E.bags.findIndex(o=>Math.hypot(p.x-o.x,p.z-o.z)<1.2)
+  if(i<0)return false
+  E.bags.splice(i,1);p.evh='bag';playFX('pickup');return true
+ }
+ const o=E.obs.find(o=>evNear(p,o,o.kind==='ice'?.6:.9))
+ if(!o)return false
+ if(E.k==='spring'){if(p.item){say('手を空けてお湯をくむ');return true}p.evh='bucket';playFX('pickup');return true}
+ if(E.k==='mountain'){
+  if(p.item){say('手を空けて登る');return true}
+  if(evGoldExists()){say('黄金キノコはもうある（料理に使おう）');return true}
+  p.climb={set:0,i:0,seq:climbSeq()};p.climbLast=-1;playFX('pickup');return true
+ }
+ if(E.k==='snow'){
+  if(o.kind!=='fire')return false
+  const a=p.item
+  if(a&&!a.tool&&a.k>=0&&!['皿','盛付中','汚れ','重ね中'].includes(a.state)){p.item=null;E.fire=Math.min(1,E.fire+.4);playFX('pickup');return true}
+  say('材料を持って「持つ」でくべる');return true
+ }
+ if(E.k==='cake'){
+  const a=p.item
+  if(!a||platePart(a)!=='strawberry'||a.state!=='切済'){say('切ったいちごを持ってきて載せる');return true}
+  if(E.by.includes(players.indexOf(p))){say('もう載せたよ。ほかの人にまかせよう');return true}
+  if(E.by.length>=E.need){say('ケーキは完成！');return true}
+  p.item=null;E.by.push(players.indexOf(p));playFX('pickup');return true
+ }
+ say(EVT_HINT[E.k]);return true
+}
+// 妨害イベントに関する操作。true ならふだんの操作はしない
+function evInput(p,i,x,z,press,workPress,down,back,dt){
+ if(p.stun>0){p.down=false;return true}
+ if(p.climb){evClimbInput(p,x,z,back);return true}
+ if(!evt)return false
+ const walk=()=>{for(let left=dt;left>0;left-=.025)move(p,x,z,Math.min(.025,left))}
+ if(p.evh){
+  if(press&&p.out){
+   if(p.evh==='cow'){const pen=PEN_COW();if(Math.hypot(p.x-pen.x,p.z-pen.z)<2.4){p.evh=null;playFX('done');say('🐄 おかえり')}else say('牛は牛の囲いへ戻す')}
+   else if(p.evh==='bucket'){const t=evBoss()?.table;if(t&&Math.hypot(p.x-t.x,p.z-t.z)<2.4){p.evh=null;evt.warm=SPRING_WARM;playFX('done');say('♨️ ぽかぽか')}else say('お湯はボス客のテーブルへ')}
+   else{if(Math.hypot(p.x-EVT_STATION.x,p.z-EVT_STATION.z)<2.3){evt.by.push(1);playFX('done')}else evt.bags.push({x:p.x,z:p.z});p.evh=null}
+  }
+  walk();return true
+ }
+ if(!p.out)return false
+ if(press&&evPick(p))return true
+ if(down&&!p.item&&evSolid()){
+  const o=evt.obs.find(o=>(evt.k==='tree'||evt.k==='carrot'||o.kind==='ice')&&evNear(p,o,.8))
+  if(o){
+   if(evt.k==='carrot'){o.hp-=dt;o.sh=.12;if(o.hp<=0)playFX('pickup')}
+   else if(workPress){o.hp-=1;o.sh=.15;playFX('cut')}
+   p.down=true;return true
+  }
+ }
+ return false
+}
+// ---------- 見た目 ----------
+const evG=group(patio,0,0,0)
+let evSig='',evParts={}
+const evMat=(color,opacity)=>new THREE.MeshStandardMaterial({color,roughness:.6,transparent:opacity<1,opacity,depthWrite:opacity>=1})
+function evCow(g){
+ box(g,0xffffff,0,.62,0,1.05,.6,.62);box(g,0x333333,.2,.72,.02,.34,.42,.64);box(g,0x333333,-.34,.56,0,.24,.3,.66)
+ box(g,0xffffff,.66,.9,0,.42,.44,.46);box(g,0xffb6c1,.9,.8,0,.14,.22,.38)
+ for(const s of [-1,1]){ball(g,0x222222,.84,1.0,s*.14,.08,.08,.08);box(g,0xc9a06a,.62,1.17,s*.17,.09,.16,.09);for(const x of [-.34,.34])box(g,0xffffff,x,.18,s*.2,.17,.36,.17)}
+}
+function evBag(g){box(g,0xb4553b,0,.34,0,.7,.52,.34);box(g,0x6b3a24,0,.68,0,.3,.14,.1);box(g,0xf2d08a,0,.34,.18,.12,.5,.03)}
+function evCarrot(g,gold){
+ const body=shape(g,evCone,gold?0xffd23a:0xf5821f,0,.42,0,.6,.85,.6);body.rotation.x=Math.PI
+ for(const s of [-1,0,1]){const leaf=box(g,0x4f9a3a,s*.13,1.02,0,.12,.42,.12);leaf.rotation.z=-s*.5}
+ if(gold)ball(g,0xfff3a0,.3,1.2,.2,.18,.18,.18)
+}
+const evCone=new THREE.ConeGeometry(.5,1,18)
+function evObstacle(o,k){
+ const g=group(evG,o.x,0,o.z)
+ if(k==='tree'){disc(g,0x8a5a34,0,.9,0,.7,1.8,.7);for(const [x,y,z,s] of [[0,2.35,0,1.9],[-.7,1.95,.1,1.3],[.7,1.95,0,1.3],[0,2.95,0,1.2]])ball(g,0x3f8f45,x,y,z,s,s*.85,s*.9)}
+ else if(k==='carrot')evCarrot(g,o.gold)
+ else if(k==='cake'){disc(g,0xfff6e8,0,.35,0,2.3,.7,2.3);disc(g,0xf2a7b8,0,.46,0,2.34,.12,2.34);disc(g,0xfffdf8,0,.95,0,1.7,.5,1.7)
+  evParts.berries=Array.from({length:8},(_,i)=>{const a=i/Math.max(1,evt.need)*Math.PI*2,m=group(g,.55*Math.cos(a),1.36,.55*Math.sin(a));const b=shape(m,evCone,0xe0334c,0,0,0,.34,.36,.34);b.rotation.x=Math.PI;ball(m,0x4f9a3a,0,.2,0,.16,.08,.16);return m})}
+ else if(k==='spring'){disc(g,0x8b7b6a,0,.14,0,2.4,.28,2.1);evParts.water=disc(g,0x9fc4d4,0,.3,0,2,.04,1.7)
+  evParts.steam=Array.from({length:4},(_,i)=>ball(g,0xffffff,-.6+i*.4,.6,0,.3,.3,.3))}
+ else if(k==='mountain'){shape(g,evCone,0x7d8f6a,0,1.35,0,3,2.7,2.6);shape(g,evCone,0xffffff,0,2.3,0,1.05,.82,.92)}
+ else if(o.kind==='fire'){for(const a of [-.6,.6]){const l=box(g,0x6b4a2f,0,.16,0,1.5,.22,.26);l.rotation.y=a}
+  evParts.flame=group(g,0,.25,0);shape(evParts.flame,evCone,0xff7a1f,0,.6,0,.9,1.2,.9);shape(evParts.flame,evCone,0xffd23a,0,.45,.2,.5,.85,.5)}
+ else{const m=box(g,0x9fd6ff,0,.45,0,.9,.9,.9,.14);m.material=evMat(0xbfe6ff,.72)}
+ return g
+}
+function evBuild(){
+ evG.clear();evParts={obs:[],warn:[],cows:[],bags:[]}
+ const E=evt;if(!E)return
+ if(E.st==='warn'){
+  const list=E.k==='train'||E.k==='wave'||E.k==='cow'?[]:E.obs
+  evParts.warn=list.map(o=>{const m=disc(evG,0xff5a4a,o.x,.08,o.z,o.r*2,.05,o.r*2);m.material=evMat(0xff5a4a,.55);return m})
+ }
+ if(E.k==='train'&&E.st!=='idle'){
+  const {x0,x1,z0,z1}=EVT_LOOP
+  for(const [cx,cz,w,d] of [[(x0+x1)/2,z0,loopW,.1],[(x0+x1)/2,z1,loopW,.1],[x0,(z0+z1)/2,.1,loopH],[x1,(z0+z1)/2,.1,loopH]])
+   for(const s of [-.3,.3])box(evG,0x8d929c,cx+(w<d?s:0),.07,cz+(w<d?0:s),w<d?w:w+.6,.06,w<d?d+.6:d)
+  for(let s=0;s<loopP;s+=1.1){const [x,z,dir]=loopXY(s);box(evG,0x6b4a2f,x,.03,z,dir%2?.9:.22,.05,dir%2?.22:.9)}
+  const st=group(evG,EVT_STATION.x,0,EVT_STATION.z)
+  box(st,0xd9c7a8,0,.1,0,2.4,.2,3);box(st,0xb5533f,0,2,-.6,2.6,.3,1.6);for(const s of [-1,1])box(st,0x8f7a58,s,1.05,-.6,.16,1.8,.16);box(st,0xf4ead2,0,1.55,.1,1.2,.45,.08)
+  evParts.train=Array.from({length:3},(_,i)=>{const g=group(evG,0,0,0);box(g,i?0xf2f2f4:0xe8504a,0,.85,0,2.4,1.1,1,.18);box(g,0x4aa3d9,0,1.05,0,2,.36,1.04);for(const x of [-.75,.75])box(g,0x2f3a45,x,.24,0,.5,.34,.9);return g})
+ }
+ if(E.k==='wave'&&E.st==='on'){
+  const m=box(evG,0x2f7fd0,4,.3,0,44,.6,1);m.material=evMat(0x2f7fd0,.7);evParts.sea=m
+  evParts.foam=box(evG,0xffffff,4,.68,0,44,.18,.32)
+ }
+ if(E.st==='on'){
+  evParts.obs=E.obs.map(o=>evObstacle(o,E.k))
+  evParts.cows=(E.cows||[]).map(()=>{const g=group(evG,0,0,0);evCow(g);g.scale.setScalar(1.25);return g})
+  evParts.bags=(E.bags||[]).map(o=>{const g=group(evG,o.x,0,o.z);evBag(g);return g})
+ }
+ if(E.k==='snow'&&E.st==='on')evParts.flakes=Array.from({length:60},(_,i)=>ball(evG,0xffffff,-12+(i*97)%25,0,4.6+(i*53)%9,.13,.13,.13))
+ if(E.gold){const g=group(evG,E.gold.x,0,E.gold.z);if(E.k==='carrot')evCarrot(g,true);else{disc(g,0xfff0c0,0,.22,0,.26,.44,.26);ball(g,0xffd23a,0,.52,0,.72,.46,.72);ball(g,0xfff3a0,.26,.82,.2,.16,.16,.16)}evParts.gold=g}
+}
+const evBan=document.createElement('div'),evKey=document.createElement('div')
+evBan.style.cssText='position:absolute;z-index:8;pointer-events:none;left:50%;top:11%;transform:translateX(-50%);max-width:76%;background:rgba(16,40,26,.92);color:#fff;border:2px solid #bff0c8;border-radius:14px;padding:6px 16px;font-weight:800;text-align:center;line-height:1.5'
+evKey.style.cssText='position:absolute;z-index:10;pointer-events:none;left:50%;top:56%;transform:translate(-50%,-50%);background:rgba(16,26,30,.95);color:#ffe08a;border:3px solid #ffd84a;border-radius:14px;padding:10px 22px;font-weight:800;text-align:center'
+area.append(evBan,evKey);evBan.hidden=evKey.hidden=true
+const evMarks=[]
+let evBanKey='',evBanT=0
+function evDraw(){
+ const E=evt,show=!!E&&!layout&&!stopped&&!driving
+ const sig=!show?'':[E.k,E.st,E.obs.map(o=>o.x+':'+o.z+':'+(o.gold||'')+(o.kind||'')).join(),E.cows?.length,E.bags?.map(o=>Math.round(o.x*10)+':'+Math.round(o.z*10)).join(),E.gold?E.gold.x+':'+E.gold.z:''].join('|')
+ if(sig!==evSig){evSig=sig;if(sig)evBuild();else{evG.clear();evParts={}}}
+ // 持ち運び・気絶・黄金の目印（プレイヤーごと）
+ players.forEach((p,i)=>{
+  const want=(p.evh||'')+'|'+(p.stun>0?1:0)+'|'+(p.item?.gold?1:0)
+  let m=evMarks[i]
+  if(!m||m.p!==p){m?.g.removeFromParent();m=evMarks[i]={p,g:group(patio,0,0,0),want:''}}
+  if(m.want!==want){
+   m.want=want;m.g.clear()
+   const top=group(m.g,0,2.25,0)
+   if(p.evh==='cow'){evCow(top);top.scale.setScalar(.6)}
+   else if(p.evh==='bag'){evBag(top);top.scale.setScalar(.9)}
+   else if(p.evh==='bucket'){disc(top,0xb8895a,0,.25,0,.6,.45,.6);disc(top,0x9fe6f6,0,.49,0,.5,.04,.5)}
+   if(p.stun>0){m.stars=group(m.g,0,2.5,0);for(let k=0;k<3;k++){const a=k*Math.PI*2/3;ball(m.stars,0xffd84a,.55*Math.cos(a),0,.55*Math.sin(a),.2,.2,.2)}}else m.stars=null
+   if(p.item?.gold)ball(m.g,0xffd23a,.42,1.85,.2,.22,.22,.22)
+  }
+  m.g.visible=want!=='|0|0'&&!driving&&!layout
+  if(m.g.visible){
+   if(p.out)m.g.position.set(p.x,0,p.z)
+   else m.g.position.set(vehicle.position.x+p.x*MAP.truckScale,-yard.y+.2,vehicle.position.z+p.z*MAP.truckScale)
+   if(m.stars)m.stars.rotation.y=clock*5
+  }
+ })
+ evKey.hidden=!(show&&players.some((p,i)=>p.climb&&localControl(i)))
+ if(!evKey.hidden)evKey.innerHTML=players.map((p,i)=>p.climb&&localControl(i)?'<div>'+(i+1)+'P　この矢印を押す（'+Math.min(p.climb.set+1,CLIMB_SETS)+'/'+CLIMB_SETS+'）<br><span style="font-size:52px">'+CLIMB_ARW[p.climb.seq[p.climb.i]]+'</span><br>'+p.climb.seq.map((_,j)=>j<p.climb.i?'●':'○').join(' ')+'</div>':'').join('')
+ evBan.hidden=!show||E.st==='idle'
+ if(!show)return
+ if(!evBan.hidden){
+  const key=E.k+E.st;if(key!==evBanKey){evBanKey=key;evBanT=clock}
+  const chip=E.k==='cake'?'🍓 '+E.by.length+' / '+E.need:E.k==='train'?'🧳 '+E.by.length+' / '+E.need:E.k==='snow'?'❄️ 火力 '+Math.round(E.fire*100)+'%':E.k==='cow'?'🐄 あと '+E.cows.length+'頭':E.goldDish!=null?(E.k==='carrot'?'🥕':'🍄')+' 黄金 → '+CFG.dishes[E.goldDish][1]:E.k==='spring'?(E.warm>0?'♨️ ぽかぽか '+Math.ceil(E.warm)+'秒':'♨️ お湯が冷めた'):''
+  const full=E.st==='warn'||clock-evBanT<EVT_BAN
+  const html=E.st==='warn'?EVT_MSG[E.k]+'（あと'+Math.ceil(E.t)+'秒）':full?EVT_HINT[E.k]+(chip?'<br>'+chip:''):chip
+  evBan.hidden=!html
+  if(evBan._html!==html){evBan._html=html;evBan.innerHTML=html}
+  evBan.style.background=E.st==='warn'?'rgba(150,30,24,.95)':'rgba(16,40,26,.92)'
+ }
+ evParts.warn?.forEach(m=>m.material.opacity=.3+.3*Math.sin(clock*8))
+ E.st==='on'&&E.obs.forEach((o,i)=>{const g=evParts.obs?.[i];if(!g)return
+  g.position.x=o.x+(o.sh>0?Math.sin(clock*60)*.07:0)
+  const s=o.kind==='ice'?.55+.45*o.hp/o.max:E.k==='tree'?.8+.2*o.hp/o.max:E.k==='carrot'?1.35*(.6+.4*o.hp/o.max):1
+  g.scale.setScalar(Math.max(.3,s))
+ })
+ if(E.k==='cake')evParts.berries?.forEach((m,i)=>m.visible=i<E.by.length)
+ if(E.k==='spring'&&evParts.water){evParts.water.material=mats.get(E.warm>0?0x7fd6f0:0x9fc4d4)||evParts.water.material;evParts.steam.forEach((m,i)=>{const ph=(clock*.6+i/4)%1;m.position.y=.4+ph*1.3;m.scale.setScalar((E.warm>0?.34:.18)*Math.sin(ph*Math.PI)+.01)})}
+ if(E.k==='snow'&&evParts.flame){const s=.75+E.fire;evParts.flame.scale.set(s,s*(1+.12*Math.sin(clock*11)),s)}
+ if(E.k==='cow')E.cows.forEach((w,i)=>{const g=evParts.cows?.[i];if(!g)return;g.position.set(w.x,.04*Math.abs(Math.sin(clock*9+i)),w.z);g.rotation.y=Math.atan2(-w.dz,w.dx)})
+ if(E.k==='train'&&evParts.train)evParts.train.forEach((g,i)=>{g.visible=E.st==='on';const [x,z,dir]=loopXY((E.tx||0)-(i+.5)*TRAIN_LEN3/3);g.position.set(x,0,z);g.rotation.y=dir%2?Math.PI/2:0})
+ if(E.k==='wave'&&evParts.sea){const front=E.tx,back=yard.front+2,len=Math.max(.2,back-front);evParts.sea.position.z=front+len/2;evParts.sea.scale.z=len;evParts.foam.position.z=front}
+ evParts.flakes?.forEach((m,i)=>{m.position.y=4-((clock*(1+i%4*.3)+i*.37)%4)})
+ if(evParts.gold)evParts.gold.position.y=.12+.08*Math.sin(clock*4)
+}
+const evEnc=()=>({e:evt?{...evt,obs:evt.obs.map(o=>({...o,hp:netRound(o.hp),sh:o.sh?netRound(o.sh):0})),cows:evt.cows?.map(w=>({x:netRound(w.x),z:netRound(w.z),dx:netRound(w.dx),dz:netRound(w.dz)})),t:Math.ceil(evt.t),fire:netRound(evt.fire),warm:Math.ceil(evt.warm||0),tx:netRound(evt.tx),dur:0,ice:0,next:0,pt:0,lost:0,doneT:0}:null,
+ p:players.map(p=>[p.stun>0?1:0,p.evh||0,p.climb||0])})
+function evDec(data){
+ if(!data)return
+ evt=data.e?structuredClone(data.e):null
+ players.forEach((p,i)=>{const r=data.p[i];if(!r)return;p.stun=r[0];p.evh=r[1]||null;p.climb=r[2]||null})
+}
+// ---------- ウォーマー（下拵えした物を作り置き。公開版と同じ） ----------
+const WARM_PARTS=['bread','rice','sauce','sponge','batter'],WARM_MAX=30
+const warmable=a=>!!a&&!a.tool&&a.state==='完成'&&WARM_PARTS.includes(R.done[a.k])
+function installWarmer(){
+ const i=stations.findIndex(s=>s.warmer),need=Object.values(R.done).some(v=>WARM_PARTS.includes(v))
+ if(!need){if(i>=0)dropWarmer();return}
+ if(i>=0)return
+ const used=s=>stations.some(o=>o.home&&Math.abs(o.home[0]-s[0])<.1&&Math.abs(o.home[1]-s[1])<.1)
+ const home=[[2.5,-1],[3.5,-1],[-2.5,-1],[-1.5,2]].find(([x,z])=>!used([x,z])&&!(x===door.x&&z>=door.z))||[2.5,-1]
+ const s=station(home[0]+side,home[1],'ウォーマー',0xd98a3a)
+ s.warmer=true;s.stash=[];s.introduced=1
+ const body=s.g.children.length
+ box(s.g,0xa8481f,0,1.18,-.05,.9,.74,.8);const glass=box(s.g,0xffddb0,0,1.2,.36,.68,.46,.06);glass.material=evMat(0xffddb0,.75)
+ box(s.g,0xff9d2e,0,1.57,.02,.7,.08,.5);box(s.g,0x8a3a18,0,1.2,.4,.62,.04,.04)
+ markBase(s,body)
+ s.wtag=tag()
+}
+function dropWarmer(){
+ const i=stations.findIndex(s=>s.warmer);if(i<0)return
+ const [s]=stations.splice(i,1);s.g.removeFromParent();s.label.remove();s.wtag?.remove()
+}
+function warmUse(p,s){
+ const a=p.item
+ if(!a){
+  if(!s.stash.length)return say('ウォーマーは空（下拵えした物を入れる）')
+  p.item=s.stash.shift();playFX('pickup');return
+ }
+ if(a.tool||a.state==='汚れ')return say('入れられるのは下拵えした物だけ')
+ if(isPlate(a)){
+  if(!s.stash.length)return say('ウォーマーは空')
+  const res=assemble(a,s.stash[0]);if(res){p.item=res;s.stash.shift();playFX('pickup')}
+  return
+ }
+ if(!warmable(a))return say('入れられるのは下拵えした物だけ')
+ if(s.stash.length>=WARM_MAX)return say('ウォーマーがいっぱいです')
+ s.stash.push(a);p.item=null;playFX('pickup')
+}
+// 切替：次に出す物を選ぶ（同じ種類はまとめて送る）
+function warmCycle(s){
+ if(s.stash.length<2)return
+ const k=s.stash[0].k,i=s.stash.findIndex(a=>a.k!==k)
+ if(i>0)s.stash.push(...s.stash.splice(0,i))
+}
+function warmTags(){
+ for(const s of stations)if(s.warmer){
+  const n={};for(const a of s.stash)n[a.k]=(n[a.k]||0)+1
+  const html=Object.entries(n).map(([k,c])=>icons[k]+c).join(' ')
+  s.wtag.hidden=!html||driving
+  if(s.wtag._html!==html){s.wtag._html=html;s.wtag.textContent=html}
+  if(html)at(s.wtag,vehicle.position.x+s.x*MAP.truckScale,vehicle.position.y+2.2*MAP.truckScale,vehicle.position.z+s.z*MAP.truckScale)
+ }
+}
+installWarmer() // 最初の町（牧場）の分
 let bossServed=0,bossGone=false
 function bossExpired(c){
  bossGone=true;playFX('hurt');say('ボス客は怒って帰ってしまった…')
@@ -11091,6 +11538,8 @@ function serve(p){
  if(!c)return say('列のお客さんを案内してください')
  if(!take&&!c.seated)return say('着席をお待ちください')
  if(c.eating)return say('お食事中です')
+ if(c.boss&&evOn('cake'))return say('ボス客はケーキが気になって食べてくれない')
+ if(c.boss&&evOn()&&evt.goldDish===a?.k&&!a.gold)return say('この料理は黄金'+(evt.k==='carrot'?'にんじん':'キノコ')+'で作る')
  const needed=c.orders||[c.k]
  if(a?.state!=='皿'||!needed.includes(a.k))return cue('order',needed)
  combo=clock<=comboUntil+1e-8?combo+1:0
@@ -11101,7 +11550,7 @@ function serve(p){
  tips+=tip
 
  sales+=v+tip;gold+=v+tip;p.item=null;cue('tip',v,tip)
- if(c.boss){bossServed++
+ if(c.boss){if(evOn()&&evt.goldDish===a.k&&a.gold)evt.gdone=true;bossServed++
   if(bossServed<CFG.bossOrders.length){t.meal.visible=true;t.foods.forEach((m,i)=>m.visible=i===a.k);c.delivered++;c.k=CFG.bossOrders[bossServed];c.bar=null;progressTask(p,'serve');served++;hud();return}
   c.delivered++}
  if(c.candidate)journey.reg={status:'on',dish:a.k}
@@ -11140,7 +11589,7 @@ function customers(dt){
     c.table.foods.forEach(m=>m.visible=false)
     c.k=CFG.bossOrders[bossServed];c.bar=null
    }
-   if((c.left-=dt)<=0){bossExpired(c);if(paused)return}else i++
+   if((c.left-=dt*evPatMul())<=0){bossExpired(c);if(paused)return}else i++
   }else if(clock>=c.table.until&&c.type.second&&!c.secondDone){
    c.secondDone=true;c.eating=false;c.table.dirty=c.table.stain.visible=true
    c.table.foods.forEach(m=>m.visible=false)
@@ -11154,7 +11603,7 @@ function customers(dt){
  walkGuest(guest,dt)
  if(guest.child)moveChild(guest,0)
  if(!guest.joined||guest.seated&&!previousSeat){i++;continue}
- if(!rank(guest.leader,"led")&&(guest.left-=dt*((guest.charmed&&!guest.leader&&!guest.table&&activeSkill(guest.charmed,1)?CFG.catPatience:1)*(guest.seated?teapotFactor(guest.table)*(guest.table?.pro?.7:1):!guest.table&&!guest.leader?(bought.some(b=>b[0]==='sign')?.85:1)/1.2:1)))<=0){
+ if(!rank(guest.leader,"led")&&(guest.left-=dt*((guest.charmed&&!guest.leader&&!guest.table&&activeSkill(guest.charmed,1)?CFG.catPatience:1)*(guest.seated?teapotFactor(guest.table)*(guest.table?.pro?.7:1)*(guest.boss?evPatMul():1):!guest.table&&!guest.leader?(bought.some(b=>b[0]==='sign')?.85:1)/1.2:1)))<=0){
  if(queue[i].boss){bossExpired(queue[i]);if(paused)return;continue}
  if(guest.candidate||guest.type.id==='regular')journey.reg.status='off'
  missed++;life--;playFX('hurt');say(guest.type.id==='regular'?'🎫 常連さんが怒って帰りました　−1 ♥':'😡 お客さんが帰りました　−1 ♥');leave(i);if(paused)return
@@ -11793,6 +12242,7 @@ function order(i){
 }
 function clearRound(){
  if(online()){NET.phase='game';NET.round++;netReleaseAll()}
+ evReset()
  for(let c of queue)disposeGuest(c)
  for(const l of leavers.splice(0)){l.g.removeFromParent();l.label.remove();l.friends?.forEach(g=>g.removeFromParent());l.child?.removeFromParent()}
  partyPoints=0;partyPlan=null;$('partyNotice').hidden=true
@@ -12532,6 +12982,7 @@ function restoreRun(){
  selectChefs(d.picks.length);picks=d.picks
  players.forEach((p,i)=>confirmChef(i))
  door.x=entry.position.x=d.door;frontTiles.forEach((strip,x)=>strip.visible=x!==door.x)
+ if(d.positions.length===stations.length-1)dropWarmer() // ウォーマー追加前の途中セーブ
  restoreKitchen(d)
  tables.forEach((t,i)=>d.seats[i]<0?storeTable(t,...(d.looseTables?.[i]||[])):placeTable(t,cells[d.seats[i]]))
  bonus=d.bonus;layoutLeft=d.layoutLeft
@@ -13273,7 +13724,8 @@ function netFood(a){
  if(!a)return null
  if(a.tool)return a.tool==='can'?[-3,a.water]:a.tool==='ext'?[-5]:a.tool==='seed'?[-6,a.crop]:[-4,a.contents]
  const data=[a.k,netFoodStates.indexOf(a.state),a.n>1?a.n:netRound(a.time)]
- if(a.parts||a.chef!==undefined)data.push(a.chef,a.recipe,a.parts)
+ if(a.parts||a.chef!==undefined||a.gold)data.push(a.chef,a.recipe,a.parts)
+ if(a.gold)data.push(1)
  return data
 }
 function readFood(a){
@@ -13285,6 +13737,7 @@ function readFood(a){
  const obj=food(a[0],netFoodStates[a[1]])
  obj.time=a[2];if(obj.state==='汚れ'&&a[2]>1){obj.n=a[2];obj.time=0}if(a[3]!=null)obj.chef=a[3]
  if(a[5]){obj.recipe=a[4];obj.parts=a[5]}
+ if(a[6])obj.gold=true
  return obj
 }
 function netState(){
@@ -13300,7 +13753,7 @@ function netState(){
   l:s.drops.map(d=>[d.id,d.x,d.z,+d.out,netFood(d.item)]),
   r:driving?trip.shops.map(o=>[o.id,o.items,!!o.fox]):null,
   d:[netRound(travel),netRound(fuel),gear,activePasses.map(a=>trip.passes.indexOf(a)),netRound(trip.actual),netRound(trip.reference)],
-  i:+introOpen,fm:farmEnc(),bo:CFG.bossOrders,
+  i:+introOpen,fm:farmEnc(),bo:CFG.bossOrders,ev:evEnc(),
   y:paused&&s.phase==='results'?s.result:null,
   a:draft?.open?[draft.offers,Math.ceil(draft.left*10)/10,draft.seats.map(q=>[q.index,+q.done,q.source?Math.min(1,netRound((performance.now()-q.start)/1000/CFG.buyHold)):0])]:null
  }
@@ -13449,6 +13902,7 @@ function netApply(data,changed,now){
  introOpen=layout&&!!data.i
  ;[gold,life,sales,tips,combo,best,comboUntil,served,missed,partyPoints,bossServed,clean,seeds,arrived,soiled,otherSeeds]=data.g
  ;[stock,mealCount]=data.f
+ evDec(data.ev)
  ;[journey,partyPlan]=data.j
  fridge.name=mealCount.some(Boolean)?'冷蔵庫・まかない済み':'冷蔵庫'
  upCount={...data.u[0]};shopState=data.z?structuredClone(data.z):null

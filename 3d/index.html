@@ -38,14 +38,14 @@ const CFG = {
   {icon:'🐿️',name:'リス',desc:'採取1回で採れる量が2倍',dur:15,cd:45},
   {icon:'🦍',name:'ゴリラ',desc:'料理の皿を4マス先のお客へ投げて提供できる',dur:9,cd:40},
   {icon:'🐲',name:'ちびドラゴン',desc:'自分のコンロ・ミキサーの作業が2倍速い',dur:12,cd:45},
-  {icon:'🐎',name:'ウマ',desc:'足が1.3倍。走行中は燃料を使わない',dur:10,cd:40},
-  {icon:'🐘',name:'ゾウ',desc:'まわり2マスの火事を消し、コンロが焦げて燃えない',dur:12,cd:45},
+  {icon:'🐎',name:'ウマ',desc:'走行中：「急ぐ」より少し速く走り、燃料を使わない',dur:10,cd:40},
+  {icon:'🐘',name:'ゾウ',desc:'まわり2マスの火事を消し、コンロが焦げて燃えない。菜園の種に水やり',dur:12,cd:45},
   {icon:'🦁',name:'ライオン',desc:'コンボが途切れない',dur:12,cd:45},
   {icon:'🐙',name:'タコ',desc:'テーブルの汚れた皿を全部シンクへ集める',dur:.6,cd:40},
   {icon:'🐤',name:'カナリア',desc:'仲間全員のスキルの待ち時間が10秒短くなる',dur:1.2,cd:40},
   {icon:'🐾',name:'ミーアキャット',desc:'まわり2マスの仲間と自分の作業・移動が1.3倍',dur:10,cd:45}
  ],
- herd:1.3,herdRange:2.5,horseSpeed:1.3,gorillaRange:4,canaryCut:10,
+ herd:1.3,herdRange:2.5,horseSpeed:1.2,gorillaRange:4,canaryCut:10,
  pocketHold:.35,pocketMax:2,foxPrice:.7,foxBuy:3,catPatience:.8,rabbitSpeed:1.5,bearCut:2,
  personalSeconds:120,personalCards:3,
  personal:{
@@ -124,11 +124,11 @@ const CFG = {
  toolHomes:{can:[5.5,-1],basket:[-4.5,-1],ext:[2.5,2]},
  rerollCost:8,fireDelay:3,fireSpread:8,extSeconds:.5,wetSeconds:6,
  seedCrop:2, planterHomes:[[-5.5,2],[-4.5,2]],seedPrice:8,
- planterTypes:{normal:{growSeconds:45,harvestCount:3}},
+ planterTypes:{normal:{growSeconds:45,harvestCount:2}},
  upgrades:[],
  bossOrders:[0,1,2],bossPatience:2,bossScale:1.4,
  plateCount:crewTier>6?9:crewTier>4?8:6,washTime:2,washX:-5.14,
- party:{from:3,lead:20,points:60,count:[0,3,4,4],patience:[0,150,140,130],announceMin:.25,announceRange:.25,scale:.72,tableScale:1.25},
+ party:{from:1,lead:20,points:60,count:[0,3,4,4,4,4,4,4],patience:[0,150,140,130,125,120,115,110],announceMin:.25,announceRange:.25,scale:.72,tableScale:1.25},
  child:{returnSpeed:4,speed:1.36,range:1.95,radius:3.5,delay:.2,spread:.5,scale:.56},takeoutReach:2.48,
  mission:{points:60,solo:3,team:1,giftUnits:1,common:['serve','chop','cook','wash','plant'],
   names:{barn:'牧場の世話・回収をする',serve:'料理を出す',chop:'材料を切る',cook:'コンロで焼く・煮る',wash:'皿を洗う',plant:'種を植える'}},
@@ -144,12 +144,12 @@ const CFG = {
   {id:'regular',name:'常連',icon:'🎫',from:2,w:0,patience:1,pay:1,color:0xf2b43b},
   {id:'vip',name:'VIP',icon:'👑',from:4,w:.45,patience:.7,pay:2,color:0xa25ad0}
  ],
- comboSeconds:[32,17,14,12],comboStep:.1,comboCap:1.5,
-  LAYOUT_TIME_FIRST:90, LAYOUT_TIME_NEXT:30, LAYOUT_BONUS_MAX:90,
+ comboSeconds:[32,17,14,12,11,10,9,8],comboStep:.1,comboCap:1.5,
+  LAYOUT_TIME_FIRST:150, LAYOUT_TIME_NEXT:60, LAYOUT_BONUS_MAX:90, LAYOUT_BONUS_NEXT:30,
   layoutHold:1,buyHold:.7,fillHold:1, rackZ:8.96, rackStep:1.2,
   // 来客間隔は1人、2人、3人、4人の順。走行時間は道のりと速度で決まる。
   PREP_TIME:15, SERVICE_TIME:150,
-  arrivalIntervals:[15,11,9,7.5,6.8,6.2,5.7,5.3], patienceSolo:85, patienceTeam:70,
+  arrivalIntervals:[15,11,9,7.5,6.5,5.8,5.3,4.9], patienceSolo:85, patienceTeam:70,
   LAST_ORDER_TIME:2, CLOSE_TIME:2,
   GATHER_MAX:6, MILK_ARROWS:2, APPLE_PRESSES:8,
   fishWait:1.1,fishVariation:1.8,biteSeconds:1.4,
@@ -170,7 +170,7 @@ const CFG = {
   marketSpot:{x:colX(MAP.market),z:11.85,w:1.55*MAP.marketScale+.2,d:.56*MAP.marketScale+.35},
   tables:(crewTier>6?[2,4,6,8]:MAP.autoTables).map(n=>[tableX(n),7.21]),
   tableLimit:crewTier>6?4:3, plazaRows:[7.21,12.01], plazaColumns:MAP.tableColumns, cellStep:tableStep,
-  windowReach:.55,guideReach:2.05, followGap:1.62, walkSpeed:4, dishSeconds:1.1, queueStart:[colX(MAP.width)+1,MAP.queueZ], queueHead:[firstWait,MAP.queueZ], queueSpacing:size.gap,
+  windowReach:.55,guideReach:2.05, followGap:1.62, walkSpeed:4, dishSeconds:4, queueStart:[colX(MAP.width)+1,MAP.queueZ], queueHead:[firstWait,MAP.queueZ], queueSpacing:size.gap,
   tableScale:1.22, seatOffset:1.66, seatHeight:.515*1.22, chairDepth:.78, tableW:1.07, tableD:1.19, serveRange:1.69,
   door:{backZ:-2,z:2,outerZ:4.14,half:.5,firstX:.5-size.truck/2,tiles:size.truck,closedX:-2.5,walkBack:3.83,walkFront:4.45},
   yard:{left:-15.32,right:24.5,back:3.83,front:13.68,y:-1.69},
@@ -6706,7 +6706,7 @@ const skillSpeed=(p,id)=>(id==='wsh'&&activeSkill(p,6)||id==='ckb'&&activeSkill(
 function durationFactor(p,id){return skillSpeed(p,id)*(1-CFG.personal[id].rate)**rank(p,id)*(p?.drink>0&&['chp','ckb','wsh'].includes(id)?CFG.drinkFactor:1)}
 function basketLimit(p,b){return CFG.basketCapacity+plusUnits(p,'hand')+2*upN(b||(p?.item?.tool==='basket'?p.item:null),'basket')}
 function walkDistance(dt,p){
- return CFG.baseWalkSpeed*CFG.speed*dt*(activeSkill(p,2)?CFG.rabbitSpeed:1)*(activeSkill(p,10)?CFG.horseSpeed:1)*(herdOn(p)?CFG.herd:1)*(1+CFG.personal.spd.rate)**rank(p,'spd')*(p?.guide?1+bonusRate(p,'led'):1)*(p&&fastNear(p)?CFG.fastFactor:1)*shoeMul()*(p?.drink>0?1.15:1)
+ return CFG.baseWalkSpeed*CFG.speed*dt*(activeSkill(p,2)?CFG.rabbitSpeed:1)*(herdOn(p)?CFG.herd:1)*(1+CFG.personal.spd.rate)**rank(p,'spd')*(p?.guide?1+bonusRate(p,'led'):1)*(p&&fastNear(p)?CFG.fastFactor:1)*shoeMul()*(p?.drink>0?1.15:1)
 }
 function perkText(id,n=1,short=false){
  const u=CFG.personal[id],pct=(x)=>+(x*100).toFixed(2)+'%',plus=n*u.plus
@@ -7054,7 +7054,7 @@ function layoutReady(p,down,dt){
 }
 function serviceTime(){return CFG.SERVICE_TIME+bonus}
 function depart(savedRoad){
- bonus=Math.min(CFG.LAYOUT_BONUS_MAX,Math.floor(layoutLeft+1e-8))
+ bonus=Math.min(stage>1?CFG.LAYOUT_BONUS_NEXT:CFG.LAYOUT_BONUS_MAX,Math.floor(layoutLeft+1e-8))
  layout=false;driving=true;started=true
  $('layoutInfo').hidden=true
  let free=Array.from(floorMap(),key=>key.split(',').map(Number))
@@ -7093,7 +7093,7 @@ function layoutTick(dt){
 function layoutProgress(){
  showHolds();hud()
  
- let text=layoutLeft?'今出発すると 営業 ＋'+Math.min(CFG.LAYOUT_BONUS_MAX,Math.floor(layoutLeft+1e-8))+'秒':layoutLate?'時間切れ。置き終わったら準備OK':'条件がそろい次第、出発します'
+ let text=layoutLeft?'今出発すると 営業 ＋'+Math.min(stage>1?CFG.LAYOUT_BONUS_NEXT:CFG.LAYOUT_BONUS_MAX,Math.floor(layoutLeft+1e-8))+'秒':layoutLate?'時間切れ。置き終わったら準備OK':'条件がそろい次第、出発します'
  if($('bonus').textContent!==text)$('bonus').textContent=text
  if(!layoutErrors.length&&$('departInfo').textContent!==text)$('departInfo').textContent=text
 }
@@ -8039,10 +8039,10 @@ const FARM={
  chick:{n:'ひよこ',e:'🐔',ke:'🐥',x:-9.8,z:7.0,w:1.23,d:1.03,grow:40,prod:16}
 }
 const FARM_K=['cow','chick'],HU_T=80,MO_T=55,FEED=.5,BRUSH=.35,RDY_MAX=3
-const newFarm=()=>Object.fromEntries(FARM_K.map(k=>[k,{g:0,hu:.6,mo:.5,pr:0,rd:0}]))
+const newFarm=()=>Object.fromEntries(FARM_K.map(k=>[k,{g:0,hu:1,mo:1,pr:0,rd:0}]))
 let ranchFarm=newFarm(),brushFx=0
 const farmItem=k=>R.farm?.[k]??null
-const farmMul=()=>15/CFG.arrivalIntervals[Math.min(Math.max(players.length,1),4)-1]
+const farmMul=()=>15/CFG.arrivalIntervals[Math.min(Math.max(players.length,1),8)-1]
 const farmCap=()=>Math.ceil(RDY_MAX*farmMul())
 function farmTick(dt){
  for(const k of FARM_K){
@@ -9580,7 +9580,7 @@ const cues={
  water:(a)=>'水を汲みました　💧 ×'+a,
  store:(count)=>count?'冷蔵庫へ '+count+'個 収納':'カゴは空です',
  fridge:(a,b)=>'冷蔵庫　'+CFG.ingredients[a]+' ＋1　（在庫 '+b+'）',
- supply:(k)=>CFG.ingredients[k]+' ＋'+CFG.pack,
+ supply:(k)=>CFG.ingredients[k]+' ＋'+MARKET_QTY,
  watered:(a)=>'水やり完了　残り '+a+'回',
  harvest:(crop,can,n)=>CFG.ingredients[crop]+'を収穫　'+(can?'':'手元に1個・')+'冷蔵庫に'+n+'個',
  growing:(a)=>CFG.ingredients[a]+'を栽培中',
@@ -9651,7 +9651,7 @@ function act(p,s){
  if(isSink(s)&&a?.k===19){p.item=food(15);say('水を汲みました');return}
  if(isSink(s))return sinkAct(p)
  if(a?.state==='汚れ')return say('車内のシンクへ')
- if(isTrash(s)&&s.recycle&&a&&a.k>=0&&a.k<15&&['生','切済'].includes(a.state)){gold+=Math.round((CFG.marketPrices[a.k]||0)*CFG.proRecycle);hud()}
+ if(isTrash(s)&&s.recycle&&a&&a.k>=0&&a.k<15&&['生','切済'].includes(a.state)){gold+=Math.round((basePrice(a.k)||0)*CFG.proRecycle);hud()}
  if(isTrash(s)){if([15,19].includes(a?.k)){const m=stations.find(o=>isMixer(o)&&o.away);if(m)m.away=false}p.item=isPlate(a)?food(-1,'皿'):null;return}
  if(a?.state==='焦げ')return say('焦げた料理はゴミ箱へ')
 
@@ -9756,7 +9756,7 @@ let stopped=false,prepLeft=0,mealCount=CFG.ingredients.map(()=>0)
 function resetMeals(){mealCount.fill(0);fridge.name='冷蔵庫'}
 function purchase(k,cost){
  if(gold<cost){say('ゴールドが足りません');return false}
- stock[k]+=CFG.pack
+ stock[k]+=MARKET_QTY
  gold-=cost;hud();cue('supply',k)
  return true
 }
@@ -10327,6 +10327,7 @@ function useSkill(p){
   cue('fox',shop.id)
  }
  if(id===11)for(const s of stations)if(s.blaze&&Math.hypot(p.x-s.x,p.z-s.z)<=CFG.herdRange)extinguish(s)
+ if(id===11)for(const o of gardens)if(!o.outside&&o.phase===1&&Math.hypot(p.x-o.x,p.z-o.z)<=CFG.herdRange){o.phase=2;o.splashUntil=clock+CFG.splashSeconds}
  if(id===13){
   let n=0
   for(const t of tables)if(Number(t.dirty)>0){n+=Number(t.dirty);t.dirty=false;t.meal.visible=t.stain.visible=false}
@@ -10417,7 +10418,11 @@ function skillHud(){
  players.forEach((p,i)=>drawSkillMeter(el.children[i],p))
 }
 function deal(price){return Math.max(1,Math.round(price*CFG.foxPrice))}
-function townPrice(k){const v=players.some(p=>activeSkill(p,3))?deal(CFG.marketPrices[k]):CFG.marketPrices[k];return Math.max(1,Math.round(v*discMul()))}
+const PUB_PRICE={'チーズ':12,'ソーセージ':10,'いちご':8,'牛乳':10,'魚':14,'えび':14,'りんご':8,'きのこ':12,'キノコ':12,'たまご':9,'卵':9,'じゃがいも':6,'にんじん':7,'栗':10,'くり':10,'ヨーグルト':9,'小麦粉':7,'肉':12,'米':9,'イカ':12,'あさり':12,'トマト':6,'豆腐':8,'抹茶':10,'くるみ':9,'ブルーベリー':8,'バナナ':8,'チョコ':10,'麺':8,'もち':8,'白菜':8,'鶏肉':12,'山菜':9,'はちみつ':10,'レタス':6,'とうもろこし':8,'かぼちゃ':9}
+const PUB_SEED={'いちご':6,'レタス':4,'トマト':4,'とうもろこし':5,'かぼちゃ':5,'白菜':5,'ブルーベリー':5,'抹茶':5}
+const basePrice=k=>PUB_PRICE[CFG.ingredients[k]]??CFG.marketPrices[k]
+const MARKET_QTY=2
+function townPrice(k){const v=Math.max(2,Math.round(basePrice(k)*1.5*discMul()))*stage;return players.some(p=>activeSkill(p,3))?deal(v):v}
 function nearCab(p){
  return driving&&!p.out&&!modal(p)&&!p.seat&&Math.abs(p.x-cabEntry.x)<=.55&&Math.abs(p.z-cabEntry.z)<=.5&&p.dx>.5
 }
@@ -10717,9 +10722,9 @@ function hud(){
 $('departBtn').onclick=()=>{if(layout&&!layoutErrors.length&&(!online()||isHost()))departNow=true}
 const guestType=id=>CFG.guestTypes.find(t=>t.id===id)
 function drawGuestType(){
- const pool=CFG.guestTypes.filter(t=>t.w&&stage>=t.from)
- let r=Math.random()*pool.reduce((sum,t)=>sum+t.w,0)
- return pool.find(t=>(r-=t.w)<0)||pool[0]
+ const pool=CFG.guestTypes.filter(t=>t.w),w=t=>t.w*(t.id==='big'&&players.length===1?.45:1)
+ let r=Math.random()*pool.reduce((sum,t)=>sum+w(t),0)
+ return pool.find(t=>(r-=w(t))<0)||pool[0]
 }
 let partyPlan=null,partyPoints=0,journey=null
 function taskFor(key){
@@ -10737,6 +10742,7 @@ function setupTasks(){
   reg:journey?.reg||{status:'new'},visit:false,at:serviceTime()*(CFG.regular.early+Math.random()*CFG.regular.span)}
 }
 function progressTask(p,key){
+ return // 公開版の Town Chef にミッションは無い
  if(!journey||journey.stage!==stage||layout||driving||!p)return
  const idx=players.indexOf(p);if(idx<0)return
  const log=journey.actions[idx];log[key]=(log[key]||0)+1
@@ -10752,6 +10758,7 @@ function progressTask(p,key){
 }
 function drawTasks(){
  const el=$('missionList')
+ el.textContent='';return
  if(!journey||stage!==journey.stage||layout||driving){el.textContent='';return}
  const rows=[journey.common].map((t,i)=>{
   const n=playingCrew().length,done=t.counts.filter((v,j)=>!players[j].away&&v>=CFG.mission.team).length
@@ -10769,7 +10776,7 @@ function giftForNext(){
 }
 function planParty(){
  const cfg=CFG.party,n=cfg.count[players.length-1]
- if(!n||stage<cfg.from||results.some(r=>r.partyCame))return null
+ if(!n||stage<cfg.from)return null
  return {time:serviceTime()*(cfg.announceMin+cfg.announceRange*Math.random()),orders:Array.from({length:n},()=>order(Infinity)),came:false}
 }
 function partyTick(viewOnly=false){
@@ -10784,10 +10791,10 @@ function partyTick(viewOnly=false){
  el.textContent='👥 団体のお客さんが来ます\n'+(left>0?'あと'+left+'秒':'空き待ち')+'　'+g.orders.map(k=>CFG.dishes[k][0]).join('')
 }
 function arrive(){
- nextGuest+=arrivalInterval()
+ nextGuest+=arrivalInterval()*(.75+Math.random()*.5)
  // 満員時は今回の来客を見送り、次の定刻に再判定する。
  if(queue.filter(c=>!c.table&&!c.leader).length>=plazaMap.queueSlots)return
- const visit=journey&&!journey.visit&&elapsed>=journey.at&&arrived>=chapter().add.length
+ const visit=false // 公開版の Town Chef に常連は出ない
  if(visit&&journey.reg.status==='on'){
   journey.visit=true
   addGuest(guestType('regular'))
@@ -10897,17 +10904,19 @@ function lastOrders(){
  for(let i=queue.length-1;i>=0;i--)if(!queue[i].table||queue[i].path.length)removeGuest(i)
  $('callout').textContent='ラストオーダー！';hud()
 }
-let bossServed=0
+let bossServed=0,bossGone=false
 function bossExpired(c){
- life--;playFX('hurt');hud()
- if(!life){finish();return}
- // 同じボスの未提供分を引き続き受け付ける。配膳では忍耐を戻さない。
- c.left=c.limit;say('ボス客の忍耐切れ　−1 ♥　残りの注文を続けてください')
+ bossGone=true;playFX('hurt');say('ボス客は怒って帰ってしまった…')
+ leave(queue.indexOf(c))
 }
 function pickBossOrders(){
  const m=[...new Set(menu())]
  for(let i=m.length;i>1;i--){const j=Math.floor(Math.random()*i);[m[i-1],m[j]]=[m[j],m[i-1]]}
- CFG.bossOrders=m.slice(0,3)
+ const n=players.length>=7?5:players.length>=5?4:3,list=m.slice(0,n)
+ while(list.length<n)list.push(m[Math.floor(Math.random()*m.length)])
+ const nw=chapter().add
+ if(!list.some(k=>nw.includes(k)))list[0]=nw[0]
+ CFG.bossOrders=list
 }
 function startBoss(){
  if(!tables.some(t=>t.placed&&!t.dirty)){
@@ -10922,7 +10931,7 @@ function startBoss(){
  seatGuests();hud();say('ボス客を空席に案内してください')
 }
 function bossModel(){
- let type=CFG.guestTypes[0],limit=(players.length===1?CFG.patienceSolo:CFG.patienceTeam)*patMul()*CFG.bossPatience
+ let type=CFG.guestTypes[0],limit=(players.length===1?102:CFG.patienceTeam)*patMul()*1.5*(1+.2*(CFG.bossOrders.length-3))
  let g=doll(0x783eaf,true),label=tag()
  g.scale.setScalar(CFG.bossScale)
  disc(g.rig,ink,0,1.54,0,1.06,.15,1.06)
@@ -10930,7 +10939,7 @@ function bossModel(){
  disc(g.rig,0xffcd36,0,1.66,0,.7,.12,.7)
  label.className='tag bubble'
  g.position.set(CFG.queueStart[0],yard.y,CFG.queueStart[1])
- return {boss:true,g,label,type,k:CFG.bossOrders[bossServed],left:limit,limit,table:null,path:[]}
+ return {boss:true,g,label,type,k:CFG.bossOrders[bossServed],left:limit,limit,table:null,path:[],delivered:0}
 }
 function closeShop(){
  serviceEnd='closing';endLeft=CFG.CLOSE_TIME
@@ -11047,7 +11056,6 @@ function walkGuest(c,dt){
  const seated=!!c.table&&!c.path.length
  if(seated&&!c.seated){
    c.k=c.boss?CFG.bossOrders[bossServed]:c.type.id==='regular'?journey.reg.dish:c.orders?.[0]??order(c.orderIndex)
-   if(c.type.kid)c.orders=[c.k,order(Infinity)]
    if(c.type.party)partyTable(c.table,true)
    c.left=c.limit;c.bar=null
  }
@@ -11089,11 +11097,13 @@ function serve(p){
  playFX('serve');if(combo)setTimeout(()=>playFX('combo'),240)
  best=Math.max(best,combo);comboUntil=clock+CFG.comboSeconds[players.length-1]
  let price=CFG.price[a.k],v=Math.round(price*c.type.pay*payMul())
- let tip=Math.round(price*CFG.tip*(c.left/c.limit)*comboFactor()*(c.type.tip||1)*tipMul())+plusUnits(p,'srv')
+ let tip=Math.round(price*CFG.tip*(c.left/c.limit)*comboFactor()*(c.type.tip||1)*tipMul()*(.25+1.25*Math.max(0,life)/CFG.hearts))+plusUnits(p,'srv')
  tips+=tip
 
  sales+=v+tip;gold+=v+tip;p.item=null;cue('tip',v,tip)
- if(c.boss)bossServed++
+ if(c.boss){bossServed++
+  if(bossServed<CFG.bossOrders.length){t.meal.visible=true;t.foods.forEach((m,i)=>m.visible=i===a.k);c.delivered++;c.k=CFG.bossOrders[bossServed];c.bar=null;progressTask(p,'serve');served++;hud();return}
+  c.delivered++}
  if(c.candidate)journey.reg={status:'on',dish:a.k}
  served++;progressTask(p,'serve');hud()
  if(take){p.item=food(-1,'汚れ');leave(queue.indexOf(c));return}
@@ -11130,8 +11140,7 @@ function customers(dt){
     c.table.foods.forEach(m=>m.visible=false)
     c.k=CFG.bossOrders[bossServed];c.bar=null
    }
-   if((c.left-=dt)<=0){bossExpired(c);if(paused)return}
-   i++
+   if((c.left-=dt)<=0){bossExpired(c);if(paused)return}else i++
   }else if(clock>=c.table.until&&c.type.second&&!c.secondDone){
    c.secondDone=true;c.eating=false;c.table.dirty=c.table.stain.visible=true
    c.table.foods.forEach(m=>m.visible=false)
@@ -11145,15 +11154,15 @@ function customers(dt){
  walkGuest(guest,dt)
  if(guest.child)moveChild(guest,0)
  if(!guest.joined||guest.seated&&!previousSeat){i++;continue}
- if(!rank(guest.leader,"led")&&(guest.left-=dt*((guest.charmed&&!guest.leader&&!guest.table&&activeSkill(guest.charmed,1)?CFG.catPatience:1)*(guest.seated?teapotFactor(guest.table)*(guest.table?.pro?.7:1):bought.some(b=>b[0]==='sign')?.85:1)))<=0){
- if(queue[i].boss){bossExpired(queue[i++]);if(paused)return;continue}
+ if(!rank(guest.leader,"led")&&(guest.left-=dt*((guest.charmed&&!guest.leader&&!guest.table&&activeSkill(guest.charmed,1)?CFG.catPatience:1)*(guest.seated?teapotFactor(guest.table)*(guest.table?.pro?.7:1):!guest.table&&!guest.leader?(bought.some(b=>b[0]==='sign')?.85:1)/1.2:1)))<=0){
+ if(queue[i].boss){bossExpired(queue[i]);if(paused)return;continue}
  if(guest.candidate||guest.type.id==='regular')journey.reg.status='off'
  missed++;life--;playFX('hurt');say(guest.type.id==='regular'?'🎫 常連さんが怒って帰りました　−1 ♥':'😡 お客さんが帰りました　−1 ♥');leave(i);if(paused)return
  }else i++
  }
  if(serviceEnd){
   if(!queue.length&&!endLeft){
-   if(chapter().boss&&bossServed<CFG.bossOrders.length)startBoss()
+   if(chapter().boss&&!bossGone&&bossServed<CFG.bossOrders.length)startBoss()
    else closeShop()
   }
  }else if(elapsed+1e-8>=nextGuest)arrive()
@@ -11298,8 +11307,8 @@ let roadDiscount=0,lastLineup='',fuel=roadCfg.maxFuel,gear=1
 let trip={shops:[],passes:[],length:0},activePass=null,activePasses=[]
 function rollRoadItem(id){
  const seed=id==='seed',k=offerId(id)
- const base=seed?CFG.seedPrice:CFG.marketPrices[k]
- const price=Math.max(1,Math.max(3,base+Math.floor(Math.random()*4)-2)-roadDiscount)
+ const base=seed?PUB_SEED[CFG.ingredients[k]]??CFG.seedPrice:basePrice(k)
+ const price=Math.max(2,(seed?base+Math.floor(Math.random()*2):Math.max(3,base+Math.floor(Math.random()*4)-2))-roadDiscount)*stage
  return {type:seed?'seed':'pack',k,price,qty:seed?roadCfg.seedPack:CFG.pack}
 }
 // 店に並ぶのは、その町で使う材料だけ。
@@ -11635,7 +11644,7 @@ function advanceRoad(dt){
   const next=trip.passes.find(p=>p.end>travel)
   const atWindow=next&&travel>=next.start
   const boundary=next?(atWindow?next.end:next.start):trip.length
-  const mode=driveGear(),speed=atWindow?passSpeed:speeds[mode]
+  const mode=driveGear(),speed=atWindow?passSpeed:players.some(q=>activeSkill(q,10))?speeds[2]*CFG.horseSpeed:speeds[mode]
   const rate=atWindow||players.some(q=>activeSkill(q,10))?0:rates[mode],range=rate?fuel/rate:Infinity
   const d=Math.min(boundary-travel,dt*speed,range)
   trip.actual+=d/speed
@@ -11680,9 +11689,9 @@ function openService(){
  stopped=false;$('prep').hidden=true;resetMeals()
  let returned=0
  for(let p of players){if(p.menu!=='market')p.menu=false;if(returnIngredient(p))returned++}
- driving=false;stock=stock.map((n,k)=>R.base.includes(k)&&supplies().includes(k)?Math.max(n,CFG.minimum+(results[stage-2]?.gift?.k===k?results[stage-2].gift.n:0)):n)
+ driving=false;
  setupTasks();partyPlan=planParty();checkpoint={...snapshot(),partyPlan:structuredClone(partyPlan)};saveRun('service')
- arrive();hud();cue('open',returned)
+ nextGuest=1.5;hud();cue('open',returned)
 }
 hud();travelView()
 
@@ -11742,14 +11751,14 @@ function displayMenus(){
   return
  }
  const shop=p.menu==='market'
- let line=(i+1)+'P　'+(shop?'市場　各'+CFG.pack+'個入り':'冷蔵庫')+'　'
+ let line=(i+1)+'P　'+(shop?'市場　各'+MARKET_QTY+'個入り':'冷蔵庫')+'　'
  let k=p.choice,hint='',extra=reorderKey(p)!==null
  if(!shop&&!driving&&!stopped&&stock[menuItems(p)[k]?.[0]]===0){
   k=menuItems(p)[k][0];let price=townPrice(k)
   if(k===CFG.seedCrop)hint='道中で'+CFG.ingredients[k]+'を買うか、種まき → じょうろで水やり'
   else if(Object.values(R.farm||{}).includes(k))hint='牧場で牛やひよこを世話して集める'
   else if(!CFG.market.includes(k))hint=R.gatherMsg
-     else if(extra)hint='市場に追加注文　'+CFG.pack+'個 '+price+' G'
+     else if(extra)hint='市場に追加注文　'+MARKET_QTY+'個 '+price+' G'
 else if(mealCount[k]<CFG.mealLimit)hint='「持つ」でまかない補充　無料 ＋'+CFG.mealUnits
   else hint=p.confirm==='retry'+k?'今の営業をリセットします。もう一度「持つ」でやり直し':'まかない済み　「持つ」で営業をやり直す'
  }
@@ -11790,7 +11799,7 @@ function clearRound(){
  clean=CFG.plateCount;soiled=0;for(const o of gardens)o.splashUntil=0
  for(let p of players){p.washing=0;p.guide=null;p.highlightGuest=null}
  for(let t of tables){t.until=0;t.dirty=t.stain.visible=t.meal.visible=false}
- missed=bossServed=0;tips=combo=best=0;comboUntil=-Infinity;serviceEnd='';endLeft=served=0;$('callout').textContent=''
+ missed=bossServed=0;bossGone=false;tips=combo=best=0;comboUntil=-Infinity;serviceEnd='';endLeft=served=0;$('callout').textContent=''
  queue=[];arrived=nextGuest=elapsed=sales=0;life=CFG.hearts
  for(let p of players){p.menu=false;p.task=null;p.down=false;p.dir=0;p.vertical=0}
  keys.clear();taps.clear();paused=false;started=true
@@ -11811,7 +11820,7 @@ function retryService(){
  stations.forEach((s,i)=>{s.item=saved.items[i];if(s.stash)s.stash=saved.stash?.[i]||[]})
  players.forEach((p,i)=>Object.assign(p,saved.crew[i]))
  restoreDrops(saved)
- arrive();hud();say('営業をやり直します')
+ nextGuest=1.5;hud();say('営業をやり直します')
 }
 function nextTown(){
  $('detail').textContent=''
@@ -12214,12 +12223,14 @@ function finish(){
  $('title').textContent=!life?'営業失敗':final?R.name+'クリア！':'1-'+stage+' クリア！'
  const sc=CFG.scoring,full=life===CFG.hearts
  const missionPoints=journey?.bonus||0,gift=life?giftForNext():null
- const points=sales+missionPoints+partyPoints+served*sc.plate+(full?sc.perfect:0)+(final&&bossServed===CFG.bossOrders.length?sc.boss:0)
- const row={sales,served,missed,life,points,tips,best,gift,missionPoints,partyCame:!!partyPlan?.came,partyPoints}
+ const points=Math.max(0,sales+partyPoints+served*sc.plate+(!missed&&served?sc.perfect:0)+(final&&bossServed===CFG.bossOrders.length?sc.boss:0)-40*missed)
+ const target=Math.round(CFG.SERVICE_TIME/CFG.arrivalIntervals[players.length-1]*chapter().rate*60)
+ const stars=life?[.2,.45,.6,.75,.9].filter(b=>points/target>=b).length:0
+ const row={stars,sales,served,missed,life,points,tips,best,gift,missionPoints,partyCame:!!partyPlan?.came,partyPoints}
  if(!life){failures++;if(stage>1)penalties++}
  else results[stage-1]=row
  const hearts=results.reduce((n,r)=>n+r.life,0)
- const units=Math.max(final&&life?CFG.hearts:0,hearts-penalties*CFG.hearts)
+ const units=results.reduce((n,r)=>n+(r?.stars||0),0)
  const total=results.reduce((n,r)=>n+r.points,0)+(final&&life?life*sc.heart+sc.town:0)
  const updated=final&&life&&(units>record.stars||total>record.score)
  if(final&&life)record={stars:Math.max(record.stars,units),score:Math.max(record.score,total)}
@@ -12235,11 +12246,12 @@ function finish(){
 }
 function resultDetails({units,hearts,failures,penalties,total,updated,rows,missionPoints,gift,final}){
  const sc=CFG.scoring
- $('detail').innerHTML='<div class="grade"><span style="width:'+100*units/(CFG.hearts*CFG.chapters.length)+'%">★★★★★</span>★★★★★</div>'+
- '累計 ♥ '+hearts+' / '+CFG.hearts*CFG.chapters.length+'　失敗 '+failures+' 回（−'+penalties+' 星）<br>'+
+  const got=rows.at(-1)?.stars||0
+ $('detail').innerHTML='<div class="grade"><span style="width:'+(final?100*Math.round(units/CFG.chapters.length)/5:20*got)+'%">★★★★★</span>★★★★★</div>'+
+ (final?'町の星（5ステージの平均）<br>':'このステージの星<br>')+
  '<strong>合計 '+total+' 点'+(updated?'　ベスト更新！':'')+'</strong>'+
- '<table class="scores"><tr><th>面</th><th>売上</th><th>提供</th><th>怒り</th><th>♥</th><th>無傷</th><th>得点</th></tr>'+
- rows.map((r,i)=>!r?'':'<tr><td>1-'+(i+1)+'</td><td>'+r.sales+' G</td><td>'+r.served+'皿</td><td>'+r.missed+'人</td><td>'+r.life+'</td><td>'+(r.life===CFG.hearts?'○':'−')+'</td><td>'+(r.life?r.points:'失敗')+'</td></tr>').join('')+'</table>'+
+ '<table class="scores"><tr><th>面</th><th>売上</th><th>提供</th><th>怒り</th><th>♥</th><th>星</th><th>得点</th></tr>'+
+ rows.map((r,i)=>!r?'':'<tr><td>1-'+(i+1)+'</td><td>'+r.sales+' G</td><td>'+r.served+'皿</td><td>'+r.missed+'人</td><td>'+r.life+'</td><td>'+'★'.repeat(r.stars||0)+'</td><td>'+(r.life?r.points:'失敗')+'</td></tr>').join('')+'</table>'+
  (missionPoints?'🎯 ミッション ＋'+missionPoints+'点'+(gift?'　次の冷蔵庫に '+CFG.ingredients[gift.k]+' ＋'+gift.n:'')+'<br>':'')+
  rows.filter(r=>r?.partyCame).map(r=>'👥 団体ボーナス（1-'+(rows.indexOf(r)+1)+'） ＋'+r.partyPoints+'点<br>').join('')+
  (final&&life?'最終 ♥ ＋'+life*sc.heart+'　町クリア ＋'+sc.town+'<br>':'')+
@@ -12614,7 +12626,7 @@ function titleScreen(){
   for(let n=0;driving&&n<400;n++)update(.3)
   hud();draw()
  }
- $('personal').textContent='ベスト　★ '+Number((record.stars/CFG.hearts).toFixed(2))+' / '+CFG.chapters.length+'　'+record.score+' 点'
+ $('personal').textContent='ベスト　★ '+Math.min(5,Math.round(record.stars/CFG.chapters.length))+' / 5　'+record.score+' 点'
  $('people').querySelector('.help').textContent='同じブラウザで自動保存　・　各フェーズの開始時から再開'
 }
 function chooseCount(n){

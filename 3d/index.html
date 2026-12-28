@@ -25,7 +25,7 @@ const plazaMap={
  center:MAP.left+MAP.width/2,width:MAP.width,columns:MAP.lastTable,
  rail:colX(MAP.queueFrom)-.5,end:colX(MAP.queueTo)+.5,queueSlots:size.slots
 }
-const firstWait=(plazaMap.rail+plazaMap.end-(size.slots-1)*size.gap)/2
+const firstWait=plazaMap.rail+.6   // 柵の左に立っても先頭の客に届く位置
 const CFG = {
  skills:[
   {icon:'🦫',name:'ビーバー',desc:'自分の切る速さが2倍',dur:10,cd:40},
@@ -1089,6 +1089,17 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 #netBox .netSeats.pickSeats .netSeat img{width:3.4em;height:3.4em}
 #netBox:has(.pickSeats) .animalGrid img{width:min(8.5vh,6vw)!important;height:min(8.5vh,6vw)!important}
 #netBox:has(.pickSeats){max-height:100vh;overflow:auto}
+/* 選んでも・押しても、他の物の位置と大きさが変わらない */
+#casting button:hover,#casting button:focus,#netBox button:hover,#netBox button:focus{transform:none!important}
+#casting .townCard small,#netBox .pickTown .townCard small{display:flex!important;visibility:hidden;flex-wrap:nowrap;overflow:hidden;font-size:.6em;gap:0 .5em}
+#casting .townCard.current small,#netBox .pickTown .townCard[aria-pressed=true] small{visibility:visible}
+#netBox #pickRun{min-height:2.8em}
+#netBox #netOk{min-width:17em}
+#casting #chooseChef .card .castSkill{min-height:7em}
+#netBox .netSeats.pickSeats .netSeat .seatSkill span{min-height:7.8em}
+#upgrades .buyPercent{display:block;min-height:1.4em}
+.tutOk{position:fixed;left:50%;top:44%;z-index:60;transform:translate(-50%,-50%);font-size:min(22vh,15vw);font-weight:900;color:#ffd257;-webkit-text-stroke:.06em #7a4a00;paint-order:stroke fill;text-shadow:0 .08em .2em #0008;pointer-events:none;white-space:nowrap;animation:tutOk 1.3s ease-out forwards}
+@keyframes tutOk{0%{opacity:0;scale:.4}18%{opacity:1;scale:1.15}30%{scale:1}78%{opacity:1}100%{opacity:0}}
 #helpSound{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:1.2em;margin:.5em 0}
 </style>
 
@@ -6943,9 +6954,11 @@ function putStation(s,x,z,outside=false){
 }
 function rack(s){
  if(s.used)return
+ const at=j=>[(j%12-6.5)*CFG.rackStep+1.5,CFG.rackZ+(Math.floor(j/12)%2)*1.15]
  let i=stations.indexOf(s)
- if(s.machine||s.equip)i=[5,6,4,7,3,8,2,9,1,10,0,11].find(j=>!nearLoose((j-6.5)*CFG.rackStep+1.5,CFG.rackZ,1.04,1.06))??5
- putStation(s,(i-6.5)*CFG.rackStep+1.5,CFG.rackZ,true)
+ const order=[5,6,4,7,3,8,2,9,1,10,0,11]
+ if(s.machine||s.equip)i=[...order,...order.map(j=>j+12)].find(j=>!nearLoose(...at(j),1.04,1.06))??5
+ putStation(s,...at(i),true)
 }
 function insideTile(x,z){return x>=door.firstX&&x<=door.firstX+door.tiles-1&&z>=door.backZ&&z<=door.z}
 function reserved(x,z){
@@ -7158,6 +7171,7 @@ function validateLayout(){
  const loaded=new Set(stations.filter(loadedStation).map(o=>o.name))
  const missing=[...equipmentTypes(stations)].filter(name=>!loaded.has(name))
  let blocked=0
+ const basketIn=stations.some(o=>loadedStation(o)&&o.item?.tool==='basket')
  for(let s of stations){
   if(!s.frame){
    s.frame=group(s.g,0,s===fridge?.69:0,0)
@@ -7169,7 +7183,7 @@ function validateLayout(){
   s.frame.visible=false
   if(s.planter&&s.outside&&!s.owner){if(s.phase)errors.push('栽培中のプランターを車内に置いてください');continue}
   if(!loadedStation(s)){
-   if(s.item?.tool)errors.push((s.item.tool==='can'?'じょうろ':s.item.tool==='ext'?'消火器':s.item.tool==='seed'?'種':'カゴ')+'を置いてください')
+   if(s.item?.tool&&!(s.item.tool==='basket'&&basketIn))errors.push((s.item.tool==='can'?'じょうろ':s.item.tool==='ext'?'消火器':s.item.tool==='seed'?'種':'カゴ')+'を置いてください')
    continue
   }
   if(!dirs.some(([dx,dz])=>open.has([s.x+dx,s.z+dz].join()))){
@@ -10911,7 +10925,7 @@ function controlSample(i){
  const swap=taps.has(CFG.switchKeys[i])||pad?.edge('swap')
  const work=CFG.workKeys[i].some(held)||now.work||(!i&&touch.working)
  const shift=keys.has(CFG.switchKeys[i])||now.swap||(!i&&touch.swapping)
- const ready=keys.has(CFG.readyKeys[i])||now.ready||touch.ready.has(i)
+ const ready=keys.has(CFG.readyKeys[i])||(layout?now.work:now.ready)||touch.ready.has(i)
  const tap=CFG.workKeys[i].some(k=>taps.has(k))||pad?.edge('work')
  const ok=taps.has(CFG.readyKeys[i])||pad?.edge('ready')
  const back=pad?.edge('back')||(!i&&taps.has('NetBack'))
@@ -12058,7 +12072,9 @@ function dressGuest(c,doll,kind,color){
  for(const k of ['shoe-1','shoe1','arm-1','arm1','tail'])r[k]=new THREE.Object3D()
 }
 function dressAll(c){
- if(TOWN!=='ranch'||online()&&!c.boss&&c.netId===undefined)return
+ if(TOWN!=='ranch')return
+ // 客の番号は本来は送信の時に付く。一人の部屋では送らないので、ここで付ける
+ if(online()&&!c.boss&&c.netId===undefined){if(!isHost())return;c.netId=++NET.serial}
  const n=c.netId??(c.look??=Math.floor(Math.random()*3)),kinds=['cow','chicken','sheep'],color=c.type.color
  dressGuest(c,c.g,c.boss?'donkey':kinds[n%3],c.boss?0x8a4a35:color)
  if(c.child)dressGuest(c,c.child,kinds[(n+1)%3],0xffbb57)
@@ -12919,8 +12935,8 @@ function draftPads(){
   const pad=pads[online()?0:i],source='pad'+i
   if(!pad){releasePick(source);return}
   if(pad.edge('dir'))movePick(i,Math.sign(pad.now.dir))
-  if(pad.edge('pick')||pad.edge('work'))beginPick(i,source)
-  if(!pad.now.pick&&!pad.now.work)releasePick(source)
+  if(pad.edge('work'))beginPick(i,source)
+  if(!pad.now.work)releasePick(source)
  })
 }
 addEventListener('blur',()=>releasePick())
@@ -12950,7 +12966,7 @@ function tickUpgrade(now){
  if(!h)return
  const {btn,source}=h
  if(!btn.isConnected||!$('panel').open||btn.disabled||document.hidden||document.activeElement!==btn||
-   (source.startsWith('pad:')&&!pads[Number(source.slice(4))]?.now.pick))return cancelUpgrade()
+   (source.startsWith('pad:')&&!pads[Number(source.slice(4))]?.now.work))return cancelUpgrade()
  const ratio=Math.min(1,Math.max(0,(now-h.start)/(CFG.buyHold*1000)))
  const percent=Math.floor(100*ratio)+'%'
  btn.style.setProperty('--progress',percent)
@@ -13053,8 +13069,8 @@ function upgradeShop(){
  $('title').textContent=up?'強化を1つ選ぶ':'器具屋'
  const left=EQ_BUY_MAX-st.buys
  $('detail').innerHTML='<div class="pickTop"><strong>所持金 '+gold+' G</strong><strong id="shopLeft"></strong></div>'+
-  (up?'<div>無料で1つもらえます　｜　長押しで決定　｜　時間切れは選ばずに次へ</div>':
-   '<div class="buyLimit">買えるのは3つまで　'+'●'.repeat(st.buys)+'○'.repeat(left)+'　'+(left?'あと'+left+'つ':'上限です')+'<br>買うたびに値段が上がります　｜　長押しで購入</div>')+
+  (up?'<div>無料で1つもらえます　｜　'+(pads.length?labelFor(activeDevice)[2]+' ':'')+'長押しで決定　｜　時間切れは選ばずに次へ</div>':
+   '<div class="buyLimit">買えるのは3つまで　'+'●'.repeat(st.buys)+'○'.repeat(left)+'　'+(left?'あと'+left+'つ':'上限です')+'<br>買うたびに値段が上がります　｜　'+(pads.length?labelFor(activeDevice)[2]+' ':'')+'長押しで購入</div>')+
   '<div id="upgrades"></div>'
  shopRows().forEach((row,index)=>{
   let name,note,off=isGuest(),cls=row.kind==='reroll'?'reroll':''
@@ -13209,13 +13225,26 @@ addEventListener('keydown',e=>{
  if(r?.type!=='range'||!['ArrowLeft','ArrowRight','KeyA','KeyD'].includes(e.code))return
  e.preventDefault();e.stopImmediatePropagation();nudgeRange(r,['ArrowLeft','KeyA'].includes(e.code)?-1:1)
 },true)
+// 押した向きにある一番近いボタンへ。その向きに無ければ反対の端へ回る
+function navPick(list,cur,d){
+ if(!list.includes(cur))return list[0]
+ const mid=e=>{const r=e.getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]},at=mid(cur),ax=Math.abs(d)===1?0:1,s=Math.sign(d)
+ let best,score=Infinity,wrap,far=Infinity
+ for(const e of list){
+  if(e===cur)continue
+  const v=mid(e),main=(v[ax]-at[ax])*s,side=Math.abs(v[1-ax]-at[1-ax])
+  if(main>6){const n=main+side*3;if(n<score){score=n;best=e}}
+  else if(main<-6){const n=main+side*3;if(n<far){far=n;wrap=e}}
+ }
+ return best||wrap||cur
+}
 function menuPress(d,a,back){
  const dlg=$('helpBox').open?$('helpBox'):$('panel').open?$('panel'):null
  const buttons=[...(dlg||$('journey')).querySelectorAll('button,input[type=range]')].filter(b=>!b.disabled&&b.getClientRects().length)
  if(back&&dlg){if(dlg===$('helpBox'))dlg.close();else if(!$('resume').hidden)$('resume').click();return}
  const selected=buttons.indexOf(document.activeElement)
  if(Math.abs(d)===1&&document.activeElement?.type==='range')return nudgeRange(document.activeElement,d)
- if(d&&buttons.length)buttons[(selected<0?0:(selected+Math.sign(d)+buttons.length)%buttons.length)].focus()
+ if(d&&buttons.length)navPick(buttons,document.activeElement,d).focus()
  else if(a)(buttons[selected]||buttons[0])?.click()
 }
 function handlePads(){
@@ -13226,7 +13255,7 @@ function handlePads(){
    if(!(d||a||back))continue
    const bs=[...$('netExit').querySelectorAll('button')].filter(b=>!b.disabled&&b.getClientRects().length),sel=bs.indexOf(document.activeElement)
    if(back){$('netStay').click();return}
-   if(d)bs[(sel<0?0:(sel+Math.sign(d)+bs.length)%bs.length)]?.focus()
+   if(d)navPick(bs,document.activeElement,d)?.focus()
    else if(a)(bs[sel]||bs[0])?.click()
    return
   }
@@ -13237,7 +13266,7 @@ function handlePads(){
   const {now,edge}=pads[i],d=edge('dir')?now.dir:0,a=edge('pick'),back=edge('back')
   if(castPhase==='online'){
    if(NET.page==='room'&&NET.step==='chars'&&(d||a)){if(d)netChoose(Math.abs(d)===1?d:Math.sign(d)*8);else $('netOk').click()}
-   else if(d||a||back)netNavigate(Math.sign(d),a,back)
+   else if(d||a||back)netNavigate(Math.abs(d)===1?Math.sign(d):2*Math.sign(d),a,back)
    return
   }
   if(introOpen&&!castPhase&&!paused&&!$('panel').open&&!$('helpBox').open){
@@ -13248,7 +13277,7 @@ function handlePads(){
   if($('helpBox').open||paused||$('panel').open||castPhase==='title'){
    if(paused&&$('upgrades')&&$('panel').open){
     if(back||edge('pause'))cancelUpgrade()
-    if(a&&!d&&!back&&document.activeElement?.matches('#upgrades button')){
+    if(edge('work')&&!d&&!back&&document.activeElement?.matches('#upgrades button')){
      startUpgrade(document.activeElement,'pad:'+i);return
     }
    }
@@ -13494,27 +13523,32 @@ let tut=null
 const tutSeen={}
 const tutRank=()=>layout?0:driving?1:stopped?2:3
 const tutSteps=[
- {max:0,t:l=>'移動：'+l[0]+' で歩いてみよう',ok:()=>{const p=players[0];return Math.hypot(p.x-tut.x,p.z-tut.z)>2.5}},
- {max:0,t:l=>'「おまかせ配置」で器具を並べ、'+l[4]+' を長押しして出発しよう',ok:()=>!layout},
- {max:1,t:l=>'走行中。窓口のお店で '+l[1]+' を長押しすると買い物できる。到着を待とう',ok:()=>!layout&&!driving},
- {max:2,t:l=>'冷蔵庫の前で '+l[1]+' を押し、チーズを取ろう',ok:()=>tutSeen.pickup},
- {max:2,t:l=>'チーズをまな板に置き、'+l[2]+' を長押しして切ろう',ok:()=>tutSeen.cut},
- {max:2,t:l=>'切ったチーズをフライパンに置いて、焼けるのを待とう',ok:()=>tutSeen.done},
- {max:2,t:l=>'シンクで皿を取り、焼けたチーズを皿に移そう（'+l[1]+'）',ok:()=>players[0].item?.state==='皿'},
- {max:2,t:l=>'皿を持ったまま '+l[4]+' を長押しして営業を始めよう',ok:()=>tutRank()===3},
- {max:3,t:l=>'列のお客さんの近くで '+l[1]+' を押して席へ案内し、料理を '+l[1]+' で提供しよう',ok:()=>tutSeen.serve},
- {max:3,t:()=>'完成！　あとは自由に遊ぼう。タイトルの「最初から」で本編を始められる',ok:()=>tutBoxAge()>7}
+ {g:1,max:0,t:l=>'移動：'+l[0]+' で歩いてみよう',ok:()=>{const p=players[0];return Math.hypot(p.x-tut.x,p.z-tut.z)>2.5}},
+ {g:2,max:0,t:l=>'器具をトラックの中に並べて、'+l[pads.length?2:4]+' を長押しして出発しよう',ok:()=>!layout},
+ {g:2,max:1,t:l=>'走行中。窓口のお店で '+l[1]+' を長押しすると買い物できる。到着を待とう',ok:()=>!layout&&!driving},
+ {g:3,max:2,t:l=>'冷蔵庫の前で '+l[1]+' を押し、チーズを取ろう',ok:()=>tutSeen.pickup},
+ {g:3,max:2,t:l=>'チーズをまな板に置き、'+l[2]+' を長押しして切ろう',ok:()=>tutSeen.cut},
+ {g:3,max:2,t:l=>'切ったチーズをフライパンに置いて、焼けるのを待とう',ok:()=>tutSeen.done},
+ {g:3,max:2,t:l=>'シンクで皿を取り、焼けたチーズを皿に移そう（'+l[1]+'）',ok:()=>players[0].item?.state==='皿'},
+ {g:3,max:2,t:l=>'皿を持ったまま '+l[4]+' を長押しして営業を始めよう',ok:()=>tutRank()===3},
+ {g:4,max:3,t:l=>'列のお客さんの近くで '+l[1]+' を押して席へ案内し、料理を '+l[1]+' で提供しよう',ok:()=>tutSeen.serve},
+ {g:0,max:3,t:()=>'完成！　あとは自由に遊ぼう。タイトルの「最初から」で本編を始められる',ok:()=>tutBoxAge()>7}
 ]
 let tutStamp=0
 const tutBoxAge=()=>(performance.now()-tutStamp)/1000
 function tutEnter(){tut.x=players[0].x;tut.z=players[0].z;for(const k in tutSeen)delete tutSeen[k];tutStamp=performance.now()}
 function tutHide(){$('tutBox')?.remove()}
+function tutOk(){
+ document.querySelector('.tutOk')?.remove()
+ const d=document.createElement('div');d.className='tutOk';d.textContent='OK！';document.body.append(d);setTimeout(()=>d.remove(),1300)
+ cue('serve')
+}
 function tutTick(){
  if(!tut||castPhase||paused||!players.length){return}
  if(tut.i===undefined||tut.i<0)return
  if(!tut.began){tut.began=true;tut.i=0;tutEnter()}
  let step=tutSteps[tut.i]
- while(step&&(tutRank()>step.max||step.ok())){tut.i++;tutEnter();step=tutSteps[tut.i]}
+ while(step&&(tutRank()>step.max||step.ok())){const g=step.g;tut.i++;tutEnter();step=tutSteps[tut.i];if(g&&(!step||step.g!==g))tutOk()}
  if(!step){tut=null;tutHide();return}
  let box=$('tutBox')
  if(!box){
@@ -13523,8 +13557,9 @@ function tutTick(){
   box.querySelector('button').onclick=()=>{tut=null;tutHide()}
   document.body.append(box)
  }
- if(tut.base===undefined)tut.base=tut.i
- box.querySelector('b').textContent=(tut.i-tut.base+1)+' / '+(tutSteps.length-tut.base)
+ // 番号は、ひとまとまりの説明の中で数える
+ const group=tutSteps.filter(o=>o.g===step.g),count=box.querySelector('b')
+ count.hidden=!step.g;count.textContent=(group.indexOf(step)+1)+' / '+group.length
  const text=step.t(labelFor(0))
  if(box.querySelector('span').textContent!==text)box.querySelector('span').textContent=text
 }
@@ -13725,7 +13760,7 @@ function confirmChef(i){
  last=performance.now()
 }
 function castKey(code){
- if(castPhase==='title'){if(['Enter','Space','KeyE','Slash'].includes(code))menuPress(0,true);else if(['KeyA','KeyD','ArrowLeft','ArrowRight'].includes(code))menuPress(['KeyA','ArrowLeft'].includes(code)?-1:1);else if(/^Digit[1-4]$/.test(code))selectChefs(+code.slice(-1));return}
+ if(castPhase==='title'){if(['Enter','Space','KeyE','Slash'].includes(code))menuPress(0,true);else if(['KeyA','KeyD','ArrowLeft','ArrowRight'].includes(code))menuPress(['KeyA','ArrowLeft'].includes(code)?-1:1);else if(['KeyW','ArrowUp','KeyS','ArrowDown'].includes(code))menuPress(['KeyW','ArrowUp'].includes(code)?-2:2);else if(/^Digit[1-4]$/.test(code))selectChefs(+code.slice(-1));return}
  if(castPhase==='town'){
   const ids=Object.keys(RULES),n=ids.length,i=ids.indexOf(townChoice)
   const step=['KeyA','ArrowLeft'].includes(code)?-1:['KeyD','ArrowRight'].includes(code)?1:['KeyW','ArrowUp'].includes(code)?-3:['KeyS','ArrowDown'].includes(code)?3:0
@@ -13878,7 +13913,7 @@ function netRoom(){
  let body='<div class="roomMeta"></div><div class="netSeats"></div>',action=''
  if(step==='lobby')action=host?'<button class="primary" id="netGo">キャラ選択へ（みんなで選ぶ）</button>':'<span>ホストが始めるのを待っています</span>'
  if(step==='chars'){
-  body='<div class="roomMeta"></div><div class="animalGrid" id="netGrid"></div><div class="skillNote"></div><div class="netSeats pickSeats"></div>'
+  body='<div class="roomMeta"></div><div class="animalGrid" id="netGrid"></div><div class="netSeats pickSeats"></div>'
   action='<button class="primary" id="netOk">'+(team[mine].ok?'✓ 決定済み（押すと選び直し）':'決定')+'</button>'
  }
  if(step==='town'){
@@ -13910,21 +13945,17 @@ function netRoom(){
    c.onclick=()=>netPick(k)
    $('netGrid').append(c)
   })
-  // マウスを乗せた動物のスキルを先に確かめられる
-  const note=k=>{const u=CFG.skills[k];document.querySelector('.skillNote').innerHTML='<b>'+animals[k].name+'　'+u.icon+' '+u.name+'</b>　'+u.desc+'　<small>効果 '+u.dur+'秒・待ち '+u.cd+'秒</small>'}
-  note(team[mine].animal)
-  ;[...$('netGrid').children].forEach((c,k)=>{c.onmouseenter=()=>note(k);c.onmouseleave=()=>note(team[mine].animal)})
   $('netOk').onclick=()=>netReady(!NET.team[NET.me].ok)
  }
  if(step==='town'&&host){
   const towns=[...document.querySelectorAll('.pickTown button')]
   const drawRun=()=>{
    const box=$('pickRun'),d=saves[NET.town]
-   NET.resume=!!d&&NET.wantResume!==false;box.hidden=!d
+   NET.resume=!!d&&NET.wantResume!==false;box.style.visibility=d?'':'hidden'
    if(!d)return box.replaceChildren()
-   box.replaceChildren(...[['はじめから',false],['続きから（1-'+d.stage+'）',true]].map(([text,v])=>{const b=document.createElement('button');b.type='button';b.textContent=text;b.setAttribute('aria-pressed',String(v===NET.resume));b.onclick=()=>{NET.wantResume=v;drawRun()};return b}))
+   box.replaceChildren(...[['はじめから',false],['続きから（1-'+d.stage+'）',true]].map(([text,v])=>{const b=document.createElement('button');b.type='button';b.textContent=text;b.setAttribute('aria-pressed',String(v===NET.resume));b.id=v?'runResume':'runNew';b.onclick=()=>{NET.wantResume=v;drawRun();$('netStart').focus({preventScroll:true})};return b}))
   }
-  towns.forEach(b=>b.onclick=()=>{NET.town=b.dataset.town;towns.forEach(el=>el.setAttribute('aria-pressed',String(el===b)));drawRun()})
+  towns.forEach(b=>{b.id='town_'+b.dataset.town;b.onclick=()=>{NET.town=b.dataset.town;towns.forEach(el=>el.setAttribute('aria-pressed',String(el===b)));drawRun();($('runNew')||$('netStart')).focus({preventScroll:true})}})
   drawRun()
   $('netStart').onclick=netStart
  }
@@ -13951,7 +13982,7 @@ function netKey(e){
  if(e.code==='Escape'){e.preventDefault();$('netBack')?.click();return}
  if(e.target.tagName==='INPUT'||e.key==='Tab')return
  const d=['ArrowLeft','KeyA','ArrowUp','KeyW'].includes(e.code)?-1:['ArrowRight','KeyD','ArrowDown','KeyS'].includes(e.code)?1:0
- if(d){e.preventDefault();if(NET.page==='room'&&NET.step==='chars')netChoose(/Up|Down|Key[WS]/.test(e.code)?d*8:d);else netNavigate(d,false)}
+ if(d){e.preventDefault();if(NET.page==='room'&&NET.step==='chars')netChoose(/Up|Down|Key[WS]/.test(e.code)?d*8:d);else netNavigate(/Up|Down|Key[WS]/.test(e.code)?d*2:d,false)}
  else if(['Enter','Space','KeyE'].includes(e.code)&&e.target.tagName!=='BUTTON'){
   if(NET.page==='room'&&NET.step==='chars'){e.preventDefault();if(!e.repeat)$('netOk').click();return}
   e.preventDefault();if(!e.repeat)netNavigate(0,true)
@@ -13961,7 +13992,7 @@ function netNavigate(dir,ok,back){
  if(back){$('netBack')?.click();return}
  const opts=[...$('netView').querySelectorAll('button:not(:disabled)')]
  const i=opts.indexOf(document.activeElement)
- if(dir&&opts.length)opts[i<0?0:(i+dir+opts.length)%opts.length].focus()
+ if(dir&&opts.length)navPick(opts,document.activeElement,dir).focus()
  if(ok)(opts[i]||$('netStart')||opts.find(b=>b.classList.contains('primary'))||opts[0])?.click()
 }
 // PeerJSの確実な順序付きチャンネル。送受信量はUTF-8のゲームデータのみ。

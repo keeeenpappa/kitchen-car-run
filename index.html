@@ -799,7 +799,7 @@ const EQUIP={
   trash:{n:'ゴミ箱',e:'🗑️',price:10,rareOnly:true,pro:{n:'リサイクル箱',d:'捨てた食材の80%がお金になる'}},
   table:{n:'テーブル',e:'🪑',price:12,outside:true,pro:{n:'くつろぎテーブル',d:'お客さんの我慢ゲージがゆっくり減る（×0.7）'}},
   teapot:{n:'癒しのティーポット',e:'🫖',price:20,noShop:true},
-  bench:{n:'ひとやすみベンチ',e:'🛋️',price:20,noShop:true},
+  bench:{n:'しゃっきりベンチ',e:'🛋️',price:20,noShop:true},
   vault:{n:'保管ボックス',e:'🗄️',price:20,noShop:true},
   oven:{n:'オーブン',e:'🧱',price:25,rareOnly:true,pro:{n:'強火オーブン',d:'焼く時間 -40%'}},   // the plain oven comes with the kit; only the ★ one is sold (rare)
   warmer:{n:'ウォーマー',e:'🪟',price:20,noShop:true},
@@ -839,7 +839,7 @@ const upTotal=o=>o&&o.ups?Object.values(o.ups).reduce((a,b)=>a+b,0):0;
 const canCap=it=>S.up.canCap+(it.bonus||0)+2*upN(it,'can');
 const basketCap=it=>S.up.basketCap+(it.bonus||0)+2*upN(it,'basket');
 const PRO_ONLY=['board','stove','planter'];
-const BENCH_P=0.1, BENCH_CD=3, VAULT_P=0.12, VAULT_MAX=3;   /* ひとやすみベンチ: 2 tiles outside, 2 chefs, skill cooldown x3 while sitting / 保管ボックス: 3 cooked foods or dishes, kept between towns */
+const BENCH_P=0.1, BENCH_CD=3, VAULT_P=0.12, VAULT_MAX=3;   /* しゃっきりベンチ: 2 tiles outside, 2 chefs, skill cooldown x3 while sitting / 保管ボックス: 3 cooked foods or dishes, kept between towns */
 const TEA_P=0.1, TEA_MUL=0.85, TEA_R=3, TBL_MUL=0.7;   /* 癒しのティーポット: seated customers within 3 tiles lose patience x0.85 / ★くつろぎテーブル: x0.7 at that table (both can add up) */
 const warpOut=()=>[QX-1,QY-1];   /* the warp gate's exit: diagonally up-left of the start of the waiting line */
 const RARE_P=0.5, LUCKY_P=0.08, LUCKY_T=2, WARP_P=0.08, FAST_MUL=1.3, WARP_CD=3, WARP_HOLD=1;   /* WARP_HOLD: seconds standing on the gate before it sends the chef */   /* ★足速カウンター speed; the warp gate's fixed exit (one tile left of the first spot of the line) and wait */
@@ -2598,7 +2598,7 @@ function warmTake(p,c,i){
   sfx('pick');
 }
 const vaultName=it=>it.kind==='plate'?(matchRecipe(it.items)?RECIPES[matchRecipe(it.items)].n:'盛り合わせ'):(ING[it.id]?ING[it.id].n:'');
-// ---------- ひとやすみベンチ: sit on one of its 2 tiles in a town; the skill cooldown runs BENCH_CD x faster ----------
+// ---------- しゃっきりベンチ: sit on one of its 2 tiles in a town; the skill cooldown runs BENCH_CD x faster ----------
 function sitBench(p,c,tx,ty){
   if(S.phase!=='stop'){say(p,'ベンチは町で休める');return}
   if(S.players.some(q=>q.bn&&q.bn.tx===tx&&q.bn.ty===ty)){say(p,'ここは使用中');return}

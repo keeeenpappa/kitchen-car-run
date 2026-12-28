@@ -108,7 +108,7 @@ const CFG = {
  steps:[
  'チーズを切る → フライパン → 皿<br>ソーセージ → 鍋 → 皿',
  '道中で種を買い、種まき・水やり<br>いちごを切る ＋ 牛乳 → ジューサー → 皿',
- 'いちごを切る ＋ 畜舎のヨーグルト → 皿',
+ 'いちごを切る ＋ 仕入れ小屋のヨーグルト → 皿',
  '牛乳 ＋ 小麦粉 → ミキサーで白ソース<br>鍋でボイルしたソーセージと皿に盛る',
  'ミキサーのボウル → シンクで水を汲む<br>水 ＋ 小麦粉 → ミキサー → オーブン<br>パン・切って焼いた肉・切ったチーズを皿へ'
  ],
@@ -158,7 +158,7 @@ const CFG = {
    {name:'釣り堀',type:'pond',loot:[4,5],x:MAP.gatherX[0],z:MAP.gatherZ[0]},
    {name:'木',type:'tree',loot:[6,11],x:MAP.gatherX[1],z:MAP.gatherZ[1]},
    {name:'原木',type:'log',loot:[7],x:MAP.gatherX[2],z:MAP.gatherZ[2]},
-   {name:'畜舎',type:'barn',loot:[12],x:MAP.gatherX[3],z:MAP.gatherZ[3]},
+   {name:'仕入れ小屋',type:'barn',loot:[12],x:MAP.gatherX[3],z:MAP.gatherZ[3]},
    {name:'畑',type:'field',loot:[9,10],x:MAP.gatherX[4],z:MAP.gatherZ[4]},
    {name:'岩場',type:'rock',loot:[],x:MAP.gatherX[5],z:MAP.gatherZ[5]}
   ],
@@ -7221,7 +7221,7 @@ function layoutStatus(){
 }
 function showHolds(){
  if(touch.enabled&&devices[0]==='touch')return touch.holds()
- let content=players.map((p,i)=>'<span style="--fill:'+100*p.hold/CFG.layoutHold+'%">'+(i+1)+'P '+(p.away?'切断':p.ready?'準備完了':localControl(i)?labelFor(i)[4]:'待ち')+'</span>').join('')
+ let content=players.map((p,i)=>p.gone?'':'<span style="--fill:'+100*p.hold/CFG.layoutHold+'%">'+(i+1)+'P '+(p.away?'切断':p.ready?'準備完了':localControl(i)?labelFor(i)[4]:'待ち')+'</span>').join('')
  if($('holds').innerHTML!==content)$('holds').innerHTML=content
 }
 function layoutReady(p,down,dt){
@@ -7358,6 +7358,9 @@ function draw(){
  skillFx(p,players.indexOf(p))
  basketTag(p,players.indexOf(p))
  speechAt(p)
+ p.g.visible=!p.gone;p.label.style.display=p.gone?'none':''
+ if(p.badge)p.badge.style.display=p.gone?'none':''
+ if(p.gone){if(p.cursor)p.cursor.visible=false;if(p.dropCursor)p.dropCursor.visible=false}
  }
  if(NET.drops.length||dropViews.size)drawDrops()
  if(typeof effects==="function")effects();twinSail.rotation.z=sails.rotation.z;showIntake();cabGuide();drawPatio();displayMenus();extraDraw();refreshSide();renderer.render(scene,cam)
@@ -7441,6 +7444,7 @@ const touch=(()=>{
   buttons.forEach((btn,i)=>{
    const p=players[i],label=(i+1)+'P '+(p.away?'切断':p.ready?'✓':i===myIndex()?'出発':online()?'待ち':labelFor(i)[4])
    if(btn.textContent!==label)btn.textContent=label
+   btn.hidden=!!p.gone
    btn.style.setProperty('--fill',100*p.hold/CFG.layoutHold+'%')
   })
  }
@@ -8317,7 +8321,7 @@ const RULES={
   cutMsg:'チーズ・いちご・肉を切れます',
   mixMsg:j=>j?'切ったいちご＋牛乳':'小麦粉＋牛乳 または 小麦粉＋水',
   farm:{cow:3,chick:8},
-  bowl:true,base:[0,1,13,14],gatherMsg:'カゴを持って畜舎へ',
+  bowl:true,base:[0,1,13,14],gatherMsg:'カゴを持って仕入れ小屋へ',
   shopPush:(id,needsSeed,pick)=>id==='bread'?[13]:id==='meat'?[pick([14,0])]:id==='seed'?['seed']:id==='fruit'?[2,...(needsSeed?['seed']:[])]:[]
  },
  onsen:{
@@ -9751,7 +9755,7 @@ const netHints=[
  '売り切れです',
  '燃料は満タンです',
  '⛽ ガス欠！　給油するまでゆっくり走行',
- 'カゴを持って畜舎へ',
+ 'カゴを持って仕入れ小屋へ',
  '在庫がありません',
  '営業をやり直します',
  '営業開始時から再開しました',
@@ -10591,6 +10595,7 @@ function showReady(){
  players.forEach((p,i)=>{
  p.readyBtn.textContent=(i+1)+'P '+(p.away?'切断':p.ready?'✓ OK':localControl(i)?labelFor(i)[4]:'待ち')
  p.readyBtn.classList.toggle('yes',p.ready)
+ p.readyBtn.hidden=!!p.gone
  })
 }
 function toggleReady(p){
@@ -14362,7 +14367,7 @@ function netState(){
  }
  players.forEach((p,i)=>{
   data['x'+i]=[netRound(p.x),netRound(p.z),netRound(p.dx),netRound(p.dz),+p.out,+!!p.seat]
-  data['p'+i]=[p.animal,p.perks,netFood(p.item),p.pouch.map(netFood),p.selectPocket,p.remaining,p.menu||false,p.choice,p.confirm,!!p.ready,!!p.down,!!p.away]
+  data['p'+i]=[p.animal,p.perks,netFood(p.item),p.pouch.map(netFood),p.selectPocket,p.remaining,p.menu||false,p.choice,p.confirm,!!p.ready,!!p.down,!!p.away,!!p.gone]
   data['v'+i]=[netRound(p.hold),netRound(p.cool),netRound(p.skillLeft),netRound(p.washing),netRound(p.buyTime),netRound(p.fillTime),p.speechLeft>0?netSkillLines.indexOf(p.speech):-1]
   if(p.task){
    const {s:spot,...task}=p.task
@@ -14532,7 +14537,8 @@ function netApply(data,changed,now){
  gardens.forEach((o,i)=>{[o.phase,o.left,o.crop,o.growth,o.splashUntil]=data['w'+i]})
  players.forEach((p,i)=>{
   const [x,z,dx,dz,out,seat]=data['x'+i]
-  const [animal,perks,item,pouch,selectPocket,remaining,menu,choice,confirm,ready,down,away]=data['p'+i]
+  const [animal,perks,item,pouch,selectPocket,remaining,menu,choice,confirm,ready,down,away,gone]=data['p'+i]
+   players[i].gone=gone
   const [hold,cool,skillLeft,washing,buyTime,fillTime,line]=data['v'+i]
   if(change||!!out!==p.out||!!seat!==!!p.seat||Math.hypot(x-p.x,z-p.z)>1.65||away||paused){p.x=x;p.z=z}
   p.aim={x,z,dx,dz};p.dx=dx;p.dz=dz
@@ -14649,6 +14655,8 @@ function netDrop(q,i){
  q.control=q.buy=null
  if(!p)return
  p.away=true
+ p.gone=!q.token;clearTimeout(q.goneTimer)
+ if(!p.gone)q.goneTimer=setTimeout(()=>{if(p.away&&NET.team[i]===q){p.gone=true;if(stopped)showReady()}},60000)
  if(p.guide){p.guide.leader=null;p.guide=null;seatGuests()}
  for(const c of queue)if(c.charmed===p)c.charmed=null
  leaveDriverSeat(p);netDropItem(p);emptyPouch(p)
@@ -14668,7 +14676,8 @@ function netDrop(q,i){
 }
 function netReturn(q,i){
  q.control=q.buy=null
- players[i].away=false
+ clearTimeout(q.goneTimer)
+ players[i].away=false;players[i].gone=false
  if(draft?.open)positionCursors()
  if(stopped)showReady()
 }

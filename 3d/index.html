@@ -12099,8 +12099,9 @@ function showGuestTargets(){
 }
 function guideStart(p,c){
  if(!canGuideWith(p.item))return say('手を空けてから案内してください')
- if(tables.filter(availableSeat).length<=queue.filter(q=>q.leader).length)
-  return say(tables.some(t=>t.dirty)?'汚れた皿を回収してください':'空席がありません')
+ // 公開版と同じ：汚れた皿が残っていても連れ出せる（席に着かせる前に皿を拾う）。全部の席に客がいる時だけ断る
+ if(tables.filter(t=>t.placed&&!queue.some(q=>q.table===t)).length<=queue.filter(q=>q.leader).length)
+  return say('空席がありません')
  p.guide=c;c.leader=p;c.charmed=false;c.path=[[p.x,p.z]]
  seatGuests()
  cue('guide',players.indexOf(p))

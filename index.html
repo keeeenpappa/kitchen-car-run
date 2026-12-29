@@ -788,7 +788,7 @@ const EQUIP={
   stove:{n:'コンロ',e:'🔥',price:30,pro:{n:'強火コンロ',d:'焼く時間 -40%'}},
   blender:{n:'ミキサー',e:'🌀',price:25,rareOnly:true,pro:{n:'高速ミキサー',d:'ミキサー時間 -50%'}},
   juicer:{n:'ジューサー',e:'🍹',price:25,rareOnly:true,pro:{n:'高速ジューサー',d:'ジューサー時間 -50%'}},
-  counter:{n:'カウンター',e:'🟫',price:8,rareOnly:true,pros:[{n:'お手伝いカウンター',d:'隣接する器具の効率が少し上がる（作業 -15%・菜園 ×1.15倍）'},{n:'持ち越しカウンター',d:'（廃止）',gone:true},{n:'透過カウンター',d:'上を歩いて通れる。物も置ける'},{n:'足速カウンター',d:'まわり1マス内で歩く速さ ×1.3倍'},{n:'増し増しカウンター',d:'生の食材を置くと自動で10個まで増えていく。置いてある数が多いほど増えるのが速い。次の町へ持ち越せる'},{n:'ワープカウンター',d:'2個1組。上に置いた物が、1秒後にもう1つの方へ移る（どちらからでも）',gone:true}]},
+  counter:{n:'カウンター',e:'🟫',price:8,rareOnly:true,pros:[{n:'応援カウンター',d:'隣接する器具の効率が少し上がる（作業 -15%・菜園 ×1.15倍）'},{n:'持ち越しカウンター',d:'（廃止）',gone:true},{n:'透過カウンター',d:'上を歩いて通れる。物も置ける'},{n:'足速カウンター',d:'まわり1マス内で歩く速さ ×1.3倍'},{n:'増し増しカウンター',d:'生の食材を置くと自動で10個まで増えていく。置いてある数が多いほど増えるのが速い。次の町へ持ち越せる'},{n:'ワープカウンター',d:'2個1組。上に置いた物が、1秒後にもう1つの方へ移る（どちらからでも）',gone:true}]},
   warpc:{n:'ワープカウンター（2個1組）',e:'🔮',price:30,minNp:5},   /* sold at the equipment shop from 5 players; comes as a pair of counters (pro 6) joined by a number */
   sprinkler:{n:'自動スプリンクラー',e:'💦',price:25},
   drinks:{n:'ドリンクサーバー',e:'🧋',price:25},
@@ -859,12 +859,12 @@ function warpCheck(p){   /* stepping on a gate (only while stopped in a town) se
   float(p.x,p.y-0.5,'🌌','#d6c2ff');addBurst(p.x,p.y,0);p.x=to[0]+0.5;p.y=to[1]+0.5;addBurst(p.x,p.y,0);p.dx=0;p.dy=1;p.wpCD=WARP_CD;p.wpArr=true;sfx('mystery');float(p.x,p.y-0.6,'ワープ！','#d6c2ff')}
 const hasSt=st=>S.map.some(r=>r.some(c=>c.t===st||(c.item&&c.item.st===st)))||S.players.some(p=>p.hold&&p.hold.st===st)||S.pendingEquip.some(o=>o.id===st)||S.stored.some(o=>o.st===st);
 const hasWarp=()=>S.map.some(r=>r.some(c=>c.t==='warp'||(c.item&&c.item.st==='warp')))||S.players.some(p=>p.hold&&p.hold.st==='warp')||S.pendingEquip.some(o=>o.id==='warp')||S.stored.some(o=>o.st==='warp');
-const HELP_MUL=0.85;   /* お手伝いカウンター: a unit next to one works 15% faster (one counter's worth, never stacked) */
+const HELP_MUL=0.85;   /* 応援カウンター: a unit next to one works 15% faster (one counter's worth, never stacked) */
 const proMul=c=>(c.pro===1?(PRO_MUL[c.t]||1):1)*(c.help?HELP_MUL:1);
 /* a seated customer: ★くつろぎテーブル x0.7, 癒しのティーポット within 3 tiles x0.85 (only one teapot counts) */
 function seatMul(c){if(c.st!=='seat')return 1;const t=tile(c.tx,c.ty);let m=t&&t.t==='table'&&t.pro?TBL_MUL:1;
   if(S._tea&&S._tea.some(([x,y])=>Math.max(Math.abs(x-c.tx),Math.abs(y-c.ty))<=TEA_R))m*=TEA_MUL;return m}
-function helpRefresh(){   /* marks the units standing next to a ★お手伝いカウンター (run on host and guests alike) */
+function helpRefresh(){   /* marks the units standing next to a ★応援カウンター (run on host and guests alike) */
   if(!S||!S.map)return;S._sign=S.map.some(r=>r.some(c=>c.t==='sign'));
   S._tea=[];for(let y=7;y<GH;y++)for(let x=0;x<GW;x++)if(S.map[y][x].t==='teapot')S._tea.push([x,y]);
   for(let y=2;y<=6;y++)for(let x=2;x<=IX1;x++){const c=S.map[y][x];

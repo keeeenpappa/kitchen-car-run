@@ -7806,29 +7806,45 @@ function sideRuns(html){
   return runs;
 }
 // one box of the side panel; draw=false only measures. Returns its height
+// dish lines (name MK recipe) stay on one line: every recipe starts in the same column (the longest one just fits),
+// only a name that is too long for the room left of it is drawn smaller
+const SIDE_STP=0.85;   // the tool marks are drawn a little smaller than the food pictures
 function sideBox(runs,x0,top,w,pad,draw){
   const lh=17,gap=5,right=x0+w-pad;   // lh: a wrapped line, gap: extra space between separate lines (each dish)
   let x=x0+pad,y=top+pad+8,empty=true;
   ctx.textBaseline='middle';ctx.textAlign='left';
+  const chs=t=>t.split(/(\x02[^\x02]*\x02)/).flatMap(s=>!s?[]:s[0]===ITOK?[s]:graphemes(s));
+  const fontOf=(r,k)=>`${r.b?800:600} ${12*k}px ${FNT}`;
+  const icW=c=>c.startsWith(ITOK+'stp_')?17*SIDE_STP:17;
+  const widthOf=t=>chs(t).reduce((a,c)=>a+(c[0]===ITOK?icW(c):ctx.measureText(c).width),0);
+  const put=(c,r,k)=>{   // draw one picture or letter at x,y and move on
+    if(c[0]===ITOK){const key=c.slice(1,-1),im=fimg(key),z=(key.startsWith('stp_')?SIDE_STP:1)*k;if(im&&draw)ctx.drawImage(im,x-z,y-9*z,18*z,18*z);x+=icW(c)*k}
+    else{if(draw){ctx.fillStyle=c==='→'?'#ffd84a':r.c;ctx.fillText(c,x,y)}x+=ctx.measureText(c).width}};
+  const tails=runs.filter(r=>r&&r.t.includes(MK)).map(r=>{ctx.font=fontOf(r,1);return widthOf(r.t.slice(r.t.indexOf(MK)+1))});
+  const col=tails.length?Math.max(x0+pad+80,right-Math.max(...tails)):0;
   for(const r of runs){
     if(!r){if(!empty){y+=lh+gap;empty=true}x=x0+pad;continue}
-    ctx.font=`${r.b?800:600} 12px ${FNT}`;ctx.fillStyle=r.c;
-    const chs=t=>t.split(/([^]+)/).flatMap(x=>x[0]===ITOK?[x]:graphemes(x));
-    let tt=r.t;   // a dish line 'name MK (recipe)': the recipe is never cut in the middle - if it does not fit on the name's line, it goes on the next line
-    {const i=tt.indexOf(MK);if(i>=0){const hd=tt.slice(0,i),tl=tt.slice(i+1),wd=t=>chs(t).reduce((a,c)=>a+(c[0]===ITOK?17:ctx.measureText(c).width),0);tt=wd(hd)+wd(tl)<=right-x?hd+tl:hd+NL+tl}}
-    for(const ch of chs(tt)){
-      if(ch===NL){y+=lh;x=x0+pad+8;empty=false;continue}
-      if(ch[0]===ITOK){const im=fimg(ch.slice(1,-1)),cw=17;if(x+cw>right){y+=lh;x=x0+pad+8}if(im&&draw)ctx.drawImage(im,x-1,y-9,18,18);x+=cw;empty=false;continue}
-      if(empty&&ch===' ')continue;
-      const cw=ctx.measureText(ch).width;
+    ctx.font=fontOf(r,1);ctx.fillStyle=r.c;
+    const i=r.t.indexOf(MK);
+    if(i>=0){
+      const head=chs(r.t.slice(0,i)),tail=r.t.slice(i+1),tw=widthOf(tail);
+      const textW=head.reduce((a,c)=>a+(c[0]===ITOK?0:ctx.measureText(c).width),0),room=col-4-x-head.reduce((a,c)=>a+(c[0]===ITOK?17:0),0);
+      const nk=Math.min(1,room/textW);
+      for(const c of head){if(c[0]===ITOK){ctx.font=fontOf(r,1);put(c,r,1)}else{ctx.font=fontOf(r,nk);put(c,r,1)}}
+      x=col;const tk=Math.min(1,(right-col)/tw);ctx.font=fontOf(r,tk);
+      for(const c of chs(tail))put(c,r,tk);
+      empty=false;continue}
+    for(const c of chs(r.t)){
+      if(empty&&c===' ')continue;
+      const cw=c[0]===ITOK?icW(c):ctx.measureText(c).width;
       if(x+cw>right){y+=lh;x=x0+pad+8}
-      if(draw)ctx.fillText(ch,x,y);x+=cw;empty=false}
+      put(c,r,1);empty=false}
   }
   return (empty?y-lh-gap:y)-top+8+pad;
 }
 function drawSidePanel(px,py,pw,phh){
   const boxes=(S.sideBoxes||[]).filter(h=>h&&h.replace(/<[^>]*>|　/g,'').trim()).map(sideRuns);if(!boxes.length)return;
-  const x0=px!=null?px:18.2*T,y0=py!=null?py:2.25*T,w=pw!=null?pw:GW*T-x0-8,pad=9,space=6;
+  const x0=px!=null?px:17.55*T,y0=py!=null?py:2.25*T,w=pw!=null?pw:GW*T-x0-8,pad=9,space=6;
   const maxB=phh!=null?y0+phh:(VH-boardHt())*T/1.2-4;
   ctx.save();
   const hs=boxes.map(r=>sideBox(r,x0,y0,w,pad,false)),total=hs.reduce((a,h)=>a+h+space,-space);
@@ -7946,9 +7962,12 @@ function renderHud(){
   let info='',recLen=0;
   const SIC={chop:'stp_chop',cook:'stp_cook',blend:'stp_blend'};   // knife / frying pan or pot / swirl, side by side: no words, no arrows
   const stepTxt=i0=>{const i=rid(i0),sic=ING[i].steps.slice(0,rstep(i0)).map(s=>ITOK+(s==='cook'?'stp_'+rhow(i0):s==='blend'&&ING[i].mix&&mixOf(i).m==='juicer'?'stp_juice':SIC[s])+ITOK).join('');return ING[i].mix?mixOf(i).in.map(x=>itok(x)).join('')+sic:itok(i)+sic};
+  // one dish in the side text: icon name MK recipe (the recipe starts in one column, see sideBox); a mixed prep shows what it becomes
+  const madeTxt=i0=>{const i=rid(i0);return ING[i].mix&&mixOf(i).m!=='juicer'&&rstep(i0)>0?'→'+ITOK+ingKey(i,rstep(i0))+ITOK:''};
+  const recTxt=r=>RECIPES[r].ings.map(x=>stepTxt(x)+madeTxt(x)).join('+');
   if(tw&&(S.phase==='drive'||S.phase==='stop')){
-    info+=(S.phase==='drive'?`<b style="color:#7fd893">次の町：${tw.e} ${tw.n}</b>　`:'')+`${tw.menu.map(r=>dtok(r)+RECIPES[r].n+MK+'（'+RECIPES[r].ings.map(stepTxt).join(' ＋ ')+'）').join('　')}<br>`;
-    if(regDish())info+=`常連：${dtok(regDish())}${RECIPES[regDish()].n}${MK}（${RECIPES[regDish()].ings.map(stepTxt).join(' ＋ ')}）<br>`;
+    info+=(S.phase==='drive'?`<b style="color:#7fd893">次の町：${tw.e} ${tw.n}</b>　`:'')+`${tw.menu.map(r=>dtok(r)+RECIPES[r].n+MK+recTxt(r)).join('　')}<br>`;
+    if(regDish())info+=`常連：${dtok(regDish())}${RECIPES[regDish()].n}${MK}${recTxt(regDish())}<br>`;
     recLen=info.length;
     if(S.phase==='drive'){
       const ahead=S.shops.filter(s=>s.x+2+WMARGIN>3.5);
@@ -7956,7 +7975,7 @@ function renderHud(){
     }
   }
   // three boxes down the right side: the recipes, the power-ups, then what the unit you hold / face does
-  if(S.phase==='layout'&&S.next&&!S.tut)info='<b style="color:#7fd6d1">'+(MODE==='normal'?'次のステージのレシピ':'次の町のレシピ')+'</b>　'+S.next.menu.map(r=>dtok(r)+RECIPES[r].n+MK+'（'+RECIPES[r].ings.map(stepTxt).join(' ＋ ')+'）').join('　');
+  if(S.phase==='layout'&&S.next&&!S.tut)info='<b style="color:#7fd6d1">'+(MODE==='normal'?'次のステージのレシピ':'次の町のレシピ')+'</b>　'+S.next.menu.map(r=>dtok(r)+RECIPES[r].n+MK+recTxt(r)).join('　');
   let ups='';
   // power-ups in the side panel: icon + the total effect only (full text is on the pick screen)
   {const pc=v=>Math.round(v*100),up=x=>'+'+pc(x-1)+'%',dn=x=>'-'+pc(1-x)+'%',ok=(S.phase==='drive'||S.phase==='stop'||S.phase==='layout');

@@ -4,7 +4,7 @@
 const truckPaint={body:0xffc425,top:0xffda48,lower:0xf3a514}
 const MAP={
  truckScale:1.44, width:36, left:-12, cab:3, lastTable:26, queueFrom:27, queueTo:35, queueZ:4.32, queueHalf:1,
- market:1.15, marketScale:1.25, gatherX:[14.4,18.5,14.4,18.5,22.6,22.6], gatherZ:[7.92,7.92,11.81,11.81,7.92,11.81], truckShift:1.44, tableLeft:-7.14, tableRight:11.58, tableColumns:13, autoTables:[3,7,11], parkedHeight:20.65,
+ market:-.85, marketScale:1.55, gatherX:[14.3,18.8,14.3,18.8,23.2,23.2], gatherZ:[7.2,7.2,11.95,11.95,7.2,11.95], truckShift:1.44, tableLeft:-7.14, tableRight:11.58, tableColumns:13, autoTables:[3,7,11], parkedHeight:20.65,
  teams:{
   upTo4:{truck:12,slots:5,gap:1.85},
   upTo6:{truck:16,slots:6,gap:1},
@@ -989,7 +989,7 @@ footer{display:none!important}main{bottom:0!important}
 #sideHud .dishGrid .dishArt img{object-position:left center}
 
 /* スキル・牧場の演出 */
-#world .tag.skMark{padding:0;background:none;box-shadow:none;width:2.1em;height:2.1em;transform:translate(1.2em,-100%);z-index:3}
+#world .tag.skMark{padding:0;background:none;box-shadow:none;width:2.1em;height:2.1em;transform:translate(1.2em,-100%);z-index:0}
 #world .tag.skMark canvas{width:100%;height:100%;display:block}
 #world .tag.skMark[hidden]{display:none}
 .skillPop{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:.2em;pointer-events:none;z-index:8;animation:skillPop 1.1s ease-out forwards;font-size:clamp(11px,1.2vw,22px)}
@@ -1222,6 +1222,7 @@ dialog#panel:has(.skillSide) #detail{grid-template-columns:minmax(0,22em) 15em;j
 dialog#panel:has(.skillSide) #detail>button{white-space:normal;width:100%;margin-left:0;margin-right:0;text-align:left;padding-left:1.1em}
 dialog#panel:has(.skillSide) #resume,dialog#panel:has(.skillSide) #reset{align-self:center;box-sizing:border-box;width:min(22em,calc(100% - 16em));margin-left:0;margin-right:0;text-align:left;padding-left:1.1em;transform:translateX(-8em)}
 </style>
+<style>#zoomBtn:disabled{opacity:.4;cursor:default}body #stockBar:not(.onRoad){left:0;right:0;bottom:0;transform:none;width:auto;max-width:none;height:6vh;box-sizing:border-box;padding:0 .8em;border-radius:0;border-top:2px solid #1a2a30;flex-wrap:nowrap;align-content:center;overflow:hidden;background:#173e36}#world.hasStock{bottom:6vh!important}#world.hasStock.hasBoard{bottom:19vh!important}#world.hasStock{overflow:visible!important}#world.hasStock #stockBar:not(.onRoad){bottom:-6vh;z-index:6}body #world #world .tag.spotTag,body #world #world .tag.spotName{font-size:clamp(10px,min(.9vw,1.7vh),16px);line-height:1.15;padding:.1em .5em}:where(#world) .tag{z-index:1}#world .tag.basketTag{gap:.14em}body #world #world .tag.skMark,body #world.parked .tag.skMark:not(.pickTag):not(.garden):not(.tableNo){padding:0;line-height:0}#world .tag.basketTag .foodPic img{margin:0 -.1em}</style>
 <div id="casting"><div>
 <div class="brand">ドコドコ・キッチンカー　／　牧場の町</div>
 <h1 id="castTitle">何人で遊ぶ？</h1>
@@ -6761,12 +6762,11 @@ for(let j=-1;j<=1;j++)box(gate,0xa96239,j*.28,.45,.101,.27,.824,.062)
 for(let h of [.12,.8])box(gate,0x834325,0,h,.14,.87,.106,.045)
 ball(gate,0xffcb4f,.29,.48,.19,.12,.12,.11)
 box(threshold,0xfffdf3,0,.034,door.z,1,.055,1)
-box(threshold,0xfffdf3,0,.03,2.676,.94,.06,.38)
-box(threshold,0xfffdf3,0,yard.y+.048,door.outerZ,1,.054,1)
-for(let j=0;j<CFG.stairs.count;j++)box(threshold,0xf6d59f,0,-.13+j*yard.y/CFG.stairs.count,CFG.stairs.start+(j+.5)*CFG.stairs.step,.96,.26,.2)
+const stairsOut=group(threshold,0,0,0)
+box(stairsOut,0xfffdf3,0,.03,2.676,.94,.06,.38)
+for(let j=0;j<CFG.stairs.count;j++)box(stairsOut,0xf6d59f,0,-.13+j*yard.y/CFG.stairs.count,CFG.stairs.start+(j+.5)*CFG.stairs.step,.96,.26,.2)
 for(let k of [-1,1]){
  box(threshold,teal,k*.13,.081,door.z,.37,.035,.092).rotation.y=k*.65
- box(threshold,teal,k*.13,yard.y+.1,door.outerZ,.37,.035,.092).rotation.y=-k*.65
 }
 
 function selectDoor(){
@@ -6820,6 +6820,10 @@ for(let i=2;i<10;i++){
  let z=8.96+i*.49
  box(detailing,[0xd49b63,0xe4ae72,0xeab77a][i%3],colX(MAP.market),-.072,z,4.6,.154,.475,.04)
  for(let x of [colX(MAP.market)-2.1,colX(MAP.market)+2.1])disc(detailing,0xb17d49,x,.011,z,.071,.016,.071)
+}
+{const from=colX(MAP.market)+2.25,to=-8.05,n=Math.ceil((to-from)/.5),w=(to-from)/n
+ for(let i=0;i<n;i++)box(detailing,[0xd49b63,0xe4ae72,0xeab77a][i%3],from+(i+.5)*w,-.066,11.9,w-.025,.154,1.7,.04)
+ for(let z of [11,12.8]){box(detailing,0xb17d49,(from+to)/2,.04,z,to-from,.09,.14,.03);for(let x of [from+.08,(from+to)/2,to-.08])disc(detailing,0xb17d49,x,.14,z,.1,.28,.1)}
 }
 for(let k=0;k<90;k++){
  let x=12.95+11.08*rand(),z=5.8+7.74*rand()
@@ -7335,31 +7339,42 @@ function layoutProgress(){
 }
 
 
-let pcZoom=false;try{pcZoom=localStorage.getItem('kcr3d-zoom')==='1'}catch(_){}
-const ZOOM_K=1.5,_zv=new THREE.Vector3(),camSmooth={x:0,z:0,on:false}
-const zoomActive=()=>pcZoom&&parkedView&&!layout&&!driving&&!stopped&&!touch.enabled&&!castPhase&&!!queue
-function toggleZoom(){pcZoom=!pcZoom;try{localStorage.setItem('kcr3d-zoom',pcZoom?'1':'0')}catch(_){};$('zoomBtn').classList.toggle('on',pcZoom)}
+// 拡大は4段階：0=全体、3=走行中と同じ大きさ（間は等間隔）
+const ZOOM_STEPS=3,_zv=new THREE.Vector3(),camSmooth={x:0,z:0,on:false}
+let zoomLv=0;try{zoomLv=Math.max(0,Math.min(ZOOM_STEPS,+localStorage.getItem('kcr3d-zoom')||0))}catch(_){}
+const zoomActive=()=>zoomLv>0&&parkedView&&!arriving&&!layout&&!driving&&!stopped&&!touch.enabled&&!castPhase&&!!queue
+function showZoom(){$('zoomBtn').classList.toggle('on',zoomLv>0);$('zoomBtn').textContent=zoomLv?'🔍 拡大 '+zoomLv:'🔍 拡大'}
+function setZoom(n){if(driving)return;n=Math.max(0,Math.min(ZOOM_STEPS,n));if(n===zoomLv)return;zoomLv=n;try{localStorage.setItem('kcr3d-zoom',String(n))}catch(_){};showZoom()}
+// ボタンとZキーは 全体→1→2→3→全体 の順
+function toggleZoom(){setZoom((zoomLv+1)%(ZOOM_STEPS+1))}
 $('zoomBtn').onclick=e=>{toggleZoom();e.currentTarget.blur()}
-$('zoomBtn').classList.toggle('on',pcZoom)
+showZoom()
 addEventListener('keydown',e=>{if(e.code==='KeyZ'&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!introOpen&&!$('helpBox').open&&!(draft?.open)&&!castPhase)toggleZoom()})
 function followCam(){
- const on=zoomActive(),b=$('custBoard'),board=parkedView&&!layout&&!driving&&!castPhase&&!!queue
+ $('zoomBtn').disabled=!!driving&&!layout
+ const on=zoomActive(),b=$('custBoard'),board=on,st=$('stockBar'),band=!st.hidden&&!st.classList.contains('onRoad')
+ if($('world').classList.contains('hasStock')!==band){$('world').classList.toggle('hasStock',band);resize()}
  if($('world').classList.contains('hasBoard')!==board){$('world').classList.toggle('hasBoard',board);resize()}
  if(!on){
   if(camSmooth.on){camSmooth.on=false;resize()}
-  if(board)drawBoard(b);else if(!b.hidden)b.hidden=true
+  if(!b.hidden)b.hidden=true
   return
  }
- const base=.951,W0=(cam.right-cam.left)/base,H0=(cam.top-cam.bottom)/base,W1=W0/ZOOM_K,H1=H0/ZOOM_K,S=Math.sin(57*Math.PI/180)
- if(!camSmooth.on){camSmooth.on=true;cam.zoom=base*ZOOM_K;cam.updateProjectionMatrix();camSmooth.x=camSmooth.z=0;cam.userData.bx=cam.position.x;cam.userData.bz=cam.position.z}
- const bx=cam.userData.bx,bz=cam.userData.bz
- cam.position.x=bx;cam.position.z=bz;cam.zoom=base;cam.updateProjectionMatrix();cam.updateMatrixWorld()
- const p=myChef();p.g.getWorldPosition(_zv)
- const v=_zv.clone().project(cam),ux=v.x*W0/2,uy=v.y*H0/2
- let dx=ux,dz=(-uy+.2*H1/2)/S
- dx=Math.max(-(W0-W1)/2,Math.min((W0-W1)/2,dx));dz=Math.max(-(H0-H1)/(2*S),Math.min((H0-H1)/(2*S),dz))
+ // 全体表示（客席ボードなし）と走行中の「1マスの大きさ」を出して、その間を段階で分ける
+ const W=area.clientWidth,H0=area.clientHeight,H=H0+(area.classList.contains('hasBoard')?innerHeight*.13:0)
+ const Fh=Math.max(MAP.parkedHeight,(MAP.width+5.4)*H/W)/1.03,Fw=Fh*W/H
+ const full=H/Fh,Hd=H+(area.classList.contains('hasStock')?innerHeight*.06:0),drive=Hd/Math.max(17.15,(21.5+extra)*MAP.truckScale*Hd/W)
+ const ppu=full*(1+Math.max(0,drive/full-1)*zoomLv/ZOOM_STEPS),W1=W/ppu,H1=H0/ppu,S=Math.sin(57*Math.PI/180)
+ const bx=4.78,bz=roadCameraZ+2.6
+ if(!camSmooth.on){camSmooth.on=true;camSmooth.x=camSmooth.z=0}
+ cam.position.x=bx;cam.position.z=bz;cam.zoom=1;cam.updateMatrixWorld()
+ const p=myChef();p.g.getWorldPosition(_zv).applyMatrix4(cam.matrixWorldInverse)
+ let dx=_zv.x,dz=(-_zv.y+.2*H1/2)/S
+ const mx=Math.max(0,(Fw-W1)/2),mz=Math.max(0,(Fh-H1)/(2*S))
+ dx=Math.max(-mx,Math.min(mx,dx));dz=Math.max(-mz,Math.min(mz,dz))
  camSmooth.x+=(dx-camSmooth.x)*.18;camSmooth.z+=(dz-camSmooth.z)*.18
- cam.zoom=base*ZOOM_K;cam.updateProjectionMatrix()
+ Object.assign(cam,{left:-W1/2,right:W1/2,top:H1/2,bottom:-H1/2})
+ cam.updateProjectionMatrix()
  cam.position.x=bx+camSmooth.x;cam.position.z=bz+camSmooth.z;cam.updateMatrixWorld()
  drawBoard(b)
 }
@@ -7404,15 +7419,17 @@ function draw(){
  s.label.className=(s.bubbleKey?'tag foodBubble':'tag')+(players.some(p=>target(p)===s)?' active':'');kitchenTag(s.label,s===fridge&&s.x===s.home[0]&&s.z===s.home[1]?s.x-1.08:s.x,s.bubbleKey?(s.machine?2.25:s===pot||s===pan?1.88:1.67):s.machine?1.83:s===fridge?1.97:s.item?1.52:1.37,s.z)
  }
  spTick()
+ const holes=foodHoles()
  for(let p of players){
  placeInWorld(p.g,p.out);p.g.scale.setScalar(p.out?MAP.truckScale:1);p.g.position.set(p.x,floorY(p)+(p.bn?.36:0),p.z);p.g.rotation.y=Math.atan2(p.dx,p.dz)
- paint(p,(players.indexOf(p)+1)+'P'+(p.away?' 切断':''));p.label.style.borderBottom='3px solid #'+p.color.toString(16);animate(p);let below=false;p.label.style.zIndex=2;let stack=players.slice(0,players.indexOf(p)).filter(q=>Math.abs(q.x-p.x)<.76&&Math.abs(q.z-p.z)<.7).length
+ paint(p,(players.indexOf(p)+1)+'P'+(p.away?' 切断':''));p.label.style.borderBottom='3px solid #'+p.color.toString(16);animate(p);let below=false;p.label.style.zIndex=0;let stack=players.slice(0,players.indexOf(p)).filter(q=>Math.abs(q.x-p.x)<.76&&Math.abs(q.z-p.z)<.7).length
  nameAt(p)
  p.label.style.marginTop=(-stack*1.85)+'em'
  skillBadge(p,players.indexOf(p))
  skillFx(p,players.indexOf(p))
  basketTag(p,players.indexOf(p))
  speechAt(p)
+ behindFood(p.label,holes);behindFood(p.skMark,holes)
  p.g.visible=!p.gone;p.label.style.display=p.gone?'none':''
  if(p.badge)p.badge.style.display=p.gone?'none':''
  if(p.gone){if(p.cursor)p.cursor.visible=false;if(p.dropCursor)p.dropCursor.visible=false}
@@ -8369,8 +8386,8 @@ const PORT_HINTS=['切ったイカかエビを置いてください','あさり�
 
 // ===== 牧場：牛とひよこの世話（公開版と同じ仕組み）=====
 const FARM={
- cow:{n:'乳牛',e:'🐄',ke:'🐮',x:-10.4,z:7.7,w:1.33,d:1.11,grow:60,prod:22},
- chick:{n:'ひよこ',e:'🐔',ke:'🐥',x:-13.45,z:5.9,w:1.33,d:1.11,grow:40,prod:16}
+ cow:{n:'乳牛',e:'🐄',ke:'🐮',x:-10.1,z:7.9,w:1.66,d:1.39,grow:60,prod:22},
+ chick:{n:'ひよこ',e:'🐔',ke:'🐥',x:-13.5,z:5.8,w:1.66,d:1.39,grow:40,prod:16}
 }
 const FARM_K=['cow','chick'],HU_T=80,MO_T=55,FEED=.5,BRUSH=.35,RDY_MAX=3
 const newFarm=()=>Object.fromEntries(FARM_K.map(k=>[k,{g:0,hu:1,mo:1,pr:0,rd:0}]))
@@ -9561,13 +9578,23 @@ function showMenu(){
 function meter(r){return '<i><span style="width:'+100*Math.max(0,Math.min(1,r))+'%;background:'+(r<.25?'#ff694d':'#50bd70')+'"></span></i>'}
 
 const toolLoop=new THREE.TorusGeometry(.5,.08,8,24)
+// かごの中身：材料の実物のモデルを小さくして並べる（3列、6個を超えたら上の段）
+function basketFill(m,a,y){
+ a.contents.forEach((k,i)=>{
+  const x=(i%3-1)*.215,z=Math.floor(i/3)%2?-.11:.11,up=Math.floor(i/6)*.13,t=foodTemplates?.[rawArt[k]]
+  if(!t)return ball(m,[0x87c9ff,0xf98845,0xdb3428,0xffffff][k%4],x,y+up,z,.21,.21,.22)
+  const c=t.clone(),own=c.getObjectByName('plate')
+  if(own)own.removeFromParent()
+  c.position.set(x,y-.07+up-(own?.008:0),z);c.scale.setScalar(.4);m.add(c)
+ })
+}
 function toolMesh(m,a,hand){
  m.position.y=hand?.59:.84
  if(hand){m.position.z=.72;m.scale.setScalar(.84)}
  const glbTool=stationTemplates[a.tool==='can'?'watering_can':a.tool==='ext'?'extinguisher':a.tool==='basket'?'basket_model':'']
  if(glbTool){
   const c=glbTool.clone();c.scale.setScalar(a.tool==='can'?.98:a.tool==='basket'?1.08:.66);m.add(c)
-  if(a.tool==='basket')a.contents.forEach((k,i)=>ball(m,[0x87c9ff,0xf98845,0xdb3428,0xffffff][k%4],(i%3-1)*.216,.36,i<3?.108:-.108,.216,.228,.24))
+  if(a.tool==='basket')basketFill(m,a,.36)
  }else if(a.tool==='can'){
   const blue=0x1f9fc6
   disc(m,blue,0,.195,0,.51,.39,.48)
@@ -9595,7 +9622,7 @@ function toolMesh(m,a,hand){
   for(let j of [-1,1])box(m,0xffcf72,j*.22,.15,0,.056,.31,.57)
   box(m,0x573217,0,.308,0,.66,.018,.448)
   shape(m,toolLoop,0x945018,0,.29,0,.68,.73,.7).rotation.x=-.33
-  a.contents.forEach((k,i)=>ball(m,[0x87c9ff,0xf98845,0xdb3428,0xffffff][k%4],(i%3-1)*.206,.355,i<3?.108:-.108,.206,.212,.22))
+  basketFill(m,a,.355)
  }
 }
 function toolAction(p,s){
@@ -10420,9 +10447,9 @@ gatherPanel.id='gatherPanel';area.append(gatherPanel)
 const arrows=['↑','←','↓','→']
 
 const gathering=CFG.gatherSpots.map(def=>{
- let s={...def,w:1.02,d:.86,label:tag()},g=group(patio,s.x,0,s.z)
+ let s={...def,w:1.34,d:1.13,label:tag()},g=group(patio,s.x,0,s.z)
  s.g=g
- g.scale.setScalar(.82)
+ g.scale.setScalar(1.08)
  outdoor.push(s)
  disc(g,0x9abd4e,0,.055,0,2.44,.102,1.97)
 
@@ -10596,7 +10623,7 @@ function taskText(t){
 // 牧場の柵と動物（公開版の絵文字を立て札で表示）。
 const pens=FARM_K.map(k=>{
  const F=FARM[k],g=group(patio,F.x,0,F.z),s={k,x:F.x,z:F.z,w:F.w,d:F.d,g,label:tag()}
- g.scale.setScalar(1.08)
+ g.scale.setScalar(1.35)
  disc(g,0xb7cf72,0,.055,0,2.4,.1,1.9)
  for(let i=0;i<14;i++){const a=Math.PI*2*i/14;box(g,0x9a6a3a,1.08*Math.cos(a),.3,.84*Math.sin(a),.12,.55,.12)}
  s.spr=new THREE.Sprite(new THREE.SpriteMaterial({map:artTex('emoji:'+F.ke),transparent:true,depthWrite:false}))
@@ -10666,6 +10693,12 @@ function showFarm(){
   if(parseFloat(s.label.style.left)<3.6)s.label.style.left='3.6%'
  }
 }
+// 採取場と市場の名前は絵の下。画面の下にはみ出す分は持ち上げる
+function keepOnScreen(e){
+ const H=area.clientHeight
+ const y=parseFloat(e.style.top)/100*H
+ if(y>H-2&&y<H+30)e.style.top=(H-2)+'px'
+}
 function showGather(){
  showFarm()
  let rows=[]
@@ -10681,10 +10714,10 @@ function showGather(){
   if(!s.lootTag)s.lootTag=tag()
   s.lootTag.className='tag lootTag';s.lootTag.hidden=s.label.hidden||!lootHtml
   if(s.lootTag.innerHTML!==lootHtml)s.lootTag.innerHTML=lootHtml
-  at(s.lootTag,s.x,yard.y+1.75,s.z)
+  at(s.lootTag,s.x,yard.y+1.95,s.z)
   if(s.label.innerHTML!==spotHtml)s.label.innerHTML=spotHtml
   s.label.className='tag pickTag spotTag'+(near.length?' active':'')
-  at(s.label,s.x,yard.y+.06,s.z+1.71)
+  at(s.label,s.x,yard.y+.06,s.z+1.9);s.label.style.marginTop='0';keepOnScreen(s.label)
  }
  let gatherAnchor=null
  if(!driving&&!layout){
@@ -10725,8 +10758,8 @@ showGather()
  standTag.hidden=driving||layout
  if(!driving&&!layout){
  standTag.textContent='市場'
- standTag.className='tag'+(players.some(nearStand)?' active':'')
- at(standTag,spot.x,yard.y+.08,spot.z+1.61)
+ standTag.className='tag spotName'+(players.some(nearStand)?' active':'')
+ at(standTag,spot.x,yard.y+.08,spot.z+1.95);keepOnScreen(standTag)
  }
  yardGrid.visible=layout&&players.some(p=>p.out&&p.carry&&!p.carry.tablePiece)
  for(let c of cells){
@@ -10748,7 +10781,7 @@ function arriveEnd(){
  if(!arriving)return
  patio.position.x=arriving.patio
  if(arriving.road!==undefined){road.position.x=arriving.road;twin.position.x=road.position.x+32}
- arriving=null;area.classList.remove('arriving');resize()
+ arriving=null;area.classList.remove('arriving');stairsDown();resize()
 }
 function arriveTick(dt){
  if(!arriving)return
@@ -10763,8 +10796,15 @@ function arriveTick(dt){
  for(const wheel of wheels)wheel.rotation.z=left/.94
  resize()
 }
+// 止まってから、はしごが車の下から伸びて出る
+function stairsDown(){
+ const t0=performance.now()
+ stairsOut.visible=true
+ const step=()=>{const k=Math.min(1,(performance.now()-t0)/450);stairsOut.position.set(0,0,-(1-k*k*(3-2*k))*1.1);if(k<1)requestAnimationFrame(step)}
+ step()
+}
 function arrivedBanner(){
- arriveEnd();arriving={t:0,patio:patio.position.x};area.classList.add('arriving')
+ arriveEnd();arriving={t:0,patio:patio.position.x};area.classList.add('arriving');stairsOut.visible=false
  const text=R.name+'に着いた！';$('callout').textContent=text
  setTimeout(()=>{if($('callout').textContent===text)$('callout').textContent=''},3000)
 }
@@ -10962,7 +11002,7 @@ function skillFx(p,i){
  const live=!layout&&p.skillLeft>0,dur=CFG.skills[p.animal].dur
  if(live&&!p.wasLive){
   const e=document.createElement('div');e.className='skillPop';e.style.borderColor='#'+p.color.toString(16).padStart(6,'0')
-  e.innerHTML='<img src="'+portrait(p.animal,i)+'" alt=""><b>'+CFG.skills[p.animal].name+'のスキル！</b>';area.append(e)
+  e.innerHTML='<img src="'+portrait(p.animal,i)+'" alt="">';area.append(e)
   ;(p.out?at:kitchenTag)(e,p.x,(p.out?yard.y:0)+2.5,p.z);setTimeout(()=>e.remove(),1100)
  }
  p.wasLive=live
@@ -10980,7 +11020,7 @@ function skillFx(p,i){
     m.position.set((k*1.37%1-.5)*w,water?1.3-q*1.2:.1+q*1.1,(k*.618%1-.5)*w);m.scale.set(1,water?1.7:1,1).multiplyScalar(1-q*.6)})}
   }
  }
- // 名札の横のスキル印：光っている＝使える／黄色＝効果中／暗い＝回復中
+ // 名札の横のスキル印：色つき＝使える／グレー＝効果中と回復中
  if(!p.skMark)p.skMark=tag()
  const m=p.skMark
  m.hidden=layout||p.label.hidden
@@ -11011,6 +11051,28 @@ function headHeight(p){
   p.headModel=m;p.headH=h
  }
  return p.headH
+}
+// 台の上の食材は3Dの絵なので、名札と印の重なる部分をくり抜いて「裏にある」ように見せる
+function foodHoles(){
+ const W=area.clientWidth,H=area.clientHeight,v=new THREE.Vector3(),k=W*cam.zoom/(cam.right-cam.left),list=[]
+ if(layout||driving)return list
+ for(const s of stations){
+  const m=s.model
+  if(!s.item||!m||!m.parent||!s.g.visible)continue
+  m.updateWorldMatrix(true,false)
+  const size=m.getWorldScale(v).x
+  m.localToWorld(v.set(0,.2,0)).project(cam)
+  list.push([(v.x+1)*W/2,(1-v.y)*H/2,.28*size*k])
+ }
+ return list
+}
+function behindFood(el,holes){
+ let css=''
+ if(el&&!el.hidden&&el.offsetWidth){
+  const r=el.getBoundingClientRect(),a=area.getBoundingClientRect(),x0=r.left-a.left,y0=r.top-a.top
+  css=holes.filter(([x,y,q])=>x+q>x0&&x-q<x0+r.width&&y+q>y0&&y-q<y0+r.height).map(([x,y,q])=>'radial-gradient(circle at '+Math.round(x-x0)+'px '+Math.round(y-y0)+'px,transparent '+Math.round(q)+'px,#000 '+Math.round(q+1)+'px)').join(',')
+ }
+ if(el&&el._holes!==css){el._holes=css;el.style.maskImage=css;el.style.maskComposite=css?'intersect':''}
 }
 function nameAt(p){
  const h=headHeight(p)+(p.evh?1.6:p.carry?.63:0)
@@ -11054,13 +11116,11 @@ function skillGlyph(c,k,x,y,u,col){
   c.restore();
 }
 function drawSkillBadge(el,p){
- const c=el.getContext('2d'),act=p.skillLeft>0,cd=p.cool>0&&!act,r=9,col='#'+p.color.toString(16).padStart(6,'0')
+ const c=el.getContext('2d'),ready=meterState(p)==='ready',r=10,col='#'+p.color.toString(16).padStart(6,'0')
  c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,el.width,el.height);c.setTransform(el.width/27,0,0,el.width/27,el.width/2,el.width/2)
- c.fillStyle=act?'#ffd84a':cd?'rgba(30,40,46,.9)':col;c.beginPath();c.arc(0,0,r,0,7);c.fill()
- if(act){const a=(clock*6)%(Math.PI*2);c.strokeStyle='#fff';c.lineWidth=2;c.beginPath();c.arc(0,0,r+2.5,a,a+Math.PI*2*skillRatio(p));c.stroke()}
- else if(cd){c.fillStyle='rgba(255,216,74,.45)';c.beginPath();c.moveTo(0,0);c.arc(0,0,r,-Math.PI/2,-Math.PI/2+Math.PI*2*skillRatio(p));c.closePath();c.fill()}
- else{c.strokeStyle='#ffd84a';c.lineWidth=1.8;c.beginPath();c.arc(0,0,r,0,7);c.stroke()}
- c.globalAlpha=cd?.5:1;skillGlyph(c,SKILL_GLYPH[p.animal],0,0,r*.78,act?'#5a3c00':'#fff');c.globalAlpha=1
+ c.fillStyle=ready?col:'#6d7880';c.beginPath();c.arc(0,0,r,0,7);c.fill()
+ c.strokeStyle=ready?'#ffd84a':'#aab3b9';c.lineWidth=1.8;c.stroke()
+ c.globalAlpha=ready?1:.6;skillGlyph(c,SKILL_GLYPH[p.animal],0,0,r*.78,'#fff');c.globalAlpha=1
 }
 function skillHud(){
  const el=$('skillHud');el.hidden=!skillPhase()||paused||players.length===1&&(touch.enabled||!$('handCard').classList.contains('noRoom'))
@@ -13436,6 +13496,15 @@ function refreshButtons(){
  if(stopped)showReady()
  hud()
 }
+// 右スティックの上下で拡大を1段ずつ。深く、ほぼ真上か真下に倒した時だけ。いったん戻すまで次は動かない
+const zoomHeld=[]
+function zoomStick(gp,i,raw){
+ const x=gp.axes[2]||0,y=gp.axes[raw?5:3]||0
+ if(Math.abs(y)<.4){zoomHeld[i]=false;return}
+ if(zoomHeld[i]||Math.abs(y)<.7||Math.abs(y)<Math.abs(x)*2)return
+ zoomHeld[i]=true
+ if(parkedView&&!layout&&!driving&&!paused&&!introOpen&&!castPhase&&!draft?.open)setZoom(zoomLv+(y<0?1:-1))
+}
 function pollPads(){
  let connected=[]
  try{connected=Array.from(navigator.getGamepads?.()||[]).filter(Boolean).slice(0,online()||castPhase==='online'?1:4)}catch{}
@@ -13448,6 +13517,8 @@ function pollPads(){
   let x=axis(0,15,14,[1,2,3]),z=axis(1,13,12,[3,4,5])
   const now={x,z,pick:btn(raw?1:0),work:btn(raw?0:2),swap:btn(4),ready:btn(3),back:btn(raw?2:1),pause:btn(9),auto:btn(8),dir:Math.sign(x)||2*Math.sign(z)}
   const last=old[i]?.now||{}
+  zoomStick(gp,i,raw)
+  if(now.pick&&!last.pick&&tutEndReady())tutQuit()
   if(Object.values(now).some(Boolean)&&(i<players.length||castPhase))useDevice(i,type)
   return {now,edge:k=>!!now[k]&&now[k]!==last[k]}
  })
@@ -13827,7 +13898,7 @@ const tutSteps=[
  {t:l=>'実った！ 菜園に向かって '+l[1]+'（収穫。じょうろを持ったままでOK）→ 冷蔵庫の材料が増える',tg:tutBed,enter:()=>{tut.n=stock[CFG.seedCrop]},ok:()=>stock[CFG.seedCrop]>tut.n},
  // ---- スキル ----
  {sec:1,t:l=>'スキルを使おう。ウサギは足が速くなる。'+l[4],enter:()=>{const p=players[0];p.cool=0;p.skillLeft=0},wait:1.5,ok:p=>p.skillLeft>0||tut.w>0},
- {t:()=>'発動中！ 頭の上の丸い印が減って、0で終わり',ok:p=>!(p.skillLeft>0)},
+ {t:()=>'発動中！ 足元の丸いメーターが減って、0で終わり',ok:p=>!(p.skillLeft>0)},
  {t:()=>'黄色が満タンになると、また使える',enter:()=>{const p=players[0];p.cool=Math.min(p.cool||0,9)},wait:1,ok:p=>!(p.cool>0)},
  // ---- 配置 ----
  {sec:1,t:l=>'次は「配置」。外に置いてあるカウンターに向かって '+l[1]+'（持つ）',tg:()=>tut.obj,enter:tutToLayout,ok:p=>p.carry===tut.obj},
@@ -13861,6 +13932,9 @@ function tutOk(){
  cue('serve')
 }
 const tutQuit=()=>location.reload()
+// 終わりの表示が出たら、持つ（キーボード・パッド）でもメインメニューへ。直前の操作の連打で飛ばないように1秒待つ
+const tutEndReady=()=>{const e=document.getElementById('tutBox');return !!e&&e.classList.contains('end')&&performance.now()-e.dataset.t>1000}
+addEventListener('keydown',e=>{if(!e.repeat&&['Space','Enter','NumpadEnter','KeyE'].includes(e.code)&&tutEndReady()){e.preventDefault();e.stopImmediatePropagation();tutQuit()}},true)
 // 練習中の決まり
 function tutKeep(dt,step){
  nextGuest=1e9;elapsed=0;life=CFG.hearts
@@ -13928,8 +14002,9 @@ function tutRecipe(on){
 function tutFinish(){
  tutHide()
  const d=document.createElement('div');d.id='tutBox';d.className='end'
- d.innerHTML='<span><strong>チュートリアルおわり！</strong><br>料理、接客、下拵え、菜園、スキル、配置、運転と買い物、市場、採取、牧場をひと通り練習しました。</span><button>タイトルへ</button>'
+ d.innerHTML='<span><strong>チュートリアルおわり！</strong><br>料理、接客、下拵え、菜園、スキル、配置、運転と買い物、市場、採取、牧場をひと通り練習しました。</span><button>メインメニューへ（持つ）</button>'
  d.querySelector('button').onclick=tutQuit
+ d.dataset.t=performance.now()
  tut=null;document.body.append(d)
 }
 function tutTick(){

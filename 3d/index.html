@@ -1234,12 +1234,23 @@ html body.nobar #world #sideHud #dishCard.held .dishLine>.dishArt{grid-column:1!
 html body.nobar #world #sideHud #dishCard.held .dishLine>b{grid-column:2!important;grid-row:1!important;white-space:nowrap}
 html body.nobar #world #sideHud #dishCard.held .dishLine>.process{grid-column:2!important;grid-row:2!important;display:flex!important;flex-wrap:wrap!important;align-items:center;white-space:normal!important;min-width:0;margin:0!important;justify-self:start!important;font-size:1em!important}
 html body.nobar #world #sideHud #equipCard.heldSide.off{display:none!important}
-html body.nobar #world #sideHud #boostCard.heldSide.off,html body.nobar #world #sideHud #boostCard.heldSide.mini .myPerks{display:none!important}
-html body.nobar #world #sideHud #boostCard.heldSide .boostLine{flex-wrap:wrap;white-space:normal}
-html body.nobar #world #sideHud #boostCard.heldSide .boostLine :is(b,span){white-space:normal}
-html body.nobar #world #sideHud #boostCard.heldSide.mini .boostLine{display:inline-block!important;width:50%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;vertical-align:top}
-html body.nobar #world #sideHud #boostCard.heldSide.mini .boostLine b{white-space:nowrap}
-html body.nobar #world #sideHud #boostCard.heldSide.mini .boostLine span{display:none!important}
+.sideCard .boostLine .short{display:none}
+html body.nobar #world #sideHud #boostCard.heldSide.off{display:none!important}
+html body.nobar #world #sideHud #boostCard.heldSide{height:auto!important;font-size:min(.95vw,2vh)!important;line-height:1.3;padding:.35em .6em!important}
+html body.nobar #world #sideHud #boostCard.heldSide .sideTitle{margin:0;line-height:1.25;width:100%}
+html body.nobar #world #sideHud #boostCard.heldSide{display:flex!important;flex-wrap:wrap;column-gap:.8em;align-content:flex-start}
+html body.nobar #world #sideHud #boostCard.heldSide small{display:inline!important;font-size:.85em;font-weight:600;opacity:.85}
+html body.nobar #world #sideHud #boostCard.heldSide .myPerks{width:100%}
+html body.nobar #world #sideHud #boostCard.heldSide small.brief{display:none!important}
+html body.nobar #world #sideHud #boostCard.heldSide.many{column-gap:0}
+html body.nobar #world #sideHud #boostCard.heldSide.many .boostLine{width:50%;overflow:hidden}
+html body.nobar #world #sideHud #boostCard.heldSide.many small{display:none!important}
+html body.nobar #world #sideHud #boostCard.heldSide.many small.brief{display:inline!important}
+html body.nobar #world #sideHud #boostCard.heldSide.off{display:none!important}
+html body.nobar #world #sideHud #boostCard.heldSide .boostLine{display:block!important;margin:0;padding:.05em 0;white-space:nowrap;border:0}
+html body.nobar #world #sideHud #boostCard.heldSide .boostLine :is(b,span){display:none!important}
+html body.nobar #world #sideHud #boostCard.heldSide .boostLine .short{display:inline!important;background:none!important;color:#fff!important;padding:0!important;width:auto!important;height:auto!important;margin:0!important;font-style:normal;font-weight:800;font-size:1.15em}
+html body.nobar #world #sideHud #boostCard.heldSide .myPerks{white-space:nowrap;overflow:hidden}
 html body.nobar #world #sideHud #boostCard.heldSide{position:fixed!important;right:6px!important;left:auto!important;margin:0!important;box-sizing:border-box;width:min(15.1vw,31.8vh)!important}
 html body.nobar #world #sideHud #equipCard.heldSide{position:fixed!important;right:6px!important;left:auto!important;margin:0!important;box-sizing:border-box;width:min(15.1vw,31.8vh)!important}
 html body.nobar #world #sideHud #equipCard.heldSide.atBottom{top:auto!important;bottom:3px!important;width:min(24vw,50vh)!important}
@@ -9673,15 +9684,25 @@ function placeRecipes(){
   card._held=sig;card._lines=lines[0];lines.forEach((e,n)=>e.classList.toggle('off',!shown[n]))
   card.classList.toggle('noHeld',!shown.includes(true));sideDirty=true
  }
- // 右の枠は道の上端にそろえて、レシピ→強化→器具の説明の順に重ねる。道の下の採取場にかかる時は器具の説明を出さない
- const mid=roadY(-.6),roadTop=Math.round(Math.max(area.clientHeight*.12,roadY(-4.33))),H=area.clientHeight,boost=$('boostCard')
- boost.classList.toggle('off',all&&!driving);boost.classList.toggle('mini',boost.querySelectorAll('.boostLine').length>4)
- const h=card.offsetHeight,bh=boost.offsetHeight,under=y=>Math.round(y)+'px'
- const top=under(roadTop),boostTop=under(roadTop+(h?h+6:0))
- const equipY=roadTop+(h?h+6:0)+(bh?bh+6:0),equipTop=driving?'':under(equipY)
+ // 右の枠は上のタイル道の上端にそろえる。レシピは4品分の高さを取り、強化はその下の決まった位置に出す
+ const mid=roadY(-.6),H=area.clientHeight,boost=$('boostCard')
+ const bar=Math.max(0,...[$('route'),$('prep')].map(e=>e.getBoundingClientRect()).filter(r=>r.height).map(r=>r.bottom-area.getBoundingClientRect().top))
+ const cardY=Math.round(Math.max(H*.1,bar+6,roadY(TOWN==='onsen'?-6.3:-7.675)))
+ boost.classList.toggle('off',all);boost.classList.toggle('many',boost.querySelectorAll('.boostLine').length>5)
+ const h=card.offsetHeight,boostY=cardY+Math.round(Math.max(parseFloat(getComputedStyle(card).fontSize)*13.4,h))+6
+ const under=y=>Math.round(y)+'px',top=under(cardY),boostTop=under(boostY)
+ const bh=all?0:boost.offsetHeight,equipY=bh?boostY+bh+6:cardY+(h?h+6:0),equipTop=driving?'':under(equipY)
  const lh=left.offsetHeight,leftTop=Math.round(Math.max(8,Math.min(mid-lh/2,roadY(3.6)-H*.1-lh,...(driving?[]:pens.map(f=>f.label.getBoundingClientRect()).filter(r=>r.height&&r.left<left.getBoundingClientRect().right).map(r=>r.top-area.getBoundingClientRect().top-6-lh)))))+'px'
  equip.classList.toggle('atBottom',!!driving);equip.classList.toggle('off',!driving&&(all||equipY+equip.scrollHeight>roadY(3.6)))
  for(const [e,v] of [[card,top],[boost,boostTop],[equip,equipTop],[left,leftTop]])if(e.style.top!==v){e.style.top=v;sideDirty=true}
+}
+// 右の枠に出す、短い説明と今かかっている効果の数字
+const UP_SHORT={pat:'客の待ち時間',tip:'チップ',pay:'料理の値段',shopx:'お店の品数',disc:'仕入れ値',shoes:'速さ',gather:'採取の速さ',drive:'材料の店'}
+const UP_BRIEF={pat:'待ち',tip:'チップ',pay:'値段',shopx:'品数',disc:'仕入',shoes:'速さ',gather:'採取',drive:'店数'} // 強化が多い時の2列用
+function upShort(id){
+ const n=upC(id),pct=v=>Math.round(v*100)+'%'
+ return id==='pat'?'+'+pct(patMul()-1):id==='tip'?+tipMul().toFixed(2)+'倍':id==='pay'?'+'+pct(payMul()-1):
+  id==='disc'?'-'+pct(1-discMul()):id==='shoes'?'+'+pct(shoeMul()-1):id==='gather'?+gatherMul().toFixed(2)+'倍':'+'+n
 }
 function refreshSide(){
  drawStock()
@@ -9698,7 +9719,7 @@ function refreshSide(){
  const personalKey=JSON.stringify(upCount)+'|'+JSON.stringify(myChef()?.perks)
  if(boostKey!==personalKey){
   boostKey=personalKey
-  const rows=UPS.filter(u=>upC(u.id)&&!u.tgt).map(u=>'<div class="boostLine"><b>'+u.e+' '+u.n+(upC(u.id)>1?'×'+upC(u.id):'')+'</b><span>'+u.d+'</span></div>').join('')
+  const rows=UPS.filter(u=>upC(u.id)&&!u.tgt).map(u=>'<div class="boostLine" title="'+u.n+'"><b>'+u.e+' '+u.n+(upC(u.id)>1?'×'+upC(u.id):'')+'</b><span>'+u.d+'</span><i class="short">'+u.e+' <small>'+UP_SHORT[u.id]+'</small><small class="brief">'+UP_BRIEF[u.id]+'</small> '+upShort(u.id)+'</i></div>').join('')
   const mine=Object.entries(CFG.personal).filter(([id])=>rank(myChef(),id)).map(([id,u])=>'<span title="'+u.name+'">'+u.icon+perkText(id,rank(myChef(),id),true)+'</span>').join('')
   setCard($('boostCard'),rows||mine?'<div class="sideTitle">強化</div>'+rows+(mine?'<div class="myPerks"><b>'+(myIndex()+1)+'P</b>'+mine+'</div>':''):'')
  }

@@ -1234,6 +1234,13 @@ html body.nobar #world #sideHud #dishCard.held .dishLine>.dishArt{grid-column:1!
 html body.nobar #world #sideHud #dishCard.held .dishLine>b{grid-column:2!important;grid-row:1!important;white-space:nowrap}
 html body.nobar #world #sideHud #dishCard.held .dishLine>.process{grid-column:2!important;grid-row:2!important;display:flex!important;flex-wrap:wrap!important;align-items:center;white-space:normal!important;min-width:0;margin:0!important;justify-self:start!important;font-size:1em!important}
 html body.nobar #world #sideHud #equipCard.heldSide.off{display:none!important}
+html body.nobar #world #sideHud #boostCard.heldSide.off,html body.nobar #world #sideHud #boostCard.heldSide.mini .myPerks{display:none!important}
+html body.nobar #world #sideHud #boostCard.heldSide .boostLine{flex-wrap:wrap;white-space:normal}
+html body.nobar #world #sideHud #boostCard.heldSide .boostLine :is(b,span){white-space:normal}
+html body.nobar #world #sideHud #boostCard.heldSide.mini .boostLine{display:inline-block!important;width:50%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;vertical-align:top}
+html body.nobar #world #sideHud #boostCard.heldSide.mini .boostLine b{white-space:nowrap}
+html body.nobar #world #sideHud #boostCard.heldSide.mini .boostLine span{display:none!important}
+html body.nobar #world #sideHud #boostCard.heldSide{position:fixed!important;right:6px!important;left:auto!important;margin:0!important;box-sizing:border-box;width:min(15.1vw,31.8vh)!important}
 html body.nobar #world #sideHud #equipCard.heldSide{position:fixed!important;right:6px!important;left:auto!important;margin:0!important;box-sizing:border-box;width:min(15.1vw,31.8vh)!important}
 html body.nobar #world #sideHud #equipCard.heldSide.atBottom{top:auto!important;bottom:3px!important;width:min(24vw,50vh)!important}
 dialog#panel:has(.skillSide){width:min(94vw,59em);max-height:98vh;padding-top:.6em;padding-bottom:.6em}
@@ -9652,8 +9659,8 @@ const roadY=z=>(1-new THREE.Vector3(0,-1.9,z).project(cam).y)/2*area.clientHeigh
 function placeRecipes(){
  const card=$('dishCard'),equip=$('equipCard'),left=$('leftBox'),on=!!left&&!layout&&!tut&&!castPhase
  if(card.classList.contains('held')!==on){
-  card.classList.toggle('held',on);equip.classList.toggle('heldSide',on)
-  if(!on){card.classList.remove('noHeld');card.style.top=equip.style.top='';if(left)left.style.top='';card._held=null;fitDish()}
+  card.classList.toggle('held',on);equip.classList.toggle('heldSide',on);$('boostCard').classList.toggle('heldSide',on)
+  if(!on){card.classList.remove('noHeld');card.style.top=equip.style.top=$('boostCard').style.top='';if(left)left.style.top='';card._held=null;fitDish()}
   sideDirty=true
  }
  if(!on)return
@@ -9666,12 +9673,15 @@ function placeRecipes(){
   card._held=sig;card._lines=lines[0];lines.forEach((e,n)=>e.classList.toggle('off',!shown[n]))
   card.classList.toggle('noHeld',!shown.includes(true));sideDirty=true
  }
- const mid=roadY(-.6),h=card.offsetHeight,H=area.clientHeight
- const top=Math.round(Math.max(H*.15,mid-h/2))+'px'
- const under=driving?'':Math.round(h?parseFloat(top)+h+6:Math.max(H*.15,mid-equip.offsetHeight/2))+'px'
+ // 右の枠は道の上端にそろえて、レシピ→強化→器具の説明の順に重ねる。道の下の採取場にかかる時は器具の説明を出さない
+ const mid=roadY(-.6),roadTop=Math.round(Math.max(area.clientHeight*.12,roadY(-4.33))),H=area.clientHeight,boost=$('boostCard')
+ boost.classList.toggle('off',all&&!driving);boost.classList.toggle('mini',boost.querySelectorAll('.boostLine').length>4)
+ const h=card.offsetHeight,bh=boost.offsetHeight,under=y=>Math.round(y)+'px'
+ const top=under(roadTop),boostTop=under(roadTop+(h?h+6:0))
+ const equipY=roadTop+(h?h+6:0)+(bh?bh+6:0),equipTop=driving?'':under(equipY)
  const lh=left.offsetHeight,leftTop=Math.round(Math.max(8,Math.min(mid-lh/2,roadY(3.6)-H*.1-lh,...(driving?[]:pens.map(f=>f.label.getBoundingClientRect()).filter(r=>r.height&&r.left<left.getBoundingClientRect().right).map(r=>r.top-area.getBoundingClientRect().top-6-lh)))))+'px'
- equip.classList.toggle('atBottom',!!driving);equip.classList.toggle('off',all&&!driving)
- for(const [e,v] of [[card,top],[equip,under],[left,leftTop]])if(e.style.top!==v){e.style.top=v;sideDirty=true}
+ equip.classList.toggle('atBottom',!!driving);equip.classList.toggle('off',!driving&&(all||equipY+equip.scrollHeight>roadY(3.6)))
+ for(const [e,v] of [[card,top],[boost,boostTop],[equip,equipTop],[left,leftTop]])if(e.style.top!==v){e.style.top=v;sideDirty=true}
 }
 function refreshSide(){
  drawStock()

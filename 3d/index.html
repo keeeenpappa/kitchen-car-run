@@ -1066,6 +1066,7 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 #casting #journey button[hidden]{display:none}
 #casting #journey #tutorialBtn{width:100%;background:#3f76a8;border:.22em solid #ffd257;font-size:1.05em}
 #casting #journey #startGame{background:#4a9d6e;border-color:#7ccf9e;font-size:1.1em}
+#casting #journey #titleNick{flex:1;min-width:0;width:0;font:inherit;font-weight:700;font-size:max(14px,.9em);text-align:center;border-radius:.55em;border:2px solid #d2c5a3;background:#fffef7;color:#21493e;user-select:text;padding:0 .4em}
 #casting #journey #roomMake{background:#c4834a;border-color:#efb27c}
 #casting #journey #roomLobby{background:#7f6bb0;border-color:#b09be0}
 #casting #journey button:focus-visible,#casting #journey button:focus{outline:3px solid #38b5e5;outline-offset:2px}
@@ -1304,7 +1305,7 @@ body.nobar #world #sideHud,body.nobar #sideHud{top:calc(1.4% + min(3.2vw,6vh))}
 <div id="casting"><div>
 <div class="brand">ドコドコ・キッチンカー　／　牧場の町</div>
 <h1 id="castTitle">何人で遊ぶ？</h1>
-<div id="people"><div id="lineup" class="lineup"></div><div id="journey" hidden><div class="jmain"><button id="tutorialBtn">📘 はじめての人はここから　チュートリアル（1人・約6分）</button><h3>ローカルプレイ</h3><div class="jrow"><button id="autoSet"></button></div><div class="jrow"><button id="startGame">ゲームをはじめる</button><button id="crewBtn"></button></div><h3>オンライン</h3><div class="jrow"><button id="roomMake">部屋を作る</button><button id="roomLobby">ロビーへ入る</button></div><hr><div class="jrow"><button id="showHelp">遊び方・設定</button></div><button id="onlineBtn" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1 8a16 16 0 0 1 22 0l-2.1 2.1a13 13 0 0 0-17.8 0zM5 12a10 10 0 0 1 14 0l-2 2.1a7 7 0 0 0-10 0zM9 16a4.3 4.3 0 0 1 6 0l-3 3.4z"/></svg>オンライン</button></div><div id="personal"></div></div><div id="counts" class="roster"></div>
+<div id="people"><div id="lineup" class="lineup"></div><div id="journey" hidden><div class="jmain"><button id="tutorialBtn">📘 はじめての人はここから　チュートリアル（1人・約6分）</button><h3>ローカルプレイ</h3><div class="jrow"><button id="autoSet"></button></div><div class="jrow"><button id="startGame">ゲームをはじめる</button><button id="crewBtn"></button></div><h3>オンライン</h3><div class="jrow"><button id="roomMake">部屋を作る</button><button id="roomLobby">ロビーへ入る</button><input id="titleNick" type="text" maxlength="8" placeholder="ニックネーム" aria-label="ニックネーム" autocomplete="off" spellcheck="false"></div><hr><div class="jrow"><button id="showHelp">遊び方・設定</button></div><button id="onlineBtn" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1 8a16 16 0 0 1 22 0l-2.1 2.1a13 13 0 0 0-17.8 0zM5 12a10 10 0 0 1 14 0l-2 2.1a7 7 0 0 0-10 0zM9 16a4.3 4.3 0 0 1 6 0l-3 3.4z"/></svg>オンライン</button></div><div id="personal"></div></div><div id="counts" class="roster"></div>
 <div class="help">人数を選択　・　タップ または Space で決定</div></div>
 <div id="netBox" hidden><div id="netView"></div><div id="netStatus" role="status"></div></div>
 <div id="chooseChef" hidden><div class="hint">同じ動物でもOK！　全員が決定すると配置スタート</div>
@@ -6352,6 +6353,12 @@ function netBlank(){
   sent:0,received:0,frames:0,inFrames:0,sentInputs:0,sequence:0,round:0,rtt:0}
 }
 let NET=netBlank()
+// ニックネーム（公開版と同じ決まり・同じ保存先）
+const NICK_OK=/[ぁ-ゖー゛゜ァ-ヺヽヾA-Za-z0-9Ａ-Ｚａ-ｚ０-９]/
+function cleanNick(v){let o='',w=0;for(const c of String(v||'')){if(!NICK_OK.test(c))continue;const n=/[A-Za-z0-9]/.test(c)?.5:1;if(w+n>4)break;o+=c;w+=n}return o}
+let MYNICK='';try{MYNICK=cleanNick(localStorage.getItem('kcr-nick')||'')}catch{}
+const pn=i=>(online()&&NET.team[i]?.nick)||(i+1)+'P'
+const seatName=i=>NET.team[i]?.nick||'P'+(i+1)
 const isHost=()=>NET.role==='host',isGuest=()=>NET.role==='guest',online=()=>NET.playing
 const myIndex=()=>online()?NET.me:0,myChef=()=>players[myIndex()]||players[0]
 const localControl=i=>!online()||i===NET.me,playingCrew=()=>players.filter(p=>!p.away)
@@ -7388,7 +7395,7 @@ function layoutStatus(){
 }
 function showHolds(){
  if(touch.enabled&&devices[0]==='touch')return touch.holds()
- let content=players.map((p,i)=>p.gone?'':'<span style="--fill:'+100*p.hold/CFG.layoutHold+'%">'+(i+1)+'P '+(p.away?'切断':p.ready?'準備完了':localControl(i)?labelFor(i)[4]:'待ち')+'</span>').join('')
+ let content=players.map((p,i)=>p.gone?'':'<span style="--fill:'+100*p.hold/CFG.layoutHold+'%">'+pn(i)+' '+(p.away?'切断':p.ready?'準備完了':localControl(i)?labelFor(i)[4]:'待ち')+'</span>').join('')
  if($('holds').innerHTML!==content)$('holds').innerHTML=content
 }
 function layoutReady(p,down,dt){
@@ -7532,7 +7539,7 @@ function draw(){
  const holes=foodHoles()
  for(let p of players){
  placeInWorld(p.g,p.out);p.g.scale.setScalar(p.out?MAP.truckScale:1);p.g.position.set(p.x,floorY(p)+(p.bn?.36:0),p.z);p.g.rotation.y=Math.atan2(p.dx,p.dz)
- paint(p,(players.indexOf(p)+1)+'P'+(p.away?' 切断':''));p.label.style.borderBottom='3px solid #'+p.color.toString(16);animate(p);let below=false;p.label.style.zIndex=0;let stack=players.slice(0,players.indexOf(p)).filter(q=>Math.abs(q.x-p.x)<.76&&Math.abs(q.z-p.z)<.7).length
+ paint(p,pn(players.indexOf(p))+(p.away?' 切断':''));p.label.style.borderBottom='3px solid #'+p.color.toString(16);animate(p);let below=false;p.label.style.zIndex=0;let stack=players.slice(0,players.indexOf(p)).filter(q=>Math.abs(q.x-p.x)<.76&&Math.abs(q.z-p.z)<.7).length
  nameAt(p)
  p.label.style.marginTop=(-stack*1.85)+'em'
  skillBadge(p,players.indexOf(p))
@@ -7624,7 +7631,7 @@ const touch=(()=>{
    })
   }
   buttons.forEach((btn,i)=>{
-   const p=players[i],label=(i+1)+'P '+(p.away?'切断':p.ready?'✓':i===myIndex()?'出発':online()?'待ち':labelFor(i)[4])
+   const p=players[i],label=pn(i)+' '+(p.away?'切断':p.ready?'✓':i===myIndex()?'出発':online()?'待ち':labelFor(i)[4])
    if(btn.textContent!==label)btn.textContent=label
    btn.hidden=!!p.gone
    btn.style.setProperty('--fill',100*p.hold/CFG.layoutHold+'%')
@@ -9726,7 +9733,7 @@ function refreshSide(){
   boostKey=personalKey
   const rows=UPS.filter(u=>upC(u.id)&&!u.tgt).map(u=>'<div class="boostLine" title="'+u.n+'"><b>'+u.e+' '+u.n+(upC(u.id)>1?'×'+upC(u.id):'')+'</b><span>'+u.d+'</span><i class="short">'+u.e+' <small>'+UP_SHORT[u.id]+'</small><small class="brief">'+UP_BRIEF[u.id]+'</small> '+upShort(u.id)+'</i></div>').join('')
   const mine=Object.entries(CFG.personal).filter(([id])=>rank(myChef(),id)).map(([id,u])=>'<span title="'+u.name+'">'+u.icon+perkText(id,rank(myChef(),id),true)+'</span>').join('')
-  setCard($('boostCard'),rows||mine?'<div class="sideTitle">強化</div>'+rows+(mine?'<div class="myPerks"><b>'+(myIndex()+1)+'P</b>'+mine+'</div>':''):'')
+  setCard($('boostCard'),rows||mine?'<div class="sideTitle">強化</div>'+rows+(mine?'<div class="myPerks"><b>'+pn(myIndex())+'</b>'+mine+'</div>':''):'')
  }
  const info=localHint(myChef())
  const local=myChef(),available=meterState(local)==='ready'
@@ -10877,7 +10884,7 @@ function showGather(){
   if(driving||layout){if(s.lootTag)s.lootTag.hidden=true;continue}
   let near=players.filter(p=>nearGather(p)===s)
   let same=players.every(p=>p.remaining===players[0].remaining)
-  let count=same?'あと'+players[0].remaining:players.map((p,i)=>(i+1)+'P:'+p.remaining).join(' ')
+  let count=same?'あと'+players[0].remaining:players.map((p,i)=>pn(i)+':'+p.remaining).join(' ')
   if(s.rod)s.rod.visible=near.some(p=>p.task?.s===s&&p.task.pick===undefined)
   const spotHtml=s.name
   const lootHtml=s.loot.map(ingPic).join('')
@@ -10898,7 +10905,7 @@ function showGather(){
   if(!gatherAnchor||t)gatherAnchor=s
   let status=p.item?.tool!=='basket'?'カゴを持ってくる':p.item.contents.length>=basketLimit(p)?'カゴがいっぱい。冷蔵庫へ':p.remaining?'持つで採取':'採取終了'
   if(t)status=taskText(t)
-  rows.push('<article><div><span>'+(i+1)+'P　'+s.name+'</span><span>'+s.loot.map(k=>icons[k]+CFG.ingredients[k]).join(' / ')+'</span></div>'+(p.item?.tool==='basket'?'<div class="basketLine">カゴ '+p.item.contents.length+' / '+basketLimit(p)+'　'+p.item.contents.map(k=>icons[k]).join('')+'</div>':'')+status+'</article>')
+  rows.push('<article><div><span>'+pn(i)+'　'+s.name+'</span><span>'+s.loot.map(k=>icons[k]+CFG.ingredients[k]).join(' / ')+'</span></div>'+(p.item?.tool==='basket'?'<div class="basketLine">カゴ '+p.item.contents.length+' / '+basketLimit(p)+'　'+p.item.contents.map(k=>icons[k]).join('')+'</div>':'')+status+'</article>')
  })
  }
  let content=rows.join('')
@@ -11004,7 +11011,7 @@ function readyButtons(){
 function showReady(){
  $('timer').textContent='準備　'+Math.ceil(prepLeft)+'秒'
  players.forEach((p,i)=>{
- p.readyBtn.textContent=(i+1)+'P '+(p.away?'切断':p.ready?'✓ OK':localControl(i)?labelFor(i)[4]:'待ち')
+ p.readyBtn.textContent=pn(i)+' '+(p.away?'切断':p.ready?'✓ OK':localControl(i)?labelFor(i)[4]:'待ち')
  p.readyBtn.classList.toggle('yes',p.ready)
  p.readyBtn.hidden=!!p.gone
  })
@@ -11297,7 +11304,7 @@ function skillHud(){
  if(el.hidden)return
  const html=players.map((p,i)=>{
   const ready=meterState(p)==='ready'
-  return '<span class="'+(ready?'skillLit':'')+'">'+(i+1)+'P '+CFG.skills[p.animal].icon+' '+(!localControl(i)||devices[online()?0:i]==='touch'?'':labelFor(i)[4])+' '+(ready?'スキル':skillBar(p))+'</span>'
+  return '<span class="'+(ready?'skillLit':'')+'">'+pn(i)+' '+CFG.skills[p.animal].icon+' '+(!localControl(i)||devices[online()?0:i]==='touch'?'':labelFor(i)[4])+' '+(ready?'スキル':skillBar(p))+'</span>'
  }).join('')
  if(el._skillHtml!==html){el.innerHTML=html;el._skillHtml=html}
  players.forEach((p,i)=>drawSkillMeter(el.children[i],p))
@@ -12143,7 +12150,7 @@ function evDraw(){
   }
  })
  evKey.hidden=!(show&&players.some((p,i)=>p.climb&&localControl(i)))
- if(!evKey.hidden)evKey.innerHTML=players.map((p,i)=>p.climb&&localControl(i)?'<div>'+(i+1)+'P　この矢印を押す（'+Math.min(p.climb.set+1,CLIMB_SETS)+'/'+CLIMB_SETS+'）<br><span style="font-size:52px">'+CLIMB_ARW[p.climb.seq[p.climb.i]]+'</span><br>'+p.climb.seq.map((_,j)=>j<p.climb.i?'●':'○').join(' ')+'</div>':'').join('')
+ if(!evKey.hidden)evKey.innerHTML=players.map((p,i)=>p.climb&&localControl(i)?'<div>'+pn(i)+'　この矢印を押す（'+Math.min(p.climb.set+1,CLIMB_SETS)+'/'+CLIMB_SETS+'）<br><span style="font-size:52px">'+CLIMB_ARW[p.climb.seq[p.climb.i]]+'</span><br>'+p.climb.seq.map((_,j)=>j<p.climb.i?'●':'○').join(' ')+'</div>':'').join('')
  evBan.hidden=!show||E.st==='idle'
  if(!show)return
  if(!evBan.hidden){
@@ -12574,7 +12581,7 @@ function pause(){
   show();row.append(text,input,value);return row
  }
  const sensRows=Array.from({length:online()?1:players.length},(_,i)=>{
-  const b=document.createElement('button'),text=()=>b.textContent='スティックの感度　'+((online()?1:players.length)>1?(i+1)+'P：':'')+sensNames[sens[i]]
+  const b=document.createElement('button'),text=()=>b.textContent='スティックの感度　'+((online()?1:players.length)>1?pn(i)+'：':'')+sensNames[sens[i]]
   text();b.onclick=()=>{sens[i]=(sens[i]+1)%5;try{localStorage.setItem(SENS_KEY,JSON.stringify(sens))}catch{};text()};return b
  })
  const view=document.createElement('button')
@@ -12930,11 +12937,11 @@ function showRoadGoods(s,x){
   let hint=''
   if(who.length){
    const [,pick,work,sw]=labelFor(who[0].i)
-   hint='<small class="hint">'+who.map(o=>(o.i+1)+'P').join('・')+'　'+sw+' 選択　'+work+' 長押しで購入</small>'
+   hint='<small class="hint">'+who.map(o=>pn(o.i)).join('・')+'　'+sw+' 選択　'+work+' 長押しで購入</small>'
   }
   t.innerHTML=hint+'<div class="goods">'+s.items.map((it,i)=>{
    const sel=who.filter(o=>o.p.choice===i)
-   return '<span data-choice="'+i+'" class="'+(sel.length?'sel ':'')+(it.sold?'sold':'')+'">'+(sel.length?'<u>'+sel.map(o=>(o.i+1)+'P').join(' ')+'</u>':'')+roadIcon(it)+roadName(it,i)+' <b>'+(it.sold?'売切':roadPrice(s,it)+'G')+'</b></span>'
+   return '<span data-choice="'+i+'" class="'+(sel.length?'sel ':'')+(it.sold?'sold':'')+'">'+(sel.length?'<u>'+sel.map(o=>pn(o.i)).join(' ')+'</u>':'')+roadIcon(it)+roadName(it,i)+' <b>'+(it.sold?'売切':roadPrice(s,it)+'G')+'</b></span>'
   }).join('')+'</div>'
  }
  for(const el of t.querySelectorAll('.sel')){
@@ -13111,11 +13118,11 @@ function displayMenus(){
  }
  if(p.menu==='seed'){
   const [,pick,,sw]=labelFor(i)
-  rows.push('<div>'+(i+1)+'P　種袋　上下左右で選ぶ　'+pick+'で取り出す　'+sw+'で閉じる<br><span class="fridgeGrid" style="--cols:'+Math.min(FRIDGE_COLS,menuItems(p).length||1)+'">'+menuItems(p).map(([k],j)=>'<em data-player="'+i+'" data-choice="'+j+'" class="'+(j===p.choice?'sel':'')+'"><span class="ic">'+ingPic(k)+'</span><span>'+CFG.ingredients[k]+'の種 ×'+seedCount(k)+'</span></em>').join('')+'</span></div>')
+  rows.push('<div>'+pn(i)+'　種袋　上下左右で選ぶ　'+pick+'で取り出す　'+sw+'で閉じる<br><span class="fridgeGrid" style="--cols:'+Math.min(FRIDGE_COLS,menuItems(p).length||1)+'">'+menuItems(p).map(([k],j)=>'<em data-player="'+i+'" data-choice="'+j+'" class="'+(j===p.choice?'sel':'')+'"><span class="ic">'+ingPic(k)+'</span><span>'+CFG.ingredients[k]+'の種 ×'+seedCount(k)+'</span></em>').join('')+'</span></div>')
   return
  }
  const shop=p.menu==='market'
- let line=(i+1)+'P　'+(shop?'市場　各'+MARKET_QTY+'個入り':'冷蔵庫')+'　'
+ let line=pn(i)+'　'+(shop?'市場　各'+MARKET_QTY+'個入り':'冷蔵庫')+'　'
  let k=p.choice,hint='',extra=reorderKey(p)!==null
  if(!shop&&!driving&&!stopped&&stock[menuItems(p)[k]?.[0]]===0){
   k=menuItems(p)[k][0];let price=townPrice(k)
@@ -13308,7 +13315,7 @@ function showDraft(){
   const el=document.createElement('span')
   el.className='pickFace'
   el.style.setProperty('--team','#'+p.color.toString(16).padStart(6,'0'))
-  el.innerHTML='<img alt="" src="'+p.face+'"><b>'+(i+1)+'P</b><i><span></span></i>'
+  el.innerHTML='<img alt="" src="'+p.face+'"><b>'+pn(i)+'</b><i><span></span></i>'
   return el
  })
  positionCursors();draftTime()
@@ -13318,13 +13325,13 @@ function positionCursors(){
  buttons.forEach((btn,k)=>{
   const id=d.offers[k],u=CFG.personal[id]
   btn.classList.toggle('pointed',d.seats.some((q,i)=>!players[i].away&&!q.done&&q.index===k))
-  btn.querySelector('.perkLevels').textContent='もらった数　'+players.map((p,i)=>(players.length>1?(i+1)+'P ':'')+rank(p,id)+'/'+u.max).join('　')
+  btn.querySelector('.perkLevels').textContent='もらった数　'+players.map((p,i)=>(players.length>1?pn(i)+' ':'')+rank(p,id)+'/'+u.max).join('　')
  })
  d.seats.forEach((q,i)=>{
   const face=d.faces[i]
   face.hidden=!!players[i].away
   if(q.done){
-   face.querySelector('b').textContent=(i+1)+'P '+CFG.personal[d.offers[q.index]].icon+' ✓'
+   face.querySelector('b').textContent=pn(i)+' '+CFG.personal[d.offers[q.index]].icon+' ✓'
    $('picked').append(face)
   }else buttons[q.index].lastElementChild.append(face)
  })
@@ -13540,7 +13547,7 @@ function drawShopCur(){
   if(p.away||p.gone)return
   const e=spots[Math.min(shopCur[i]||0,spots.length-1)]
   if(!at.has(e)){const w=document.createElement('span');w.className='shopFaces';e.append(w);at.set(e,w)}
-  const f=document.createElement('i');f.style.setProperty('--team','#'+p.color.toString(16).padStart(6,'0'));f.innerHTML='<img alt="" src="'+p.face+'"><b>'+(i+1)+'P</b>';at.get(e).append(f)
+  const f=document.createElement('i');f.style.setProperty('--team','#'+p.color.toString(16).padStart(6,'0'));f.innerHTML='<img alt="" src="'+p.face+'"><b>'+pn(i)+'</b>';at.get(e).append(f)
  })
 }
 function setShopCur(k){
@@ -13696,7 +13703,7 @@ function refreshButtons(){
  $('controls').innerHTML=players.map((p,i)=>{
   if(!localControl(i))return ''
   const [move,pick,work,sw,ready]=labelFor(i)
-  return '<div>'+(i+1)+'P　'+(!online()&&players.length>2?move+'　'+pick+' ｜ '+work+' ｜ '+sw+' ｜ '+ready:move+'　持つ '+pick+'　作業 '+work+'　切替 '+sw+'　準備／スキル '+ready)+'</div>'
+  return '<div>'+pn(i)+'　'+(!online()&&players.length>2?move+'　'+pick+' ｜ '+work+' ｜ '+sw+' ｜ '+ready:move+'　持つ '+pick+'　作業 '+work+'　切替 '+sw+'　準備／スキル '+ready)+'</div>'
  }).join('')+'<small id="phaseHint"></small>'
  $('controls').classList.toggle('many',!online()&&players.length>2)
  if(!online()&&players.length>2)$('controls').insertAdjacentHTML('afterbegin','<b>移動　持つ ｜ 作業 ｜ 切替 ｜ 準備OK</b>')
@@ -14265,6 +14272,8 @@ function titleScreen(){
 const drawCrew=()=>$('crewBtn').textContent='人数：'+localCount+'人 ▾'
  drawCrew();$('crewBtn').onclick=()=>{localCount=localCount%4+1;drawCrew()}
  $('startGame').onclick=()=>chooseTown()
+ {const t=$('titleNick'),keep=()=>{MYNICK=cleanNick(t.value);try{localStorage.setItem('kcr-nick',MYNICK)}catch{}}
+  t.value=MYNICK;t.oninput=e=>{if(!e.isComposing)keep()};t.onchange=t.onblur=()=>{keep();t.value=MYNICK};t.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)t.blur();e.stopPropagation()}}
  $('roomMake').onclick=()=>{netBanner('');netSetup()}
  $('roomLobby').onclick=()=>{netBanner('');netBrowse()}
  $('tutorialBtn').onclick=()=>{
@@ -14552,7 +14561,9 @@ function netHome(){
  const faces=[0,1,2,3].map((a,i)=>'<img alt="" src="'+portrait(a,i)+'">').join('')
  netView('home','友だちと遊ぶ','<div class="sheet"><div class="mug">'+faces+'</div><div>１台につき１人　・　最大８人</div>'+
   '<div class="netrow actions"><button id="netCreate" class="primary">部屋を作る</button><button id="netBrowse" class="jade">ロビーへ入る</button></div>'+
-  '<div class="note">接続にはインターネットが必要です</div></div>'+netBack('タイトルへ'))
+  '<input id="netNick" maxlength="8" placeholder="ニックネーム" aria-label="ニックネーム" autocomplete="off" spellcheck="false"><div class="note">接続にはインターネットが必要です</div></div>'+netBack('タイトルへ'))
+ const nick=$('netNick'),keep=()=>{MYNICK=cleanNick(nick.value);try{localStorage.setItem('kcr-nick',MYNICK)}catch{}}
+ nick.value=MYNICK;nick.oninput=e=>{if(!e.isComposing)keep()};nick.onchange=nick.onblur=()=>{keep();nick.value=MYNICK}
  $('netCreate').onclick=netSetup;$('netBrowse').onclick=netBrowse;$('netBack').onclick=()=>netTitle()
 }
 function netSetup(){
@@ -14578,7 +14589,7 @@ function netSetup(){
    try{sessionStorage.setItem('komorebi.crew',cap);sessionStorage.setItem('komorebi.host',JSON.stringify({cap,pass:NET.password}))}catch{}
    location.reload();return
   }
-  NET.role='host';NET.team=[{animal:0,ok:false}];NET.step='lobby'
+  NET.role='host';NET.team=[{animal:0,ok:false,nick:MYNICK}];NET.step='lobby'
   for(const el of [...caps,...kits,$('netOpen'),$('netPass')])el.disabled=true
   netStatus('部屋を作っています…');netOpenHost()
  }
@@ -14632,7 +14643,7 @@ function netRoom(){
   el.className='netSeat'+(i===mine?' mine':c?'':' empty')+(small?' small':'')
   if(!c){el.innerHTML='<span>＋</span>P'+(i+1)+'　空席';return el}
   el.style.setProperty('--p','#'+teamColors[i].toString(16).padStart(6,'0'))
-  el.innerHTML='<div class="playerNo">P'+(i+1)+(i===mine?' あなた':i===0?' ホスト':'')+(c.ok?' ✓':'')+'</div><img alt="" class="netFace"><strong>'+animals[c.animal].name+'</strong>'
+  el.innerHTML='<div class="playerNo">'+seatName(i)+(i===mine?' あなた':i===0?' ホスト':'')+(c.ok?' ✓':'')+'</div><img alt="" class="netFace"><strong>'+animals[c.animal].name+'</strong>'
   el.querySelector('img').src=portrait(c.animal,i)
   if(step==='chars'){const u=CFG.skills[c.animal],info=document.createElement('div');info.className='seatSkill';fitSoon();info.innerHTML='<span>'+u.desc+'</span><small>効果 '+u.dur+'秒　待ち '+u.cd+'秒</small>';el.append(info)}
   return el
@@ -14651,7 +14662,7 @@ function netRoom(){
   }else action='<span>ホストが町を選んでいます</span>'
  }
  netView('room',title,body+'<div class="netrow actions">'+netBack(back)+action+'</div>',$('netStatus').textContent)
- document.querySelector('.roomMeta').textContent=(NET.locked||NET.password?'🔒　':'')+n+' / '+NET.cap+' 人　・　あなたは P'+(mine+1)+(step==='chars'?'　・　全員が決定すると町を選びます':'')
+ document.querySelector('.roomMeta').textContent=(NET.locked||NET.password?'🔒　':'')+n+' / '+NET.cap+' 人　・　あなたは '+seatName(mine)+(step==='chars'?'　・　全員が決定すると町を選びます':'')
  const seats=document.querySelector('.netSeats')
  for(let i=0;i<(step==='lobby'?NET.cap:n);i++)seats.append(seat(team[i],i,step!=='lobby'))
  $('netBack').onclick=()=>{
@@ -14667,7 +14678,7 @@ function netRoom(){
    team.forEach((q,i)=>{
     if(q.animal!==k)return
     const color='#'+teamColors[i].toString(16).padStart(6,'0'),tag=document.createElement('b')
-    tag.textContent='P'+(i+1)+(q.ok?' ✓':'');tag.style.setProperty('--p',color);c.querySelector('.tags').append(tag)
+    tag.textContent=seatName(i)+(q.ok?' ✓':'');tag.style.setProperty('--p',color);c.querySelector('.tags').append(tag)
     if(i===mine){c.classList.add('pk');c.style.setProperty('--p',color)}
    })
    c.onclick=()=>netPick(k)
@@ -14886,14 +14897,14 @@ function netConnect(code,pass,retry=false){
  c.on('open',()=>{
   if(!current())return c.close()
   c.seen=performance.now()
-  netSend(c,retry?['return',s.token]:['join',pass])
+  netSend(c,retry?['return',s.token]:['join',pass,MYNICK])
   pass=''
  })
  c.on('data',data=>{
   if(!current())return
   const m=netRead(c,data,100000)
   if(!m)return
-  const [kind,a,b,d,e,f,g,h]=m
+  const [kind,a,b,d,e,f,g,h,names]=m
   if(kind==='reject')return retry?netEnd('lost'):netRefused(a)
   if(kind==='closed')return netEnd('closed')
   if(kind==='lost')return netEnd('lost')
@@ -14906,7 +14917,7 @@ function netConnect(code,pass,retry=false){
     try{sessionStorage.setItem('komorebi.crew',d);sessionStorage.setItem('komorebi.join',JSON.stringify({code,pass:joinPass}))}catch{}
     netDispose();setTimeout(()=>location.reload(),250);return
    }
-   s.me=a;s.team=b.map((animal,i)=>({animal,ok:!!h?.[i]}));s.cap=d;s.locked=!!e;s.token=f;s.step=['chars','town'].includes(g)?g:'lobby'
+   s.me=a;s.team=b.map((animal,i)=>({animal,ok:!!h?.[i],nick:cleanNick(names?.[i])}));s.cap=d;s.locked=!!e;s.token=f;s.step=['chars','town'].includes(g)?g:'lobby'
    netRoom();return
   }
   if(kind==='start'&&s.page==='room'&&!s.playing){if(typeof a==='string'&&RULES[a])applyTown(a);netBoot();return}
@@ -14914,7 +14925,7 @@ function netConnect(code,pass,retry=false){
    clearTimeout(s.joinTimer);s.rejoining=false;s.lastInput=null;netBanner('部屋につながりました')
    return
   }
-  if(kind==='left'||kind==='returned'){netBanner('P'+(a+1)+(kind==='left'?'が切れました':'が戻りました'));return}
+  if(kind==='left'||kind==='returned'){netBanner(seatName(a)+(kind==='left'?'が切れました':'が戻りました'));return}
   if(s.playing)netReceive(m)
  })
  const failed=()=>{if(current())s.playing?netLost():s.page==='room'?netEnd('closed'):netRefused('missing')}
@@ -14941,7 +14952,7 @@ function netRoster(){
  const all=s.team.every(q=>q.ok)
  if(s.step==='chars'&&all){s.step='town';s.town=s.town||TOWN}
  else if(s.step==='town'&&!all)s.step='chars'
- s.team.forEach((q,i)=>{if(i)netSend(q.c,['room',i,s.team.map(m=>m.animal),s.cap,!!s.password,q.token,s.step,s.team.map(m=>!!m.ok)])})
+ s.team.forEach((q,i)=>{if(i)netSend(q.c,['room',i,s.team.map(m=>m.animal),s.cap,!!s.password,q.token,s.step,s.team.map(m=>!!m.ok),s.team.map(m=>m.nick||'')])})
  netRoom()
 }
 function netAccept(c){
@@ -14962,14 +14973,14 @@ function netAccept(c){
     const old=q.c
     slot=q;q.c=c;q.base=null;old?.close()
     const i=s.team.indexOf(q)
-    netSend(c,['back']);netReturn(q,i);netAll(['returned',i]);netBanner('P'+(i+1)+'が戻りました')
+    netSend(c,['back']);netReturn(q,i);netAll(['returned',i]);netBanner(seatName(i)+'が戻りました')
     return
    }
    if(kind!=='join'||s.playing)return refuse('started')
    if(s.team.length>=s.cap)return refuse('full')
    if(s.password&&a!==s.password)return refuse('password')
    clearTimeout(timeout)
-   slot={animal:s.team.length,c,token:netId(24)}
+   slot={animal:s.team.length,c,token:netId(24),nick:cleanNick(msg[2])}
    s.team.push(slot);netRoster();return
   }
   if(c!==slot.c)return
@@ -14990,7 +15001,7 @@ function netAccept(c){
   slot.c=null
   if(!s.playing){s.team.splice(i,1);netRoster()}
   else netDrop(slot,i)
-  netAll(['left',i]);netBanner('P'+(i+1)+'が切れました')
+  netAll(['left',i]);netBanner(seatName(i)+'が切れました')
  }
  c.on('close',close);c.on('error',()=>{close();c.close()})
 }
@@ -15015,7 +15026,7 @@ function netStart(){
 function netBoot(run){
  NET.playing=true;NET.page='game';NET.phase='layout'
  $('num').hidden=true;$('netBadge').hidden=false
- $('netBadge').textContent='P'+(NET.me+1)+' ・ '+NET.code
+ $('netBadge').textContent=seatName(NET.me)+' ・ '+NET.code
  $('netBadge').style.setProperty('--team','#'+teamColors[NET.me].toString(16).padStart(6,'0'))
  $('stick').setAttribute('aria-label','P'+(NET.me+1)+' 移動')
  $('handCard').setAttribute('aria-label','P'+(NET.me+1)+'の手元')
@@ -15630,25 +15641,14 @@ function buildTitle(){
   disc(g,0x9a6a3e,x,.6,-8.2,.34,1.3,.34)
   for(const [u,y,v,c] of [[0,1.8,0,0x75b540],[-.43,1.38,0,0x599b37],[.43,1.41,.1,0x69a435],[0,1.38,.48,0x83be45]])ball(g,c,x+u,y,-8.2+v,1.24,1.35,1.23)
  }
- // キッチンカー本体
- const car=group(g,-.55,0,-3)
- box(car,0xf0ab2c,-1.1,2.95,0,8.5,4,2.1,.45)
- box(car,0xf0ab2c,4.05,2.35,0,2.1,2.8,2,.55)
- box(car,0x2f5a70,4.3,2.95,.98,1.25,1.05,.12,.12);box(car,0xbfe6f5,4.3,2.95,1.04,1.08,.88,.06,.06)
- box(car,0xfff0b8,5.05,1.65,.95,.3,.3,.14,.13)
- box(car,0xe0661f,.4,1.02,0,11,.28,2.2,.12)
- const sign=new THREE.Mesh(new THREE.PlaneGeometry(7.5,2.37),new THREE.MeshBasicMaterial({map:TITLE_SIGN,fog:false}))
- sign.position.set(-1.1,2.92,1.065);car.add(sign)
- for(let i=0;i<16;i++){
-  const x=-5.02+i*.523,c=i%2?0xfff6e6:0xff7488
-  box(car,c,x,4.5,1.22,.525,.34,.55,.08).rotation.x=.45
-  disc(car,c,x,4.28,1.48,.5,.07,.5).rotation.x=Math.PI/2
- }
- box(car,0xe85d70,-1.1,4.72,1.02,8.6,.18,.3,.08)
- for(const x of [-3.6,3.9]){
-  disc(car,0x2b2b33,x,.72,1.02,1.45,.5,1.45).rotation.x=Math.PI/2
-  disc(car,0xfff0d0,x,.72,1.29,.72,.08,.72).rotation.x=Math.PI/2
-  disc(car,0xf0ab2c,x,.72,1.35,.3,.08,.3).rotation.x=Math.PI/2
+ // キッチンカー本体：ゲーム中と同じ3D（停車中の形）。看板はひさしの下の車内に立てる
+ const car=group(g,-.55,0,-3),truck3d=stationTemplates.truck
+ if(truck3d){
+  const m=truck3d.clone(),k=.72;for(const n of ['TravelRoof','DriveCab']){const q=m.getObjectByName(n);if(q)q.visible=false}
+  for(const n of ['ServiceRoof','ClosedCab','Cab']){const q=m.getObjectByName(n);if(q)q.visible=true}
+  m.scale.setScalar(k);m.position.set(.55-1.87*k,1.93*k,-.9);m.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});car.add(m)
+  const sign=new THREE.Mesh(new THREE.PlaneGeometry(6.8,2.15),new THREE.MeshBasicMaterial({map:TITLE_SIGN,fog:false}))
+  sign.position.set(0,1.02,-1.45);m.add(sign)
  }
  const put=(src,x,y,z,scale=1,ry=0)=>{if(!src)return null;const m=src.clone();m.position.set(x,y,z);m.scale.setScalar(scale);m.rotation.y=ry;m.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});g.add(m);return m}
  const S=stationTemplates,F=foodTemplates

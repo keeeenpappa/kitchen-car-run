@@ -7,8 +7,8 @@ const MAP={
  market:-.85, marketScale:1.55, gatherX:[14.3,18.8,14.3,18.8,23.2,23.2], gatherZ:[7.2,7.2,11.95,11.95,7.2,11.95], truckShift:1.44, tableLeft:-7.14, tableRight:11.58, tableColumns:13, autoTables:[3,7,11], parkedHeight:20.1,
  teams:{
   upTo4:{truck:12,slots:5,gap:1.85},
-  upTo6:{truck:16,slots:6,gap:1},
-  upTo8:{truck:18,slots:7,gap:.8}
+  upTo6:{truck:14,slots:6,gap:1},
+  upTo8:{truck:14,slots:7,gap:.8}
  }
 }
 // 5人以上の部屋は長いトラック。人数の区分は読み込み時に決め、違う区分に入るときは読み込み直す
@@ -90,7 +90,7 @@ const CFG = {
   fast:{name:'足速カウンター',icon:'👟',price:14,rare:true,counter:true,effect:'まわり1マス内で歩く速さ ×1.3倍'},
   multi:{name:'増し増しカウンター',icon:'✨',price:14,rare:true,counter:true,effect:'生の食材を置くと自動で10個まで増えていく。次のステージへ持ち越せる'},
   table:{name:'テーブル',icon:'🪑',price:12,effect:'客席がもう1つ'},
-  tablePro:{name:'くつろぎテーブル',icon:'🪑',price:22,rare:true,effect:'客席がもう1つ。お客さんの我慢がゆっくり減る（×0.7）'},
+  tablePro:{name:'くつろぎテーブル',icon:'🪑',price:30,rare:true,effect:'2台セットで客席が2つ増える。お客さんの我慢がゆっくり減る（×0.7）'},
   richPlanter:{name:'豊かな菜園',icon:'🪴',price:27,rare:true,effect:'菜園がもう1つ。収穫 +1個'},
   sunPlanter:{name:'日当たりのいい菜園',icon:'☀️',price:27,rare:true,effect:'菜園がもう1つ。育つ速さ ×1.5倍'},
   sprinkler:{name:'自動スプリンクラー',icon:'💦',price:25,color:0xcfe9f5,passive:true,effect:'車内に置くと、まわり3マス以内の菜園に、種をまいて10秒で自動で水やり'},
@@ -172,7 +172,7 @@ const CFG = {
   tableLimit:crewTier>6?4:3, plazaRows:[7.21,11.53], plazaColumns:MAP.tableColumns, cellStep:tableStep,
   windowReach:.55,guideReach:2.05, followGap:1.62, walkSpeed:4, dishSeconds:4, queueStart:[colX(MAP.width)+1,MAP.queueZ], queueHead:[firstWait,MAP.queueZ], queueSpacing:size.gap,
   tableScale:1.22, seatOffset:1.44, seatHeight:.515*1.22, chairDepth:.78, tableW:1.07, tableD:1.19, serveRange:1.69,
-  door:{backZ:-2,z:2,outerZ:4.14,half:.5,firstX:.5-size.truck/2,tiles:size.truck,closedX:-2.5,walkBack:3.83,walkFront:4.45},
+  door:{backZ:crewTier>6?-3:-2,z:2,outerZ:4.14,half:.5,firstX:.5-size.truck/2,tiles:size.truck,closedX:-2.5,walkBack:3.83,walkFront:4.45},
   yard:{left:-15.32,right:24.5,back:4.3,front:13.68,y:-1.69},
   intakes:{rear:{x:-4.5-side,z:2},front:{x:4.5+side,z:2}}, stallZ:5.44,
   // 道のりは車内と同じマス単位。1軒ずつ右窓→左窓を通過する。
@@ -6534,7 +6534,7 @@ function lettering(g,title,x,y,z,w,h,color,bg){
  }}
  walk(truck)
 }
-const vehicle=group(scene,1.55*(1-MAP.truckScale)+MAP.truckShift,CFG.yard.y*(1-MAP.truckScale),CFG.door.outerZ*(1-MAP.truckScale)+1.08)
+const vehicle=group(scene,1.55*(1-MAP.truckScale)+MAP.truckShift+(crewTier>4?MAP.truckScale:0),CFG.yard.y*(1-MAP.truckScale),CFG.door.outerZ*(1-MAP.truckScale)+1.08)
 vehicle.scale.setScalar(MAP.truckScale)
 vehicle.add(truck,...wheels)
 const streetX=x=>vehicle.position.x+x*MAP.truckScale
@@ -6955,6 +6955,7 @@ function skinTruck(){
  floor.children.forEach((t,i)=>t.position.x=-N/2+1+2*i)
  m.traverse(o=>{if(o.isMesh)o.receiveShadow=true})
  truck.add(m)
+ if(crewTier>6){const f=7.6/6.6;m.scale.z=f;m.position.z=2.8*(1-f);for(const n of ['ServiceRoof','TravelRoof']){const r=part(n);r.position.z=(r.position.z-1-m.position.z)/f;r.scale.z/=f}part('Floor').visible=false;for(const c of truck.children)if(c.isMesh){c.geometry.computeBoundingBox();const b=c.geometry.boundingBox;if(Math.abs(b.max.x-b.min.x-.997)<.01&&Math.abs(b.max.z-b.min.z-.997)<.01)c.visible=true}}
  for(const w of wheels)w.visible=false
  wheels.length=0;wheels.push(...['WheelRearNear','WheelRearFar','WheelFrontNear','WheelFrontFar'].map(part))
  truckParts=Object.fromEntries(['ServiceRoof','TravelRoof','ClosedCab','DriveCab'].map(n=>[n,part(n)]))
@@ -7738,7 +7739,7 @@ box(trash.g,0x2b3844,0,.82,0,.66,.03,.6)
 const initialCounters={}
 for(const kind of ['can','basket','ext']){
  const [x,z]=CFG.toolHomes[kind]
- const counter=initialCounters[kind]=makeCounter(x+side,z)
+ const counter=initialCounters[kind]=makeCounter(x+side-(crewTier>4?1:0),z)
  counter.item=kind==='can'?{tool:kind,water:0}:kind==='ext'?{tool:kind}:{tool:kind,contents:[]}
 }
 const counters=stations.filter(s=>s.name==='台')
@@ -7963,9 +7964,12 @@ function installEquip(id,introduced,used){
  const stow=o=>{o.equip=id;o.introduced=introduced;putStation(o,0,40,true)}
  if(id==='sign'){addSign();return}
  if(id==='table'||id==='tablePro'){
-  const t=makeTable(0,tables.length);tables.push(t);t.pro=id==='tablePro'
-  if(t.pro)spMark(t,'plus',1.36,1.26,.74)
-  storeTable(t);return
+  for(let n=id==='tablePro'?2:1;n>0;n--){
+   const t=makeTable(0,tables.length);tables.push(t);t.pro=id==='tablePro'
+   if(t.pro)spMark(t,'plus',1.36,1.26,.74)
+   storeTable(t)
+  }
+  return
  }
  if(id==='richPlanter'||id==='sunPlanter'){
   const o=makePlanter([0,0]);gardens.push(o);o[id==='richPlanter'?'rich':'sun']=true;mark(o);stow(o);return
@@ -8044,15 +8048,16 @@ function installEquip(id,introduced,used){
 }
 function addCrewKitchen(){
  if(crewTier<5)return
- const counter=(x,z)=>{const o=makeCounter(x+side,z);o.crew=true;counters.push(o);return o}
- const copy=(src,x,z)=>{const o=station(x+side,z,src.name,0xffffff);o.crew=true;copyLook(o,src);return o}
+ // 6人・8人で増える分は、右に広がった所に並べる（奥の列は屋根やひさしに隠れる）
+ const counter=(x,z)=>{const o=makeCounter(x,z);o.crew=true;counters.push(o);return o}
+ const copy=(src,x,z)=>{const o=station(x,z,src.name,0xffffff);o.crew=true;copyLook(o,src);return o}
  counter(5.5,0)
  boards.push(copy(boards[0],5.5,-1))
  copy(pan,6.5,-1)
  if(crewTier<7)return
- copy(pot,7.5,-1)
- counter(6.5,0).item={tool:'basket',contents:[]}
- const bed=makePlanter([7.5,0]);bed.crew=true;gardens.push(bed)
+ copy(pot,2.5,2)
+ counter(5.5,2).item={tool:'basket',contents:[]}
+ const bed=makePlanter([6.5-side,2]);bed.crew=true;gardens.push(bed)
 }
 function syncKitchen(level,list){
  const wanted=list||[]
@@ -9560,7 +9565,7 @@ const EQUIP_TEXT={
  '消火器':'燃えている器具に向けて「作業」長押し','カゴ':'採取した物を入れて、冷蔵庫で出す'}
 function equipInfo(o){
  if(!o)return null
- if(o.tablePiece)return o.pro?[CFG.equip.tablePro.name,CFG.equip.tablePro.effect]:['テーブル',EQUIP_TEXT['テーブル']]
+ if(o.tablePiece)return o.pro?[CFG.equip.tablePro.name,'お客さんの席。我慢がゆっくり減る（×0.7）']:['テーブル',EQUIP_TEXT['テーブル']]
  if(o.equip==='power'){const u=upById(o.power);return u?[(TGTN[u.tgt]||'')+'の強化：'+(u.n||''),(u.d||'')+'（強化したい器具に重ねる）']:null}
  const def=CFG.equip[o.equip]
  if(def)return [def.name,def.effect]
@@ -10397,7 +10402,7 @@ function makePlanter([x,z],type='normal'){
  markBase(o);sprout.userData.base=false
  return Object.assign(o,{planter:CFG.planterTypes[type],sprout,fruit,crop:null,phase:0,left:0})
 }
-const gardens=CFG.planterHomes.map(home=>makePlanter(home));addCrewKitchen()
+const gardens=CFG.planterHomes.map(([x,z])=>makePlanter([x-(crewTier>4?1:0),z]));addCrewKitchen()
 function gardenAct(p,o){
  const can=p.item?.tool==='can'?p.item:null
  if(o.phase===0){
@@ -13468,7 +13473,8 @@ function equipOffers(){
  const free=id=>!bought.some(b=>b[0]===id)
  add(10,['proStovePan','proStovePot'],['xlPan','xlPot'],['proBoard','autoBoard'],['richPlanter','sunPlanter'],['helper','ghost','fast','multi'],'proMixer','proJuicer','proSink')
  if(CFG.chapters.some(c=>[].concat(c.machine||[]).includes('oven')))add(10,'proOven')
- add(6,'sprinkler','drinks','tablePro')
+ add(6,'sprinkler','drinks')
+ add(20,'tablePro')
  add(3,'proTrash',...['lucky','sign','teapot','bench','vault'].filter(free))
  if(free('warp'))add(1,'warp')
  const picked=[]
@@ -13882,7 +13888,7 @@ function snapshot(){
 }
 function saveRun(phase){
  if(phase!=='layout'||tut||isGuest()||NET.closing||restoring||castPhase||players.some(p=>p.carry))return
- const run=structuredClone({town:TOWN,phase,tier:crewTier,draft:phase==='personal'?saveDraft():null,stage,picks,results,failures,penalties,up:upCount,ups:stations.map(o=>o.ups||null),extra:stations.map(o=>[o.item2||null,+!!o.away]),shop:shopState,equip:bought.map(b=>[...b]),door:door.x,bonus,layoutLeft,
+ const run=structuredClone({town:TOWN,phase,tier:crewTier,w:size.truck,draft:phase==='personal'?saveDraft():null,stage,picks,results,failures,penalties,up:upCount,ups:stations.map(o=>o.ups||null),extra:stations.map(o=>[o.item2||null,+!!o.away]),shop:shopState,equip:bought.map(b=>[...b]),door:door.x,bonus,layoutLeft,
   fuel,gear,lastLineup,road:phase==='drive'?{key:lastLineup,shops:trip.shops.map(({id,items})=>({id,items}))}:null,
   state:phase==='service'?checkpoint:snapshot(),
   positions:stations.map(o=>[o.x,o.z,o.outside]),seats:tables.map(t=>t.placed?cells.indexOf(t.cell):-1),looseTables:tables.map(t=>[t.x,t.z])})
@@ -13969,7 +13975,7 @@ function joinCrew(run,same){
 function restoreRun(d){
  if(!d)return
  const team=online()?NET.team.map(q=>q.animal):d.picks.slice(0,4)
- const same=(d.tier||4)===crewTier
+ const same=(d.tier||4)===crewTier&&(d.w||({6:16,8:18}[crewTier]||12))===size.truck
  applyTown(d.town||'ranch')
  restoring=true
  stage=d.stage;results=d.results;failures=d.failures;penalties=d.penalties

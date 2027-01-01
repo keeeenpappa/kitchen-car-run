@@ -10310,7 +10310,7 @@ const cues={
  fridge:(a,b)=>'冷蔵庫　'+CFG.ingredients[a]+' ＋1　（在庫 '+b+'）',
  supply:(k)=>CFG.ingredients[k]+' ＋'+MARKET_QTY,
  watered:(a)=>'水やり完了　残り '+a+'回',
- harvest:(crop,can,n)=>CFG.ingredients[crop]+'を収穫　'+(can?'':'手元に1個・')+'冷蔵庫に'+n+'個',
+ harvest:(crop,n)=>CFG.ingredients[crop]+'を収穫　冷蔵庫に'+n+'個',
  growing:(a)=>CFG.ingredients[a]+'を栽培中',
  ripe:(a)=>CFG.ingredients[a]+'が実りました！',
  catch:(k)=>icons[k]+CFG.ingredients[k]+'をカゴに入れました',
@@ -10641,11 +10641,10 @@ function gardenAct(p,o){
   cue('watered',can.water)
  }else if(o.phase===3){
   if(p.item&&!can)return say('手を空けてください')
-  const crop=o.crop,n=o.planter.harvestCount+plusUnits(p,'farm')+(o.rich?1:0)+upN(o,'yield')-(can?0:1)
+  const crop=o.crop,n=o.planter.harvestCount+plusUnits(p,'farm')+(o.rich?1:0)+upN(o,'yield')
   o.phase=0;o.crop=null
-  if(!can)p.item=food(crop)
   stock[crop]+=n
-  cue('harvest',crop,!!can,n)
+  cue('harvest',crop,n)
  }else cue('growing',o.crop)
 }
 function gardenTick(dt){
@@ -14420,7 +14419,7 @@ const tutSteps=[
  {t:l=>'じょうろに向かって '+l[1]+'（持つ）。水が空のときはシンクで '+l[2]+' を長押しして汲む',tg:tutCanSt,enter:()=>{const s=tutCanSt();if(s.item?.tool==='can'&&!s.item.water)s.item.water=2},ok:p=>p.item?.tool==='can'},
  {t:l=>'じょうろを持ったまま、植えた菜園で '+l[1]+'（水をあげる）。水がないと育たない',tg:tutBed,enter:()=>{const p=players[0];if(p.item?.tool==='can'&&!p.item.water)p.item.water=1},ok:()=>gardens.some(o=>o.phase>=2)},
  {grow:1,t:()=>'育つのを待とう（本番は45秒。ここは早送り）',tg:tutBed,ok:()=>gardens.some(o=>o.phase===3)},
- {t:l=>'実った！ 菜園に向かって '+l[1]+'（収穫。じょうろを持ったままでOK）→ 冷蔵庫の材料が増える',tg:tutBed,enter:()=>{tut.n=stock[CFG.seedCrop]},ok:()=>stock[CFG.seedCrop]>tut.n},
+ {t:l=>'実った！ 菜園に向かって '+l[1]+'（収穫。じょうろを持ったままでOK）→ 全部冷蔵庫に入る',tg:tutBed,enter:()=>{tut.n=stock[CFG.seedCrop]},ok:()=>stock[CFG.seedCrop]>tut.n},
  // ---- スキル ----
  {sec:1,t:l=>'スキルを使おう。ウサギは足が速くなる。'+l[4],enter:()=>{const p=players[0];p.cool=0;p.skillLeft=0},wait:1.5,ok:p=>p.skillLeft>0||tut.w>0},
  {t:()=>'発動中！ 足元の丸いメーターが減って、0で終わり',ok:p=>!(p.skillLeft>0)},

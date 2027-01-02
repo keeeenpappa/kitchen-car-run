@@ -1276,7 +1276,7 @@ function showEquipShop(){
     const pool=[],add=(w,...ks)=>ks.forEach(k=>pool.push({w,k}));
     add(10,'stove','xl','board','planter','counter','blender','juicer','sink');if(ovenUsed())add(10,'oven');
     add(6,'sprinkler','drinks','table');
-    add(3,'trash',...['lucky','sign','teapot','bench','vault'].filter(k=>!hasSt(k)));   /* one of each is enough for these five */
+    add(3,'trash',...['lucky','sign','teapot','bench'].filter(k=>!hasSt(k)));   /* one of each is enough for these five */
     if(!hasWarp())add(1,'warp');if(S.np>=EQUIP.warpc.minNp)add(1,'warpc');
     const offer=k=>{
       if(k==='xl')return {type:'equip',id:'stove',pro:0,qty:1,price:Math.round(EQUIP.stove.price*1.8),cw:rnd(2)?'pan':'pot',xl:1};   /* the ★特大 pan / pot */

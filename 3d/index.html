@@ -99,8 +99,7 @@ const CFG = {
   sign:{name:'呼び込み看板',icon:'🪧',price:20,once:.08,effect:'並んで待つお客さんの我慢が、ゆっくり減る（×0.85）'},
   lucky:{name:'ラッキーボックス',icon:'🎰',price:15,once:.08,color:0xf6d36b,effect:'生の食材を入れると、2秒後に別の食材が冷蔵庫に入る（はずれもある）'},
   teapot:{name:'癒しのティーポット',icon:'🫖',price:20,once:.1,color:0xf3b6c4,passive:true,effect:'外の広場に置くと、まわり3マス以内の席のお客さんの我慢の減りが15%遅くなる',patience:.85},
-  bench:{name:'しゃっきりベンチ',icon:'🛋️',price:20,once:.1,color:0xcdb7e8,effect:'外の広場に置く2人がけ（2マス）。手ぶらで持つと座れて、座っている間はスキルの回復が3倍速い'},
-  vault:{name:'保管ボックス',icon:'🗄️',price:20,once:.12,color:0xbfd0dc,effect:'料理や皿を3つまで保管。次のステージにも持ち越せる'}},
+  bench:{name:'しゃっきりベンチ',icon:'🛋️',price:20,once:.1,color:0xcdb7e8,effect:'外の広場に置く2人がけ（2マス）。手ぶらで持つと座れて、座っている間はスキルの回復が3倍速い'}},
  proHeat:.6,proCut:.6,proMix:.5,proWash:.4,proRecycle:.8,proSun:1.5,helperFactor:.85,helperGrow:1.15,fastFactor:1.3,multiMax:10,multiSeconds:24,sprinklerRange:3,sprinklerSeconds:10,benchSeconds:10,benchRecharge:25,benchFactor:3,vaultMax:3,equipOffers:3,rareChance:.5,
  drinkSeconds:15,drinkRecharge:20,drinkFactor:.9,
  mixes:[['juicer',2,3,2],['mixer',3,13,17],['mixer',13,15,16]],
@@ -8225,6 +8224,12 @@ function installEquip(id,introduced,used){
   if(used)usePower(s)
   return
  }
+ // 廃止した保管ボックス：以前のセーブでは、ふつうの台にする（器具の並び順を変えないため）
+ if(id==='vault'){
+  const src=stations.find(o=>o.name==='台'&&!o.equip),o=station(side,0,'台',0xffffff)
+  if(src)copyLook(o,src)
+  o.equip=id;o.introduced=introduced;bought.push([id,introduced]);putStation(o,0,40,true);return
+ }
  const def=CFG.equip[id]
  if(!def)return
  bought.push([id,introduced])
@@ -8279,7 +8284,6 @@ function installEquip(id,introduced,used){
   if(id==='multi'){const s=o;for(let i=0;i<CFG.multiMax;i++)s.stashBalls.push(ball(s.g,0xffffff,-.32+(i%5)*.16,.93,-.12+Math.floor(i/5)*.24,.07,.07,.07))}
   return
  }
- if(id==='vault')o.stash=[]
 {const s=o
  if(id==='teapot'){
   ball(s.g,0xf6c6d0,0,1.13,0,.42,.34,.42)
@@ -8298,12 +8302,6 @@ function installEquip(id,introduced,used){
   box(s.g,0xb494dc,0,1.0,0,.9,.18,.5)
   box(s.g,0x9a78c8,0,1.28,-.2,.9,.4,.1)
   box(s.g,0x9a78c8,-.42,1.1,0,.1,.3,.5);box(s.g,0x9a78c8,.42,1.1,0,.1,.3,.5)
- }
- if(id==='vault'){
-  s.stash=[];s.stashBalls=[]
-  box(s.g,0x9bb3c4,0,1.15,0,.82,.9,.62)
-  box(s.g,0xe6eef4,0,1.55,.0,.88,.1,.68)
-  for(let i=0;i<CFG.vaultMax;i++)s.stashBalls.push(ball(s.g,0xffc75a,-.25+i*.25,1.7,0,.12,.12,.12))
  }
  if(id==='drinks'){
   s.cool=0
@@ -8382,16 +8380,6 @@ function leaveBench(p){
  if(!p.bn)return
  if(p.bn.s){const{x,z,dx,dz}=p.bn;Object.assign(p,{x,z,dx,dz})}
  p.bn=null
-}
-function vaultUse(p,s){
- const a=p.item
- if(a){
-  if(a.tool||a.state==='汚れ')return say('保管できるのは料理と皿だけです')
-  if(s.stash.length>=CFG.vaultMax)return say('保管ボックスがいっぱいです')
-  s.stash.push(a);p.item=null;playFX('pickup');return
- }
- if(!s.stash.length)return say('保管ボックスは空です')
- p.item=s.stash.pop();playFX('pickup')
 }
 function luckyUse(p,s){
  const a=p.item
@@ -10531,7 +10519,6 @@ function act(p,s){
  if(s.equip==='multi')return multiUse(p,s)
  if(s.equip==='drinks')return drinkUse(p,s)
  if(s.equip==='bench')return benchUse(p,s)
- if(s.equip==='vault')return vaultUse(p,s)
  if(s.equip==='lucky')return luckyUse(p,s)
  if(CFG.equip[s.equip]?.passive)return say(CFG.equip[s.equip].name+'は置いておくだけで効きます')
  if(s.planter)return gardenAct(p,s)
@@ -13937,7 +13924,7 @@ function equipOffers(){
  if(CFG.chapters.some(c=>[].concat(c.machine||[]).includes('oven')))add(10,'proOven')
  add(6,'sprinkler','drinks')
  add(10,'tablePro')
- add(3,'proTrash',...['lucky','sign','teapot','bench','vault'].filter(free))
+ add(3,'proTrash',...['lucky','sign','teapot','bench'].filter(free))
  if(free('warp'))add(1,'warp')
  const picked=[]
  while(picked.length<count&&pool.length){
@@ -14455,6 +14442,7 @@ function restoreRun(d){
  restoring=true
  stage=d.stage;results=d.results;failures=d.failures;penalties=d.penalties
  upCount={...(d.up||{})};shopState=d.shop?structuredClone(d.shop):null
+ if(shopState?.step==='eq')shopState.offers=shopState.offers.filter(o=>o.id!=='vault')
  syncKitchen(stage,d.equip)
  d=joinCrew(d,same)
  stations.forEach((o,i)=>{o.ups=d.ups?.[i]||null})
@@ -14473,7 +14461,7 @@ function restoreRun(d){
  if(mixer)mixer.away=!!a.bowlAway
  seeds=a.seeds;gold=a.gold;clean=same?a.clean:CFG.plateCount;soiled=same?a.soiled||0:0;sinkLoad(a.sinks);otherSeeds=a.otherSeeds||{};stock=a.stock
  gardens.forEach((o,i)=>{if(a.plants[i])Object.assign(o,a.plants[i])})
- stations.forEach((s,i)=>{if(a.items[i]===undefined)return;s.item=a.items[i];if(s.stash)s.stash=a.stash?.[i]||[];if(d.extra?.[i]){s.item2=d.extra[i][0];if(isMixer(s)&&d.extra[i][1])s.away=true}})
+ stations.forEach((s,i)=>{if(a.items[i]===undefined)return;s.item=a.items[i];if(s.stash)s.stash=a.stash?.[i]||[];if(s.equip==='vault')s.item||=a.stash?.[i]?.[0]||null;if(d.extra?.[i]){s.item2=d.extra[i][0];if(isMixer(s)&&d.extra[i][1])s.away=true}})
  if(same)players.forEach((p,i)=>Object.assign(p,a.crew[i],{down:false}))
  if(!same)autoLayout() // トラックの大きさが違うときは、おまかせで並べ直す（配置中に動かせる）
  restoreDrops(a)

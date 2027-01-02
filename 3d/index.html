@@ -1459,6 +1459,7 @@ html body #panel button:focus,html body #panel button:focus-visible,html body #c
 #netBox .diffRow button{flex:1;padding:.5em;background:#2c4652;color:#fff8e6;border:2px solid #47606d;box-shadow:none;border-radius:.6em}
 #netBox .diffRow button[aria-pressed=true]{background:#266c58;border-color:#ffd257}
 #netBox .diffRow small{flex:none}
+img.txPic{width:1.25em;height:1.25em;object-fit:contain;vertical-align:-.28em}
 </style><main id="world"><div id="chain" hidden></div><div id="skillHud" hidden></div><div id="missionList"></div><div id="sideHud"><div id="prep" hidden><strong id="timer"></strong><small>準備OK</small></div>
 <aside id="layoutInfo" hidden><strong><span id="furniture"></span></strong>
 <div id="checklist"></div><div id="gardenLayout"></div><span id="departHint" hidden>準備OKを長押しで出発</span><div id="holds"></div><div id="bonus" style="color:#ffe599;margin-top:.4em"></div></aside>
@@ -8556,7 +8557,7 @@ function drawIntro(){
   body='<div class="rcard noteCard"><div>ステージクリア時に、<br>外に出ている材料や料理は消えてしまいます。</div><p>カウンターの上の材料、お皿にのった料理、運んでいる途中の物は持ち越せません。</p></div>'
  }else{
   const mach=c.machine?'<p class="introNote">🆕 新しい器具　'+[].concat(c.machine).map(m=>machineNames[m]).join('・')+'が使えます</p>':''
-  const supply=(stage===1?CFG.ingredients.map((_,k)=>k).filter(k=>stock[k]>0):CFG.supply[stage-1]||[]).map(k=>icons[k]+CFG.ingredients[k]+(stage===1?' ×'+stock[k]:'')).join('　')
+  const supply=(stage===1?CFG.ingredients.map((_,k)=>k).filter(k=>stock[k]>0):CFG.supply[stage-1]||[]).map(k=>ico(k)+CFG.ingredients[k]+(stage===1?' ×'+stock[k]:'')).join('　')
   const seedLine=stage===1&&seeds>0?'　🌱'+CFG.ingredients[CFG.seedCrop]+'の種 ×'+seeds:''
   const bar=supply||seedLine?'<p class="introMat">'+R.name+'で使う材料　'+supply+seedLine+'</p>':''
   body=c.add.map(recipeCard).join('')+mach+
@@ -9347,7 +9348,7 @@ const FARMTOWN_DATA={
  dishes:[
   ['🫗','にんじんジュース','にんじん → ジューサー → 皿'],
   ['🌽','焼きとうもろこし','焼いたとうもろこし → 皿'],
-  ['🎃','かぼちゃのチーズ焼き','焼いたかぼちゃ＋切ったチーズ → 皿'],
+  ['🧀','かぼちゃのチーズ焼き','焼いたかぼちゃ＋切ったチーズ → 皿'],
   ['🥪','サンドイッチ','パン＋切ったレタス＋トマト → 皿'],
   ['🥣','にんじんトマトスープ','ゆでにんじん＋トマトソース → 皿'],
   ['🥗','ポテトサラダ','切ったレタス＋切ったトマト＋ゆでじゃがいも → 皿']
@@ -9536,7 +9537,7 @@ const SNOW_DATA={
  dishes:[
   ['🦐','焼きえび','焼いたエビ → 皿'],
   ['🍬','焼きもち','焼いたもち → 皿'],
-  ['🥝','白菜のクリーム煮','ゆで白菜＋ホワイトソース → 皿'],
+  ['🍲','白菜のクリーム煮','ゆで白菜＋ホワイトソース → 皿'],
   ['🧁','モンブラン','スポンジ＋ゆでぐり → 皿'],
   ['🍶','にんじんミルク','牛乳＋にんじん → ジューサー → 皿'],
   ['🍲','クリームシチュー','ホワイトソース＋ゆでじゃがいも＋ゆでにんじん → 皿']
@@ -9984,6 +9985,9 @@ function fitHud(){
  }
 }
 const ingPic=k=>recipeArt[rawArt[k]]?'<span class="foodPic">'+recipeImg(rawArt[k],CFG.ingredients[k])+'</span>':icons[k]
+const ownArt=k=>['白菜','かぼちゃ'].includes(CFG.ingredients[k])&&recipeArt[rawArt[k]]
+const ico=k=>ownArt(k)?'<img class="txPic" src="'+recipeArt[rawArt[k]]+'" alt="" draggable="false">':icons[k]
+const txt=k=>ownArt(k)?'':icons[k]
 function drawStock(){
  const el=$('stockBar'),ids=supplies()
  const list=stock.flatMap((n,k)=>ids.includes(k)||n&&k<20?[k]:[])
@@ -10481,7 +10485,7 @@ const cues={
  harvest:(crop,n)=>CFG.ingredients[crop]+'を収穫　冷蔵庫に'+n+'個',
  growing:(a)=>CFG.ingredients[a]+'を栽培中',
  ripe:(a)=>CFG.ingredients[a]+'が実りました！',
- catch:(k)=>icons[k]+CFG.ingredients[k]+'をカゴに入れました',
+ catch:(k)=>txt(k)+CFG.ingredients[k]+'をカゴに入れました',
  fox:(a)=>shopTypes[a].name+'　品数＋1・3割引き',
  mission:(key)=>'🎯 '+CFG.mission.names[key]+'　達成！ ＋'+CFG.mission.points+'点',
  regular:(a)=>'🎫 常連さんが来た！ いつもの：'+CFG.dishes[a][1],
@@ -10490,7 +10494,7 @@ const cues={
  tip:(v,tip)=>'＋'+v+' G　チップ ＋'+tip+' G',
  group:(a)=>'👥 団体ボーナス ＋'+a+'点',
  second:(a)=>'🍖 おかわり！　'+CFG.dishes[a][1],
- mystery:(a)=>'🎁 袋の中身　'+a.map(k=>icons[k]+CFG.ingredients[k]+' ×2').join('　'),
+ mystery:(a)=>'🎁 袋の中身　'+a.map(k=>txt(k)+CFG.ingredients[k]+' ×2').join('　'),
  goods:(item,i)=>roadName(item,i)+'　入荷！',
  arrival:(delta)=>delta>0?'早く到着！　営業 ＋'+delta+'秒':'遅れて到着　営業 −'+(-delta)+'秒',
  open:(returned)=>returned?'営業開始　手持ちの材料 '+returned+'個を冷蔵庫へ':'営業開始　料理は外のテーブルへ',
@@ -10957,7 +10961,7 @@ function drawGarden(){
   if(o.label.hidden)continue
   const compact=gardens.some(q=>q!==o&&!q.outside&&q.z===o.z&&Math.abs(q.x-o.x)<1.5)
   o.label.classList.toggle('compact',compact)
-  const icon=o.crop==null?'':icons[o.crop]
+  const icon=o.crop==null?'':ico(o.crop)
   const status=['種 ×'+seedKinds().reduce((n,k)=>n+seedCount(k),0),'水やり',clock<o.splashUntil?'💧':'','✓'][o.phase]
   const key=icon+status+o.phase
   if(key!==o.displayKey){
@@ -11553,7 +11557,7 @@ function skillBadge(p,i){
  footMeter(p)
  const on=!layout&&p.skillLeft>0
  const label=skillPhase()&&p.speechLeft>0?p.speech:''
- const pocket=on&&p.pouch?.length?p.pouch.map((a,j)=>'<span class="'+(p.selectPocket===j?'chosenFood':'')+'">'+icons[a.k]+'</span>').join(''):''
+ const pocket=on&&p.pouch?.length?p.pouch.map((a,j)=>'<span class="'+(p.selectPocket===j?'chosenFood':'')+'">'+ico(a.k)+'</span>').join(''):''
  const key=label+pocket
  if(key!==p.badgeKey){
   p.badgeKey=key
@@ -12653,9 +12657,9 @@ function warmCycle(s){
 function warmTags(){
  for(const s of stations)if(s.warmer){
   const n={};for(const a of s.stash)n[a.k]=(n[a.k]||0)+1
-  const html=Object.entries(n).map(([k,c])=>icons[k]+c).join(' ')
+  const html=Object.entries(n).map(([k,c])=>ico(k)+c).join(' ')
   s.wtag.hidden=true
-  if(s.wtag._html!==html){s.wtag._html=html;s.wtag.textContent=html}
+  if(s.wtag._html!==html){s.wtag._html=html;s.wtag.innerHTML=html}
   if(html)at(s.wtag,vehicle.position.x+s.x*MAP.truckScale,vehicle.position.y+2.2*MAP.truckScale,vehicle.position.z+s.z*MAP.truckScale)
  }
 }
@@ -13163,7 +13167,7 @@ function roadBonusItem(shop){
 }
 function roadPrice(s,item){return Math.max(1,Math.round((s.fox?deal(item.price):item.price)*discMul()))}
 function roadName(it,i){
- if(it.contents)return it.contents.map(k=>icons[k]+'×2').join(' ')
+ if(it.contents)return it.contents.map(k=>(ownArt(k)?CFG.ingredients[k]:icons[k])+'×2').join(' ')
  if(it.type==='mystery')return 'あやしい袋 '+String.fromCharCode(65+i)
  if(it.type==='fuel')return '燃料 ＋'+it.qty
  return (it.type==='seed'?CFG.ingredients[it.k]+'の種':CFG.ingredients[it.k])+' ×'+it.qty
@@ -13571,7 +13575,7 @@ else if(mealCount[k]<CFG.mealLimit)hint='「持つ」でまかない補充　無
   line+=(!shop?'上下左右：選ぶ　'+pick+'：取り出す　'+sw+'：閉じる'+(extra&&work!=='作業'?'　作業 '+work:''):sw+'で切替　'+pick+'で閉じる')+'<br>'
   const cards=shop||extra
   if(!shop)rows.push('<div>'+line+'<span class="fridgeGrid" style="--cols:'+Math.min(FRIDGE_COLS,menuItems(p).length)+'">'+menuItems(p).map(([k],j)=>'<em data-player="'+i+'" data-choice="'+j+'" class="'+(j===p.choice?'sel':'')+'"><span class="ic">'+ingPic(k)+'</span><span>'+CFG.ingredients[k]+' ×'+stock[k]+'</span>'+(mealCount[k]?'<small>まかない済み</small>':'')+'</em>').join('')+'</span>'+(hint?'<span class="hint">'+hint+'</span>':'')+'</div>')
-  else rows.push('<div>'+line+(cards?'<span class="mkgoods">':'')+menuItems(p).map(([k,cost],j)=>'<em data-player="'+i+'" data-choice="'+j+'" class="'+(j===p.choice?'sel':'')+'">'+(cards?'<span class="ic">'+icons[k]+'</span><span>'+CFG.ingredients[k]+' ×'+stock[k]+'</span>'+(shop?'<b>'+cost+'G</b>':''):icons[k]+CFG.ingredients[k]+' ×'+stock[k])+(!cards&&mealCount[k]?' まかない済み':'')+'</em>').join('')+(cards?'</span>':'')+(hint?'<span class="hint">'+hint+'</span>':'')+'</div>')
+  else rows.push('<div>'+line+(cards?'<span class="mkgoods">':'')+menuItems(p).map(([k,cost],j)=>'<em data-player="'+i+'" data-choice="'+j+'" class="'+(j===p.choice?'sel':'')+'">'+(cards?'<span class="ic">'+ico(k)+'</span><span>'+CFG.ingredients[k]+' ×'+stock[k]+'</span>'+(shop?'<b>'+cost+'G</b>':''):ico(k)+CFG.ingredients[k]+' ×'+stock[k])+(!cards&&mealCount[k]?' まかない済み':'')+'</em>').join('')+(cards?'</span>':'')+(hint?'<span class="hint">'+hint+'</span>':'')+'</div>')
  })
  const roadOnly=rows.length&&players.every((p,i)=>!localControl(i)||!p.menu||p.menu==='shop')
  $('market').classList.toggle('onRoad',!!roadOnly)

@@ -1460,6 +1460,8 @@ html body #panel button:focus,html body #panel button:focus-visible,html body #c
 #netBox .diffRow button[aria-pressed=true]{background:#266c58;border-color:#ffd257}
 #netBox .diffRow small{flex:none}
 img.txPic{width:1.25em;height:1.25em;object-fit:contain;vertical-align:-.28em}
+.emo>i{display:none}
+.emo>img{width:1.2em!important;height:1.2em!important;object-fit:contain;vertical-align:-.24em;display:inline-block;margin:0!important;position:static!important;background:none!important;border:0!important;padding:0!important;box-shadow:none!important}
 </style><main id="world"><div id="chain" hidden></div><div id="skillHud" hidden></div><div id="missionList"></div><div id="sideHud"><div id="prep" hidden><strong id="timer"></strong><small>準備OK</small></div>
 <aside id="layoutInfo" hidden><strong><span id="furniture"></span></strong>
 <div id="checklist"></div><div id="gardenLayout"></div><span id="departHint" hidden>準備OKを長押しで出発</span><div id="holds"></div><div id="bonus" style="color:#ffe599;margin-top:.4em"></div></aside>
@@ -9141,7 +9143,9 @@ function artTex(key){
  let t=spriteTex.get(key);if(t)return t
  if(key.startsWith('emoji:')){
   const c=document.createElement('canvas');c.width=c.height=128
-  const x=c.getContext('2d');x.font='96px serif';x.textAlign='center';x.textBaseline='middle';x.fillText(key.slice(6),64,70)
+  const x=c.getContext('2d');x.font='96px serif';x.textAlign='center';x.textBaseline='middle'
+  const url=window.__emoUrl?.(key.slice(6).replace('\uFE0F',''))
+  if(url){const im=new Image();im.onload=()=>{x.drawImage(im,8,8,112,112);t.needsUpdate=true};im.src=url}else x.fillText(key.slice(6),64,70)
   t=new THREE.CanvasTexture(c)
  }else t=new THREE.TextureLoader().load(recipeArt[key])
  if(THREE.SRGBColorSpace)t.colorSpace=THREE.SRGBColorSpace
@@ -9985,7 +9989,7 @@ function fitHud(){
  }
 }
 const ingPic=k=>recipeArt[rawArt[k]]?'<span class="foodPic">'+recipeImg(rawArt[k],CFG.ingredients[k])+'</span>':icons[k]
-const ownArt=k=>['白菜','かぼちゃ'].includes(CFG.ingredients[k])&&recipeArt[rawArt[k]]
+const ownArt=k=>recipeArt[rawArt[k]]
 const ico=k=>ownArt(k)?'<img class="txPic" src="'+recipeArt[rawArt[k]]+'" alt="" draggable="false">':icons[k]
 const txt=k=>ownArt(k)?'':icons[k]
 function drawStock(){
@@ -16340,4 +16344,157 @@ function titleLoop(now){
 }
 requestAnimationFrame(titleLoop)
 }).catch(error=>{console.error(error);$('castTitle').textContent='キャラのモデルを読み込めませんでした'})
+
+;{
+// 絵文字の代わりに出す絵。64×64。文字はそのまま隠して残すので、textContentの比較や更新は今まで通り
+const EMO_SVG=(()=>{
+ const O='stroke="#4a2f1c" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"'
+ const p=(d,f)=>'<path d="'+d+'" fill="'+f+'" '+O+'/>'
+ const l=(d,c='#4a2f1c',w=4)=>'<path d="'+d+'" fill="none" stroke="'+c+'" stroke-width="'+w+'" stroke-linecap="round" stroke-linejoin="round"/>'
+ const c=(x,y,r,f)=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+f+'" '+O+'/>'
+ const e=(x,y,rx,ry,f)=>'<ellipse cx="'+x+'" cy="'+y+'" rx="'+rx+'" ry="'+ry+'" fill="'+f+'" '+O+'/>'
+ const r=(x,y,w,h,f,q=4)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="'+q+'" fill="'+f+'" '+O+'/>'
+ const dot=(x,y,s=3)=>'<circle cx="'+x+'" cy="'+y+'" r="'+s+'" fill="#3a2416"/>'
+ const heart=(f,x=0,y=0,s=1)=>'<g transform="translate('+x+' '+y+') scale('+s+')">'+p('M32 55C10 40 5 28 10 18c5-9 17-9 22 1 5-10 17-10 22-1 5 10 0 22-22 37z',f)+'</g>'
+ const spark=(x,y,s,f='#ffd23f')=>p('M'+x+' '+(y-s)+'Q'+x+' '+y+' '+(x+s)+' '+y+'Q'+x+' '+y+' '+x+' '+(y+s)+'Q'+x+' '+y+' '+(x-s)+' '+y+'Q'+x+' '+y+' '+x+' '+(y-s)+'z',f)
+ const flame=p('M33 5c3 11 19 17 19 34a20 20 0 0 1-40 0c0-8 4-13 8-17 0 7 3 10 6 11-2-12 2-20 7-28z','#f5552c')+'<path d="M32 30c2 7 10 10 10 18a10 10 0 0 1-20 0c0-7 6-9 10-18z" fill="#ffd23f"/>'
+ const person=(x,y,s,f)=>'<g transform="translate('+x+' '+y+') scale('+s+')">'+p('M12 58c0-16 8-24 20-24s20 8 20 24z',f)+c(32,20,13,'#ffd7b0')+'</g>'
+ const drop=(x,y,s,f='#49b6ee')=>'<g transform="translate('+x+' '+y+') scale('+s+')">'+p('M32 6c10 16 19 26 19 35a19 19 0 0 1-38 0c0-9 9-19 19-35z',f)+l('M22 42c0 6 4 10 9 11','#fff',4)+'</g>'
+ const face=(f,extra)=>c(32,32,26,f)+extra
+ const tree=(f)=>r(27,40,10,18,'#9a6536',2)+p('M32 6L48 28H41L54 46H10L23 28H16z',f)
+ const leaf=p('M32 34C30 22 18 16 8 20c2 12 12 18 24 14z','#6cc24a')+p('M32 30c2-14 14-20 24-16-2 12-12 18-24 16z','#8fd65a')
+ const house=(wall,roof)=>r(12,30,40,28,wall,2)+p('M6 32L32 8l26 24z',roof)+r(27,40,10,18,'#a06a3a',2)
+ return {
+ // 町
+ '🌤':c(24,24,14,'#ffd23f')+l('M24 3v4M5 24h4M11 11l3 3M38 11l-3 3')+p('M20 54a11 11 0 0 1 1-22 15 15 0 0 1 28 3 10 10 0 0 1-1 19z','#fff'),
+ '♨':p('M6 44c0-8 12-12 26-12s26 4 26 12-12 14-26 14S6 52 6 44z','#63c3ea')+l('M20 30c-6-7 6-11 0-19M32 28c-6-7 6-13 0-22M44 30c-6-7 6-11 0-19','#f5552c',4),
+ '🌲':tree('#3f9a55'),
+ '⚓':l('M32 18v36M18 28h28M8 38c2 12 12 18 24 18s22-6 24-18','#4a2f1c',10)+l('M32 18v36M18 28h28M8 38c2 12 12 18 24 18s22-6 24-18','#7fb7d6',5)+c(32,12,7,'#7fb7d6'),
+ '🌻':[0,45,90,135,180,225,270,315].map(a=>'<ellipse cx="32" cy="12" rx="7" ry="11" fill="#ffd23f" '+O+' transform="rotate('+a+' 32 32)"/>').join('')+c(32,32,13,'#8a5a2a'),
+ '🚉':r(13,8,38,40,'#4fa66b',10)+r(19,15,26,15,'#cdeeff',3)+c(23,39,4,'#ffe27a')+c(41,39,4,'#ffe27a')+l('M22 49l-8 10M42 49l8 10M18 54h28'),
+ '⛰':p('M4 54L25 16l11 19 6-9 18 28z','#6f9a5a')+p('M25 16l7 12-5-2-4 4-5-4z','#fff'),
+ '⛄':c(32,43,17,'#fff')+c(32,20,12,'#fff')+r(23,3,18,10,'#d84a4a',3)+dot(28,18)+dot(36,18)+p('M32 23l11 3-11 3z','#f58a2a')+l('M22 31h20','#d84a4a',5),
+ '🍰':p('M8 30L44 14l12 16v24H8z','#fff2d8')+l('M8 42h48','#f48aa0',6)+p('M8 30h48','#fff')+c(36,17,7,'#ee3b4a'),
+ // 成長・強化
+ '⏳':r(14,6,36,7,'#b9793f',3)+r(14,51,36,7,'#b9793f',3)+p('M19 13h26c0 12-9 15-9 19s9 7 9 19H19c0-12 9-15 9-19s-9-7-9-19z','#dff4ff')+p('M23 51c1-7 6-9 9-9s8 2 9 9zM25 21h14l-7 9z','#f5b93a'),
+ '✨':spark(27,34,24)+spark(49,15,11)+spark(49,50,9),
+ '👟':p('M6 30l14-4 8 8 22 7c7 2 10 6 10 12H8c-3-7-4-15-2-23z','#ee5a4a')+p('M7 47h52v8H8z','#fff')+l('M24 33l-4 6M31 36l-4 6','#fff',4),
+ '🧺':l('M18 30c0-26 28-26 28 0','#8a5a2a',6)+p('M8 28h48l-6 28H14z','#d99a4e')+l('M12 39h40M15 49h34M24 30v24M40 30v24','#9a6536',3),
+ '🔪':p('M8 40L46 6c10 4 10 18 2 26L24 44z','#dfe8ee')+p('M8 40l12 12-8 8c-6 2-10-4-8-8z','#8a5a32'),
+ '🔥':flame,
+ '🧽':r(8,26,48,28,'#ffd23f',9)+r(8,18,48,14,'#55b56a',6)+dot(22,42,3)+dot(37,46,4)+dot(45,37,2)+c(48,11,6,'#dff4ff')+c(36,8,4,'#dff4ff'),
+ '🎣':l('M10 56L46 8','#a0703c',5)+l('M46 8v30c0 6-8 6-8 0','#4a2f1c',3)+e(40,50,14,8,'#4fb3e0')+p('M53 50l9-7v14z','#4fb3e0')+dot(33,48,2),
+ '🌱':p('M10 50c6-9 38-9 44 0l-3 8H13z','#9a6536')+l('M32 48V28','#3f8f3a',5)+leaf,
+ '🤝':p('M4 22l12-4 16 10-8 12-20 4z','#ffd7b0')+p('M60 22l-12-4-18 10c-6 5 0 13 7 8l6-4 12 12 5-1z','#e9a86c')+l('M30 44l7 6M37 40l8 7M23 40l7 8'),
+ '💰':p('M22 18h20c14 10 18 22 14 32-3 6-9 8-24 8s-21-2-24-8c-4-10 0-22 14-32z','#d99a4e')+p('M22 18l-5-11c8 3 22 3 30 0l-5 11z','#b9793f')+c(32,39,11,'#ffd23f')+l('M36 35c-6-4-12 2-9 8 3 4 7 3 9 1v-4h-4','#a06a10',3),
+ '💗':heart('#ff7fae')+spark(50,12,10),
+ '🪙':c(32,32,26,'#ffc83a')+c(32,32,16,'#ffe27a')+l('M39 24c-10-7-19 4-14 13 4 6 11 5 14 1v-7h-7','#a06a10',4),
+ '🪧':r(28,36,8,24,'#9a6536',2)+r(8,8,48,30,'#f2d49a',5)+l('M17 18h30M17 28h22','#8a5a2a',4),
+ '🏷':p('M8 10h24l26 26-24 24L8 34z','#ffd23f')+c(19,21,5,'#fff')+l('M27 45l18-18M29 31h.1M43 43h.1','#a0521c',5),
+ '🛡':p('M32 5l24 9v18c0 14-10 23-24 27C18 55 8 46 8 32V14z','#5b8fd6')+l('M22 32l7 8 14-16','#fff',6),
+ '😊':face('#ffd23f',l('M18 27q5-6 10 0M36 27q5-6 10 0M19 40q13 13 26 0')),
+ '📈':r(6,6,52,52,'#fff',8)+l('M13 46l13-14 9 8 16-20','#2f9e4b',6)+l('M40 19h12v12','#2f9e4b',6),
+ '⏫':p('M32 6l22 24H10z','#49c26a')+p('M32 30l22 24H10z','#49c26a'),
+ '💧':drop(0,0,1),
+ '➕':p('M23 7h18v16h16v18H41v16H23V41H7V23h16z','#49c26a'),
+ '🛒':l('M6 10h10l7 32h28','#4a2f1c',5)+p('M18 18h40l-6 22H23z','#ffb03a')+c(26,52,5,'#7a8a94')+c(47,52,5,'#7a8a94'),
+ '🛣':p('M22 6h20l18 52H4z','#7d8790')+l('M32 13v8M32 30v9M32 47v9','#ffe27a',5),
+ // 器具（絵がない時の予備）
+ '🍳':r(42,28,20,8,'#8a5a32',4)+c(26,32,22,'#4d5560')+c(26,32,11,'#fff')+c(26,32,5,'#ffb72a'),
+ '🤖':r(12,18,40,34,'#b8cbd8',10)+l('M32 18V8')+c(32,8,4,'#f5552c')+c(23,33,5,'#49d3ee')+c(41,33,5,'#49d3ee')+l('M24 44h16'),
+ '🌀':c(32,32,26,'#9ad8f2')+l('M32 33c3-1 4 4 0 5-7 2-11-7-6-12 7-7 19-1 18 9-1 12-16 17-25 10-10-9-7-27 8-31','#2f6f9e',5),
+ '🍹':p('M14 16h36L43 56H21z','#ffb03a')+l('M36 40L46 6','#e0452b',5)+c(16,16,9,'#ffd23f'),
+ '🧱':r(6,12,52,40,'#d96a45',3)+l('M6 25h52M6 39h52M30 12v13M18 25v14M44 25v14M30 39v13','#fff0dc',3),
+ '🚰':p('M8 16h30c10 0 14 6 14 16H40c0-4-2-6-6-6H8z','#b8cbd8')+r(16,6,14,8,'#8aa0ae',3)+drop(34,34,.45),
+ '♻':c(32,32,27,'#49c26a')+l('M20 25a15 15 0 0 1 25 1l1-9M46 26l-9 0M44 39a15 15 0 0 1-25-1l-1 9M18 38h9','#fff',5),
+ '👻':p('M12 58V28a20 20 0 0 1 40 0v30l-7-6-6 6-7-6-7 6-6-6z','#fff')+dot(25,28,4)+dot(39,28,4),
+ '🪑':r(16,6,32,26,'#d99a4e',6)+r(12,32,40,9,'#b9793f',4)+l('M18 41v17M46 41v17','#9a6536',6),
+ '🪴':p('M16 38h32l-5 20H21z','#d96a45')+l('M32 38V22','#3f8f3a',5)+'<g transform="translate(0 -6)">'+leaf+'</g>',
+ '☀':[0,45,90,135,180,225,270,315].map(a=>'<path d="M32 3v9" stroke="#f5a21c" stroke-width="5" stroke-linecap="round" transform="rotate('+a+' 32 32)"/>').join('')+c(32,32,15,'#ffd23f'),
+ '💦':drop(-6,14,.72)+drop(26,-2,.56)+drop(30,30,.48),
+ '🧋':p('M15 18h34l-6 40H21z','#e8b98a')+r(12,12,40,7,'#fff',3)+l('M35 12l8-9','#e0456b',6)+dot(26,49,4)+dot(36,50,4)+dot(32,41,4),
+ '🌌':c(32,32,27,'#3a2f7a')+l('M32 33c3-1 4 4 0 5-7 2-11-7-6-12 7-7 19-1 18 9-1 12-16 17-25 10','#c9a8ff',5)+spark(46,16,7,'#fff')+spark(17,47,5,'#fff'),
+ '🎰':r(8,12,42,44,'#e0456b',8)+r(14,22,30,18,'#fff',3)+l('M19 27h6l-4 9M33 27h6l-4 9','#e0452b',3)+l('M50 34h6V18')+c(56,14,5,'#ffd23f'),
+ '🫖':p('M14 30c0-10 8-14 18-14s18 4 18 14c0 16-8 26-18 26S14 46 14 30z','#f6a8bd')+l('M50 28c12-2 10 18-4 18M14 32L4 22')+c(32,12,5,'#ffd23f'),
+ '🛋':r(10,14,44,26,'#a98bd8',10)+r(4,30,56,20,'#bfa6e6',8)+l('M13 50v8M51 50v8'),
+ // お客さん
+ '🙂':face('#ffd23f',dot(23,27,4)+dot(41,27,4)+l('M22 41q10 8 20 0')),
+ '⚡':p('M36 4L12 36h17l-5 24 28-35H34z','#ffd23f'),
+ '🐢':e(28,34,23,17,'#55a85a')+l('M16 30l12-9 12 9-4 13H20z','#2f6f3a',3)+c(52,30,9,'#a8d878')+dot(54,28,2)+l('M16 49v7M40 49v7','#a8d878',8),
+ '🍖':l('M38 26L50 14','#fff',11)+c(50,10,5,'#fff')+c(55,16,5,'#fff')+p('M8 40c0-14 12-24 24-18 8 5 10 12 4 20-9 12-28 13-28-2z','#c9663c')+l('M16 38c1-6 6-10 11-10','#f2b48a',4),
+ '🥡':p('M12 24h40l-6 34H18z','#fff')+p('M12 24l8-10h24l8 10z','#f2e6d0')+l('M20 14c2-12 22-12 24 0','#8aa0ae',3)+p('M26 36h12v12H26z','#e0452b'),
+ '👶':face('#ffd7b0',l('M30 7c8-4 10 6 3 7')+dot(23,30,4)+dot(41,30,4)+c(32,44,7,'#6fc4e8')+'<circle cx="15" cy="40" r="4" fill="#ff9d9d"/><circle cx="49" cy="40" r="4" fill="#ff9d9d"/>'),
+ '👥':person(-6,2,.78,'#8a6fd0')+person(18,8,.82,'#4fb3e0'),
+ '🎫':p('M5 16h54v11a6 6 0 0 0 0 11v11H5V38a6 6 0 0 0 0-11z','#ffd23f')+spark(32,32,13,'#fff'),
+ '👑':p('M8 50L5 18l15 13L32 9l12 22 15-13-3 32z','#ffd23f')+c(32,39,6,'#e0456b'),
+ '🎩':r(6,46,52,10,'#3b3348',5)+r(16,10,32,38,'#4a405c',4)+r(16,34,32,9,'#e0452b',0),
+ // お知らせ
+ '🧯':r(18,18,28,42,'#e0452b',9)+r(24,8,16,10,'#55606a',3)+l('M40 12c12 0 15 10 14 22')+r(23,30,18,14,'#fff',2),
+ '⛽':r(10,8,30,50,'#e0452b',5)+r(16,15,18,15,'#dff4ff',2)+l('M40 30c8 0 5 18 12 18s4-26 0-32l-7-7'),
+ '🎁':r(10,28,44,30,'#ff8a9a',3)+r(6,18,52,12,'#ffa8b4',3)+r(28,18,8,40,'#ffd23f',0)+p('M32 18C20 2 8 14 22 18zM32 18C44 2 56 14 42 18z','#ffd23f'),
+ '😡':face('#f5644a',l('M17 22l11 6M47 22l-11 6M22 47q10-9 20 0')+dot(23,33,4)+dot(41,33,4)),
+ '🎯':c(32,32,27,'#fff')+c(32,32,19,'#e0452b')+c(32,32,11,'#fff')+c(32,32,4,'#e0452b'),
+ '🎉':p('M6 58l14-36 22 22z','#ffd23f')+l('M13 40l11 11','#e0456b',5)+l('M34 24c2-10 10-8 12-18','#4fb3e0',5)+l('M40 34c8-6 12 0 20-6','#e0456b',5)+dot(26,10,4)+dot(54,45,4)+spark(52,16,8),
+ '💤':l('M8 34h20L8 56h20','#4a6fd0',7)+l('M34 9h18L34 29h18','#6f95e8',6),
+ '💢':l('M22 8c2 10-4 16-14 14M42 8c-2 10 4 16 14 14M22 56c2-10-4-16-14-14M42 56c-2-10 4-16 14-14','#e0452b',7),
+ '🩷':heart('#ff7fae'),
+ '🆕':r(3,14,58,36,'#3f7fd6',9)+l('M11 40V24l10 16V24M37 24h-9v16h9M28 32h7M41 24l4 16 5-11 4 11 4-16','#fff',3.5),
+ // 牧場・イベント
+ '🐄':p('M8 12l12 8M56 12l-12 8','#fff')+e(11,24,9,6,'#fff')+e(53,24,9,6,'#fff')+e(32,32,20,23,'#fff')+p('M13 30c4-12 12-14 16-12 0 10-6 16-16 12z','#55434a')+e(32,45,16,11,'#ffb0b8')+dot(23,30,3)+dot(42,30,3)+dot(26,45,2.5)+dot(38,45,2.5),
+ '🐔':p('M24 14c-2-9 7-10 8-3 3-7 12-4 7 4z','#e0452b')+c(32,34,23,'#fff')+dot(23,29,4)+dot(41,29,4)+p('M24 37h16l-8 10z','#ffb72a')+e(32,50,4,6,'#e0452b'),
+ '🐥':c(32,35,24,'#ffe04a')+l('M32 11c-3-6 3-8 5-5','#e0a81c',3)+dot(23,30,4)+dot(41,30,4)+p('M24 38h16l-8 10z','#ff9a2a'),
+ '🌳':r(26,36,12,22,'#9a6536',2)+c(20,28,14,'#55a85a')+c(44,28,14,'#55a85a')+c(32,17,15,'#6cbd62'),
+ '🎂':r(8,30,48,26,'#fff2d8',6)+p('M8 38c8 12 12-4 20 4s14-10 28-2v-4c0-5-2-6-6-6H14c-4 0-6 1-6 6z','#f48aa0')+l('M32 18v12','#4fb3e0',6)+p('M32 3c6 7 5 12 0 12s-6-5 0-12z','#ffb72a'),
+ '🚃':r(6,14,52,34,'#4fa66b',8)+r(12,21,11,12,'#cdeeff',2)+r(27,21,11,12,'#cdeeff',2)+r(42,21,11,12,'#cdeeff',2)+c(19,51,6,'#55606a')+c(45,51,6,'#55606a'),
+ '🌊':p('M4 56c0-28 16-46 34-44 14 2 20 16 10 22-7 4-15-2-10-8-12 2-14 24 8 26 6 1 12-2 14-6v10z','#3fa9e0'),
+ '❄':l('M32 5v54M9 18l46 28M55 18L9 46M25 9l7 7 7-7M25 55l7-7 7 7','#4a2f1c',8)+l('M32 5v54M9 18l46 28M55 18L9 46M25 9l7 7 7-7M25 55l7-7 7 7','#9ee0ff',4),
+ '🧳':l('M23 18V9h18v9','#4a2f1c',5)+r(7,17,50,40,'#4fa0c8',8)+l('M19 18v38M45 18v38','#ffe27a',5),
+ // ボタンなど
+ '📘':p('M10 10c8-5 18-3 22 2 4-5 14-7 22-2v44c-8-4-18-3-22 2-4-5-14-6-22-2z','#4f8fe0')+l('M32 13v42M17 21h8M39 21h8M17 31h8M39 31h8','#fff',3),
+ '🔍':l('M39 39l18 18','#4a2f1c',11)+l('M40 40l16 16','#b9793f',6)+c(26,26,19,'#cdeeff'),
+ '🔒':l('M19 30v-9a13 13 0 0 1 26 0v9','#4a2f1c',8)+r(11,28,42,31,'#ffc83a',6)+c(32,41,5,'#4a2f1c')
+ }
+})()
+// ゲームの絵をそのまま使うもの
+const EMO_ART={'🥕':'carrot_raw','🍓':'strawberry_raw','🍄':'mushroom_raw'}
+const emoUrls={}
+function emoUrl(ch){
+ if(emoUrls[ch])return emoUrls[ch]
+ const k=CFG.skills.findIndex(s=>s.icon.replace('\uFE0F','')===ch)
+ if(k>=0){try{return emoUrls[ch]=faceImg(k,0)}catch{return null}}
+ if(EMO_ART[ch]&&recipeArt[EMO_ART[ch]])return emoUrls[ch]=recipeArt[EMO_ART[ch]]
+ const body=EMO_SVG[ch]
+ return body?emoUrls[ch]='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="128" height="128">'+body+'</svg>'):null
+}
+const EMO_RE=/(?:[\u{1F000}-\u{1FAFF}]|[\u2300-\u27BF\u2B00-\u2BFF])\uFE0F?/gu
+function emoText(node){
+ const parent=node.parentElement
+ if(!parent||!(parent instanceof HTMLElement)||parent.closest('.emo,script,style,textarea,select,option'))return
+ const text=node.data,parts=[];let last=0
+ EMO_RE.lastIndex=0
+ for(const m of text.matchAll(EMO_RE)){
+  const url=emoUrl(m[0].replace('\uFE0F',''));if(!url)continue
+  const span=document.createElement('span'),hide=document.createElement('i'),img=document.createElement('img')
+  span.className='emo';hide.textContent=m[0];img.src=url;img.alt='';img.draggable=false;span.append(hide,img)
+  parts.push(text.slice(last,m.index),span);last=m.index+m[0].length
+ }
+ if(!parts.length)return
+ parts.push(text.slice(last))
+ const box=document.createDocumentFragment();box.append(...parts.filter(x=>x!==''))
+ // 横並びの箱の中では、文字と絵がばらばらの項目にならないように一つにまとめる
+ if(/flex|grid/.test(getComputedStyle(parent).display)){const w=document.createElement('span');w.className='emoLine';w.append(box);node.replaceWith(w)}
+ else node.replaceWith(box)
+}
+function emoScan(root){
+ if(root.nodeType===3)return emoText(root)
+ if(root.nodeType!==1)return
+ const walk=document.createTreeWalker(root,NodeFilter.SHOW_TEXT),list=[];let n
+ while(n=walk.nextNode()){EMO_RE.lastIndex=0;if(EMO_RE.test(n.data))list.push(n)}
+ list.forEach(emoText)
+}
+new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')emoText(m.target);else m.addedNodes.forEach(n=>{if(n.isConnected)emoScan(n)})}}).observe(document.body,{childList:true,characterData:true,subtree:true})
+emoScan(document.body)
+
+window.__emoUrl=emoUrl
+}
 </script></html>

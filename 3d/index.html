@@ -1380,7 +1380,7 @@ body.nobar #world #sideHud,body.nobar #sideHud{top:calc(1.4% + min(3.2vw,6vh))}
 <div id="netBox" hidden><div id="netView"></div><div id="netStatus" role="status"></div></div>
 <div id="chooseChef" hidden><div class="hint">同じ動物でもOK！　全員が決定すると配置スタート</div>
 <div id="animalGrid" class="animalGrid"></div>
-<div id="roster" class="roster"></div><button class="back" id="recount">町選びへもどる</button>
+<div id="roster" class="roster"></div><button id="chefGo" data-hold="1" hidden>長押しで出発</button><button class="back" id="recount">町選びへもどる</button>
 <div class="help">上下左右で選択・持つで決定　<span id="padHint"></span></div></div>
 </div></div>
 <header><section><strong id="townName">🌤️ 牧場の町</strong><small id="stageName">ステージ 1 / 5</small></section>
@@ -1464,6 +1464,66 @@ emo-t{display:none}
 .emo>img{width:1.2em!important;height:1.2em!important;object-fit:contain;vertical-align:-.24em;display:inline-block;margin:0!important;position:static!important;background:none!important;border:0!important;padding:0!important;box-shadow:none!important}
 .diffRow #bossOnly{flex-basis:100%;margin-top:.5em;font-size:.85em}
 #netBox .diffRow #bossOnly{flex:1 0 100%}
+.tkPop{position:absolute;z-index:11;pointer-events:none;transform:translate(-50%,-50%);background:#fff3c4;color:#6b3a00;border:3px dashed #e0a020;border-radius:10px;padding:10px 18px;font-weight:800;white-space:nowrap;animation:tkUp 2.6s ease-out forwards}
+@keyframes tkUp{0%{opacity:0;margin-top:20px}12%{opacity:1}80%{opacity:1}100%{opacity:0;margin-top:-70px}}
+#counts[data-kind="gacha"] .gwin{box-sizing:border-box;width:min(1284px,94vw);max-height:90vh;overflow:auto;margin:0 auto;padding:22px 26px;text-align:left;background:#22343d;border:1px solid #3c5864;border-radius:16px;color:#fff}
+#counts[data-kind="gacha"] h2{margin:4px 0 14px;color:#f5b942;font-size:28px}
+#counts[data-kind="gacha"] .gcount{font-size:21px;margin:0 0 14px}
+#counts[data-kind="gacha"] .mut{color:#9db3b4;font-size:15px;line-height:1.9;margin:10px 0}
+#counts[data-kind="gacha"] .grow{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+#counts[data-kind="gacha"] button{background:#2c4652!important;color:#fff!important;border:2px solid #3c5864!important;border-radius:10px!important;padding:14px 22px;font-weight:800;min-width:0;width:auto}
+#counts[data-kind="gacha"] button *{color:inherit}
+#counts[data-kind="gacha"] button.current,#counts[data-kind="gacha"] button:focus{border-color:#ffd84a!important;outline:none;box-shadow:none}
+#counts[data-kind="gacha"] .gchars{display:flex;flex-wrap:wrap;gap:6px}
+#counts[data-kind="gacha"] button.gch{display:flex;flex-direction:column;align-items:center;padding:8px 4px;width:72px;line-height:1}
+#counts[data-kind="gacha"] .gch img{width:52px;height:52px}
+#counts[data-kind="gacha"] .gch small{font-size:11px;height:13px;margin-top:4px;color:#ffe08a!important}
+#counts[data-kind="gacha"] .dress{display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap;margin-bottom:14px}
+#counts[data-kind="gacha"] .dprev{display:flex;flex-direction:column;align-items:center;gap:8px;width:190px}
+#counts[data-kind="gacha"] .dprev>img{width:190px;height:190px;background:rgba(255,255,255,.06);border-radius:16px}
+#counts[data-kind="gacha"] .dskill{box-sizing:border-box;width:190px;background:rgba(255,255,255,.06);border-radius:12px;padding:8px 10px;font-size:12px;line-height:1.5;color:#cfe0e2}
+#counts[data-kind="gacha"] .dskill b{color:#ffe08a;font-size:13px}
+#counts[data-kind="gacha"] .dskill small{display:block;color:#ffe08a;margin-top:2px}
+#counts[data-kind="gacha"] .dlist{display:grid;grid-template-columns:1fr 1fr;gap:8px;flex:1;min-width:min(26em,100%)}
+#counts[data-kind="gacha"] .dsk.gs{grid-column-start:1}
+#counts[data-kind="gacha"] .dsk{display:flex;flex-direction:column;align-items:flex-start;font-size:15px;line-height:1.3;text-align:left;padding:8px 12px}
+#counts[data-kind="gacha"] button.dsk{padding:8px 12px}
+#counts[data-kind="gacha"] .dsk small{font-size:11px;opacity:.8}
+#counts[data-kind="gacha"] .skp{width:48px;height:48px}
+#counts[data-kind="gacha"] button.dsk.on{border-color:#ffd84a!important;background:rgba(255,216,74,.18)!important}
+#counts[data-kind="gacha"] .dsk.no{border:2px dashed rgba(157,179,180,.45);border-radius:10px;color:rgba(200,215,215,.6)}
+#counts[data-kind="gacha"] .gbox{width:min(760px,94vw);text-align:center;border-color:#ffd84a;background:radial-gradient(circle at 50% 40%,#2c4652,#14222a)}
+#counts[data-kind="gacha"] .gbox .grow{justify-content:center}
+#counts[data-kind="gacha"] .gbox .mut{text-align:center}
+.gstage{position:relative;width:100%;height:300px}
+.gcap{position:absolute;left:50%;top:40%;width:110px;height:110px;margin:-55px 0 0 -55px;animation:gdrop .5s cubic-bezier(.3,1.6,.6,1) both,gshake .9s .5s ease-in-out both,gfade .2s 1.4s forwards}
+.gcap span{position:absolute;left:0;width:110px;height:55px}
+.gtop{top:0;border-radius:55px 55px 0 0;background:var(--c);box-shadow:inset -8px 6px 0 rgba(255,255,255,.35)}
+.gbot{bottom:0;border-radius:0 0 55px 55px;background:#f4eedf;border-top:4px solid rgba(0,0,0,.15)}
+.gburst{position:absolute;left:50%;top:40%;width:20px;height:20px;margin:-10px 0 0 -10px;border-radius:50%;background:radial-gradient(circle,#fff,#ffe27a 40%,rgba(255,226,122,0) 70%);opacity:0;animation:gburst .7s 1.35s ease-out forwards}
+.gprize{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;opacity:0;transform:scale(.4);animation:gpop .5s 1.55s cubic-bezier(.3,1.5,.6,1) forwards}
+.gprize img{width:170px;height:170px}
+.gprize b{font-size:22px;color:#ffe08a}
+.gprize span{font-size:13px}
+.gprize .ng{color:#ff7a7a}
+.gprize .perf{color:#ffd84a;font-weight:900}
+.gleft{align-self:center;font-size:14px;margin-left:6px}
+.gleft b{color:#ffe08a}
+.gok{opacity:0;animation:gin .3s 1.9s forwards}
+@keyframes gdrop{from{transform:translateY(-260px)}to{transform:none}}
+@keyframes gshake{0%,100%{transform:rotate(0)}20%{transform:rotate(-14deg)}40%{transform:rotate(12deg)}60%{transform:rotate(-9deg)}80%{transform:rotate(6deg)}}
+@keyframes gfade{to{opacity:0;transform:scale(1.4)}}
+@keyframes gburst{0%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(30)}}
+@keyframes gpop{to{opacity:1;transform:none}}
+@keyframes gin{to{opacity:1}}
+#casting #counts .townCard.current,#casting #counts button.current,#counts[data-kind="gacha"] button.current,#counts[data-kind="gacha"] button:focus{border-color:#3ad9ff!important;outline:4px solid #3ad9ff!important;outline-offset:2px!important;box-shadow:0 0 0 7px #3ad9ff4d!important}
+.diffRow button[aria-pressed="true"]:not(#bossOnly)::before{content:'✓ '}
+#casting #chooseChef .card.locked .confirm{background:#2f6b52;color:#fff}
+html body #casting .holding{background-image:linear-gradient(90deg,#e0a52a 0 0)!important;background-repeat:no-repeat!important;background-size:var(--hold,0%) 100%!important}
+html body #netBox .holding{background-image:linear-gradient(90deg,#e0a52a 0 0)!important;background-repeat:no-repeat!important;background-size:var(--hold,0%) 100%!important}
+[data-hold="1"],#departBtn{touch-action:none;user-select:none}
+#chooseChef #chefGo{position:fixed;right:2%;bottom:4%;z-index:20;padding:.7em 1.8em;border:0;border-radius:1.1em;background:#4a9d6e;color:#fff;font-weight:900;font-size:max(18px,2.6vh);cursor:pointer;box-shadow:0 .4em .9em #0006}
+#chooseChef #chefGo[hidden]{display:none}
 </style><main id="world"><div id="chain" hidden></div><div id="skillHud" hidden></div><div id="missionList"></div><div id="sideHud"><div id="prep" hidden><strong id="timer"></strong><small>準備OK</small></div>
 <aside id="layoutInfo" hidden><strong><span id="furniture"></span></strong>
 <div id="checklist"></div><div id="gardenLayout"></div><span id="departHint" hidden>準備OKを長押しで出発</span><div id="holds"></div><div id="bonus" style="color:#ffe599;margin-top:.4em"></div></aside>
@@ -7703,7 +7763,7 @@ let departHold=0
 function layoutTick(dt){
  // F の長押し（0.8秒）で出発。ボタンが左から塗られる
  const workKeysHeld=players.flatMap((p,i)=>localControl(i)?CFG.workKeys[online()?0:i]||[]:[])
- const holding=(workKeysHeld.some(k=>keys.has(k))||players.some((p,i)=>localControl(i)&&pads[online()?0:i]?.now.work)||touch.working)&&!introOpen&&(!online()||isHost())
+ const holding=(workKeysHeld.some(k=>keys.has(k))||players.some((p,i)=>localControl(i)&&pads[online()?0:i]?.now.work)||touch.working||departPtr)&&!introOpen&&(!online()||isHost())
  if(holding&&layoutErrors.length&&!departHold)say(layoutErrors[0])
  departHold=holding&&!layoutErrors.length?departHold+dt:0
  $('departBtn').style.setProperty('--hold',Math.min(100,departHold/.8*100)+'%')
@@ -12906,6 +12966,7 @@ function serve(p){
  tips+=tip
 
  sales+=v+tip;gold+=v+tip;p.item=null;cue('tip',v,tip)
+ ticketServe(c)
  if(c.boss){if(evOn()&&evt.goldDish===a.k&&a.gold)evt.gdone=true;bossServed++
   if(bossServed<CFG.bossOrders.length){t.meal.visible=true;t.foods.forEach((m,i)=>m.visible=i===a.k);c.delivered++;c.k=CFG.bossOrders[bossServed];c.bar=null;progressTask(p,'serve');served++;hud();return}
   c.delivered++}
@@ -13534,7 +13595,7 @@ function openService(){
  let returned=0
  for(let p of players){if(p.menu!=='market')p.menu=false;if(returnIngredient(p))returned++}
  driving=false;
- setupTasks();partyPlan=planParty();checkpoint={...snapshot(),partyPlan:structuredClone(partyPlan)};saveRun('service')
+ setupTasks();partyPlan=planParty();ticketPlan();checkpoint={...snapshot(),partyPlan:structuredClone(partyPlan)};saveRun('service')
  nextGuest=1.5;hud();cue('open',returned)
 }
 hud();travelView()
@@ -14145,6 +14206,7 @@ function finish(){
  const row={stars,sales,served,missed,life,points,tips,best,gift,missionPoints,partyCame:!!partyPlan?.came,partyPoints}
  if(!life){failures++;if(stage>1)penalties++}
  else{results[stage-1]=row;if(!bossOnly)(bests[TOWN]||=[0,0,0,0,0])[stage-1]=Math.max(bests[TOWN]?.[stage-1]||0,stars)}
+ ticketStageEnd(!!life,final)
  const hearts=results.reduce((n,r)=>n+r.life,0)
  const units=results.reduce((n,r)=>n+(r?.stars||0),0)
  const total=results.reduce((n,r)=>n+r.points,0)+(final&&life?life*sc.heart+sc.town:0)
@@ -14305,9 +14367,10 @@ function handlePads(){
  if(draft?.open){draftPads();return}
  for(let i=0;i<pads.length;i++){
   const {now,edge}=pads[i],d=edge('dir')?now.dir:0,a=edge('pick'),back=edge('back')
+  if(!now.pick&&!now.pause)holdRelease('pad:'+i)
   if(castPhase==='online'){
-   if(NET.page==='room'&&NET.step==='chars'&&(d||a)){if(d)netChoose(Math.abs(d)===1?d:Math.sign(d)*8);else $('netOk').click()}
-   else if(d||a||back)netNavigate(Math.abs(d)===1?Math.sign(d):2*Math.sign(d),a,back)
+   if(NET.page==='room'&&NET.step==='chars'&&(d||a)){if(d)netChoose(Math.abs(d)===1?d:Math.sign(d)*8);else netHold('pad:'+i,$('netOk'))}
+   else if(d||a||back)netNavigate(Math.abs(d)===1?Math.sign(d):2*Math.sign(d),a,back,'pad:'+i)
    return
   }
   if(introOpen&&!castPhase&&!paused&&!$('panel').open&&!$('helpBox').open){
@@ -14332,9 +14395,9 @@ function handlePads(){
     if(edge('pause')&&!layoutErrors.length&&(!online()||isHost())){departNow=true;continue}
    }
    if(i<players.length&&edge('pause')){pause();return}continue}
-  if(castPhase==='town'||castPhase==='stage'||castPhase==='resume'){
+  if(castPhase==='town'||castPhase==='stage'||castPhase==='resume'||castPhase==='gacha'){
    if(d)castKey(d===-1?'ArrowLeft':d===1?'ArrowRight':d<0?'ArrowUp':'ArrowDown')
-   if(a||edge('pause')){castKey('Enter');return}
+   if(a||edge('pause')){castKey('Enter','pad:'+i);return}
    else if(back){castKey('Escape');return}
    continue
   }
@@ -14345,9 +14408,9 @@ function handlePads(){
    continue
   }
   if(i>=players.length)continue
-  if(back){if(locked[i]){confirmChef(i);continue}chooseTown();return}
+  if(back){if(locked[i]){chefToggle(i);continue}chooseTown();return}
   if(d)moveChef(i,d)
-  if(a){confirmChef(i);if(!castPhase)return}
+  if(a)chefPress(i,'pad:'+i)
  }
 }
 
@@ -14782,6 +14845,131 @@ function tutTick(){
  tutRecipe(step.card)
  tutMark(step.tg?.(p))
 }
+// ---------- ガチャ(準備中)。?gacha=1 を付けた時だけ動く。仕様と保存先(kcr-save)は公開版2Dと同じ ----------
+const GACHA=false // スキンの3Dモデルができるまで公開版には入れない
+const TICKET_P=.5,PITY=3,SHARDS_PER=4,BOSS_TICKET_P=.3
+// 絵とスキンの一覧は公開版2Dから取り出した gacha-art.js(gart.cjs で作る)
+let G=null
+if(GACHA){const t=document.createElement('script');t.src='gacha-art.js';t.onload=()=>{G=window.KCRG;G.ready.then(()=>{if(castPhase==='gacha')gachaScreen()})};document.head.append(t)}
+// 公開版2Dと同じ保存場所。知らない項目(受け取り済みの合言葉など)は消さずに残す
+function svLoad(){let v={};try{v=JSON.parse(localStorage.getItem('kcr-save')||'{}')||{}}catch{}
+ v.t=Math.max(0,+v.t||0);v.sh=Math.max(0,+v.sh||0);v.dry=Math.max(0,+v.dry||0);if(!Array.isArray(v.own))v.own=[];if(!v.eq||typeof v.eq!=='object')v.eq={};return v}
+function svSave(v){try{localStorage.setItem('kcr-save',JSON.stringify(v))}catch{}}
+const planLoad=()=>{try{return JSON.parse(localStorage.getItem('kcr3d-ticket')||'null')}catch{return null}}
+const planSave=p=>{try{p?localStorage.setItem('kcr3d-ticket',JSON.stringify(p)):localStorage.removeItem('kcr3d-ticket')}catch{}}
+let tkSeq=0,tkSeen=null
+const tkOn=()=>GACHA&&!tut&&!bossOnly
+function ticketPop(x,z){
+ const v=new THREE.Vector3(x,2,z).project(cam),d=document.createElement('div')
+ d.className='tkPop';d.textContent='ガチャチケット';d.style.left=(v.x+1)*50+'%';d.style.top=(1-v.y)*50+'%'
+ area.append(d);setTimeout(()=>d.remove(),2600)
+}
+function ticketGive(t){
+ const sv=svLoad();sv.t++;sv.dry=0;svSave(sv);tkSeq++
+ const spot=t||tables.find(o=>o.placed);if(spot)ticketPop(spot.x,spot.z)
+ playFX('pickup');say('ガチャチケットを手に入れた！')
+}
+// 1つの町(5ステージ)に1回の抽選。2回に1回くらい、3回続けて出なかったら次は必ず出る
+function ticketPlan(){
+ if(!tkOn()||isGuest())return
+ const p=planLoad()
+ if(p&&p.town===TOWN&&!(stage===1&&!failures&&p.given))return
+ const sv=svLoad(),hit=sv.dry>=PITY||Math.random()<TICKET_P
+ planSave({town:TOWN,hit,given:false,stage:stage+Math.floor(Math.random()*(CFG.chapters.length-stage+1)),at:.2+Math.random()*.6})
+}
+function ticketServe(c){
+ if(!tkOn()||isGuest())return
+ if(c.boss&&Math.random()<BOSS_TICKET_P){ticketGive(c.table);return}
+ const p=planLoad()
+ if(p&&p.hit&&!p.given&&p.town===TOWN&&stage>=p.stage&&(stage>p.stage||elapsed>=p.at*serviceTime())){p.given=true;planSave(p);ticketGive(c.table)}
+}
+// ステージを終えた時。出る予定で出ていなければここで渡し、町をクリアしたら抽選を閉じる
+function ticketStageEnd(cleared,final){
+ if(!tkOn()||isGuest()||!cleared)return
+ const p=planLoad();if(!p||p.town!==TOWN)return
+ if(p.hit&&!p.given&&stage>=p.stage){p.given=true;planSave(p);ticketGive(null)}
+ if(final){if(!p.given){const sv=svLoad();sv.dry++;svSave(sv)}planSave(null)}
+}
+// オンライン: ホストで出たチケットは参加者にも配る
+function ticketNet(n){
+ if(!GACHA||!Number.isFinite(n))return
+ if(tkSeen!==null&&n>tkSeen){const sv=svLoad();sv.t+=n-tkSeen;sv.dry=0;svSave(sv);playFX('pickup');say('ガチャチケットを手に入れた！')}
+ tkSeen=n
+}
+const skinKeys=()=>Object.keys(G.SKINS)
+function gachaDraw(){
+ const sv=svLoad()
+ if(!G||sv.t<=0)return null
+ sv.t--
+ const ks=skinKeys(),k=ks[Math.floor(Math.random()*ks.length)],dup=sv.own.includes(k);let conv=false
+ if(dup){sv.sh++;if(sv.sh>=SHARDS_PER){sv.sh-=SHARDS_PER;sv.t++;conv=true}}
+ else{sv.own.push(k);const {sk,slot}=G.SKINS[k];sv.eq[sk]||={};sv.eq[sk][slot]||=k}
+ svSave(sv);return {k,dup,conv}
+}
+const chefIcon=sk=>{const u=G.CHEF_IMG_SRC[G.artAn(G.SKILL_ANIMAL[sk])+'_icon'];return u?'<img src="'+u+'" alt="">':G.SKILLS[sk].e}
+const gachaKeys=()=>labelFor(activeDevice)[1]
+// 画面の作り・文言は公開版2Dの gachaHtml / gachaPull / dressHtml に合わせる
+function gachaPaint(html,focus){
+ panelScreen('gacha','','gacha',html);$('people').querySelector('.help').textContent=''
+ const el=$('counts').querySelector(focus||'button');el?.classList.add('current');el?.focus()
+}
+function gachaScreen(back){
+ if(!G||!G.skinPreview||!G.artAn){gachaPaint('<div class="gwin"><h2>🎫 ガチャ</h2><p class="mut">読み込み中…</p><div class="grow"><button type="button" id="gBack">もどる</button></div></div>');$('gBack').onclick=()=>titleScreen();return}
+ const sv=svLoad(),ks=skinKeys(),have=ks.filter(k=>sv.own.includes(k))
+ const chars=G.SKILL_K.map(sk=>{const n=have.filter(k=>G.SKINS[k].sk===sk).length,tot=ks.filter(k=>G.SKINS[k].sk===sk).length;return '<button type="button" class="gch" data-v="'+sk+'">'+chefIcon(sk)+'<small>'+(n?n+'/'+tot:'')+'</small></button>'}).join('')
+ gachaPaint('<div class="gwin"><h2>🎫 ガチャ</h2><p class="gcount">チケット <b>'+sv.t+'</b>枚　　かけら <b>'+sv.sh+'</b>/'+SHARDS_PER+'</p>'+
+  '<p class="mut">持っているスキンがまた出ると、かけらになります（どのスキンでも共通）。かけら'+SHARDS_PER+'つでチケット1枚。</p>'+
+  '<p class="mut"><b>チケットの入手方法</b><br>・遊ぶと、営業中にお客さんのそばでチケットが落ちます（2回に1回くらい。3回続けて出なかったら、次は必ず出ます）<br>・ボス客に料理を出すと、ときどきもらえます<br>・かけらを'+SHARDS_PER+'つ集める<br>・配られたリンクを開いて、もらえることがあります</p>'+
+  '<div class="grow"><button type="button" id="gPull">'+(sv.t?'ガチャを回す（チケット1枚）':'チケットがない')+'</button><button type="button" id="gBack">もどる</button></div>'+
+  '<p class="mut"><b>←→↑↓</b> で選んで <b>'+gachaKeys()+'</b> で決定（ガチャを回す・もどる・キャラ選択はすべて同じ操作）</p>'+
+  '<p class="mut">着せ替え：キャラを選んでください（手に入れたスキン '+have.length+'/'+ks.length+'）</p><div class="gchars">'+chars+'</div></div>',back?'.gch[data-v="'+back+'"]':sv.t?'#gPull':'#gBack')
+ $('gPull').onclick=()=>gachaPull();$('gBack').onclick=()=>titleScreen()
+ $('counts').querySelectorAll('.gch').forEach(b=>b.onclick=()=>dressOpen(b.dataset.v))
+}
+function gachaPull(){
+ const r=gachaDraw();if(!r)return
+ playFX('pickup')
+ const R=G.SKINS[r.k],K=G.SKILLS[R.sk],sv=svLoad(),col=['#ff7a8a','#7ac8ff','#ffd23a','#8fe08a','#c39bff'][Math.floor(Math.random()*5)]
+ gachaPaint('<div class="gwin gbox"><div class="gstage"><div class="gcap" style="--c:'+col+'"><span class="gtop"></span><span class="gbot"></span></div><div class="gburst"></div>'+
+  '<div class="gprize"><img src="'+G.skinPreview(R.sk,[r.k],200)+'" alt=""><b>'+R.n+'</b><span>'+K.e+' '+K.n+'用・'+G.SLOTN[R.slot]+'</span>'+
+  (r.dup?'<span class="ng">もう持っている → かけら +1'+(r.conv?'<br>かけら4つでチケット1枚になった！':'')+'</span>':'<span class="perf">NEW!</span>')+'</div></div>'+
+  '<div class="grow gok"><button type="button" id="gEnd">終わる</button>'+(sv.t?'<button type="button" id="gAgain">もう1回</button>':'')+'<span class="gleft">チケット <b>'+sv.t+'</b>枚　かけら <b>'+sv.sh+'</b>/'+SHARDS_PER+'</span></div>'+
+  '<p class="mut"><b>←→</b> で選んで <b>'+gachaKeys()+'</b> で決定（終わる／もう1回）</p></div>','#gEnd')
+ $('gEnd').onclick=()=>gachaScreen();if($('gAgain'))$('gAgain').onclick=()=>gachaPull()
+}
+// 着せ替え: 試着して、確定で保存。もどるは試着を捨てる
+let DRESS=null
+function dressPaint(focus){
+ const sk=DRESS.sk,K=G.SKILLS[sk],own=svLoad().own,wear=G.SLOTS.map(s=>DRESS.eq[s]).filter(Boolean)
+ const ks=skinKeys().filter(k=>G.SKINS[k].sk===sk).sort((a,b)=>G.DRESS_ORDER.indexOf(G.SKINS[a].slot)-G.DRESS_ORDER.indexOf(G.SKINS[b].slot))
+ const items=ks.map((k,i)=>{const S=G.SKINS[k],gs=i===0||G.SKINS[ks[i-1]].slot!==S.slot?' gs':''
+  if(!own.includes(k))return '<span class="dsk no'+gs+'">？<small>まだ持っていない</small></span>'
+  return '<button type="button" class="dsk'+(DRESS.eq[S.slot]===k?' on':'')+gs+'" data-v="'+k+'"><img class="skp" src="'+G.skinPreview(sk,[k],48)+'" alt=""> '+S.n+'<small>'+G.SLOTN[S.slot]+'</small></button>'}).join('')
+ gachaPaint('<div class="gwin"><h2>'+K.e+' '+K.n+'の着せ替え</h2><div class="dress"><div class="dprev"><img src="'+G.skinPreview(sk,wear,320,'front')+'" alt=""><img src="'+G.skinPreview(sk,wear,320,'back')+'" alt=""><div class="dskill"><b>'+K.e+' '+K.n+'のスキル</b><br>'+K.d+'<small>'+K.line+'</small></div></div><div class="dlist">'+items+'</div></div>'+
+  '<div class="grow"><button type="button" id="dOk">確定</button><button type="button" id="dBack">もどる</button></div></div>',focus||'#dOk')
+ $('counts').querySelectorAll('button.dsk').forEach(b=>b.onclick=()=>{const k=b.dataset.v,s=G.SKINS[k].slot;if(DRESS.eq[s]===k)delete DRESS.eq[s];else DRESS.eq[s]=k;dressPaint('.dsk[data-v="'+k+'"]')})
+ $('dOk').onclick=()=>dressDone(true);$('dBack').onclick=()=>dressDone(false)
+}
+function dressOpen(sk){DRESS={sk,eq:{...(svLoad().eq[sk]||{})}};dressPaint()}
+function dressDone(keep){if(keep){const v=svLoad();v.eq[DRESS.sk]=DRESS.eq;svSave(v)}const sk=DRESS.sk;DRESS=null;gachaScreen(sk)}
+function gachaKey(code){
+ const bs=[...$('counts').querySelectorAll('button')];if(!bs.length)return
+ const cur=bs.find(b=>b.classList.contains('current'))||bs[0]
+ if(['Enter','Space','KeyE','Slash'].includes(code)){cur.click();return}
+ if(code==='Escape'){($('dBack')||$('gEnd')||$('gBack')).click();return}
+ const d={ArrowLeft:[-1,0],KeyA:[-1,0],ArrowRight:[1,0],KeyD:[1,0],ArrowUp:[0,-1],KeyW:[0,-1],ArrowDown:[0,1],KeyS:[0,1]}[code];if(!d)return
+ const mid=b=>{const r=b.getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2]},[x,y]=mid(cur)
+ let next=null,best=Infinity
+ for(const b of bs){if(b===cur)continue;const [bx,by]=mid(b),along=(bx-x)*d[0]+(by-y)*d[1],side=Math.abs((bx-x)*d[1])+Math.abs((by-y)*d[0]);if(along<8)continue;const sc=along+side*3;if(sc<best){best=sc;next=b}}
+ if(!next)return
+ bs.forEach(b=>b.classList.toggle('current',b===next));next.focus();next.scrollIntoView({block:'nearest'})
+}
+function gachaTitleButton(){
+ if(!GACHA)return
+ let b=$('gachaBtn')
+ if(!b){b=document.createElement('button');b.type='button';b.id='gachaBtn';const row=document.createElement('div');row.className='jrow';row.append(b);$('startGame').parentElement.after(row)}
+ b.textContent='🎫 ガチャ・スキン（チケット '+svLoad().t+'枚）';b.onclick=()=>gachaScreen()
+}
 function titleScreen(){
  const from=new URL(location.href),reason=from.searchParams.get('roomEnd')
  if(reason){
@@ -14795,6 +14983,7 @@ function titleScreen(){
 const drawCrew=()=>$('crewBtn').textContent='人数：'+localCount+'人 ▾'
  drawCrew();$('crewBtn').onclick=()=>{localCount=localCount%4+1;drawCrew()}
  $('startGame').onclick=()=>chooseTown()
+ gachaTitleButton()
  {const t=$('titleNick'),keep=()=>{MYNICK=cleanNick(t.value);try{localStorage.setItem('kcr-nick',MYNICK)}catch{}}
   t.value=MYNICK;t.oninput=e=>{if(!e.isComposing)keep()};t.onchange=t.onblur=()=>{keep();t.value=MYNICK};t.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)t.blur();e.stopPropagation()}}
  $('roomMake').onclick=()=>{netBanner('');netSetup()}
@@ -14878,7 +15067,7 @@ function pickTown(){
  stageScreen()
 }
 function listButtons(list){
- $('counts').querySelector('.btnRow').replaceChildren(...list.map(([text,act],i)=>{const b=document.createElement('button');b.type='button';b.textContent=text;b.onclick=act;if(!i)b.className='current';return b}))
+ $('counts').querySelector('.btnRow').replaceChildren(...list.map(([text,act],i)=>{const b=document.createElement('button');b.type='button';b.textContent=text;b.onclick=act;if(!i)b.className='current';if(text!=='もどる')b.dataset.hold='1';return b}))
 }
 function stageScreen(){
  const i=Object.keys(RULES).indexOf(townChoice),b=bests[townChoice]||[]
@@ -14887,7 +15076,7 @@ function stageScreen(){
   '<div class="btnRow"></div></div>')
  listButtons([['遊ぶ',()=>saves[townChoice]?askRun():goTown(false)],['もどる',chooseTown]])
  {const row=diffRow();row.classList.add('btnRow');$('counts').querySelector('.btnRow').before(row)}
- $('people').querySelector('.help').textContent=''
+ $('people').querySelector('.help').textContent=labelFor(activeDevice)[1]+' を長押しで進む'
 }
 // その町に続きがあるときは、続きからか始め直すかを選ぶ
 function askRun(){
@@ -14911,6 +15100,7 @@ function selectChefs(n){
  $('people').hidden=true;$('chooseChef').hidden=false
  $('padHint').textContent='パッドは1台目から1P順';prevDisplay=''
  picks=players.map((_,i)=>i);locked=players.map(()=>false)
+ $('chefGo').hidden=true;$('chefGo').onclick=departChefs
  $('roster').replaceChildren()
  players.forEach((p,i)=>{
   let card=document.createElement('article')
@@ -14918,7 +15108,7 @@ function selectChefs(n){
   let hex='#'+p.color.toString(16).padStart(6,'0')
   card.style.setProperty('--p',hex);card.style.setProperty('--tint',hex+'35')
   card.innerHTML='<div class="playerNo">'+(i+1)+'P</div><img class="portrait"><strong class="nm" aria-live="polite"></strong><div class="castSkill"></div><button class="confirm"></button><span class="kb">'+labelFor(i)[0]+' ／ '+labelFor(i)[1]+'</span>'
-  card.querySelector('.confirm').onclick=()=>confirmChef(i)
+  card.querySelector('.confirm').onclick=()=>chefToggle(i)
   $('roster').append(card);refreshChef(i)
  })
  buildGrid()
@@ -14952,7 +15142,7 @@ function refreshGrid(){
 }
 function gridTap(k){
  const i=locked.findIndex((l,j)=>!l&&picks[j]===k)
- if(i>=0){confirmChef(i);return}
+ if(i>=0){chefToggle(i);return}
  const j=locked.findIndex(l=>!l)
  if(j>=0){picks[j]=k;refreshChef(j)}
 }
@@ -15020,7 +15210,56 @@ function confirmChef(i){
  keys.clear();taps.clear();if(!isGuest()){beginLayout();draw()}
  last=performance.now()
 }
-function castKey(code){
+const MENU_HOLD=600,menuHolds=new Map()
+function holdStop(src){const h=menuHolds.get(src);if(!h)return;menuHolds.delete(src);const el=h.get();el?.classList.remove('holding');el?.style.removeProperty('--hold')}
+function holdRelease(src){const h=menuHolds.get(src);if(h?.tap&&performance.now()-h.t<250)h.tap();holdStop(src)}
+function holdStart(src,target,act,valid,tap){
+ // 部屋の画面は他の人の操作で作り直されるので、ボタンは毎回取り直せるようにする
+ const get=typeof target==='function'?target:()=>target?.isConnected?target:null
+ if(!get()||menuHolds.has(src))return
+ const h={get,tap,t:performance.now()};menuHolds.set(src,h)
+ const step=now=>{
+  if(menuHolds.get(src)!==h)return
+  const el=get();if(!el||!valid()){holdStop(src);return}
+  const r=Math.max(0,Math.min(1,(now-h.t)/MENU_HOLD));el.classList.add('holding');el.style.setProperty('--hold',r*100+'%')
+  if(r>=1){holdStop(src);act()}else requestAnimationFrame(step)
+ }
+ requestAnimationFrame(step)
+}
+// data-hold の付いたボタンは、マウスとタッチも長押し。出発ボタンは出発メーター(layoutTick)を使う
+let departPtr=false
+const byId=el=>el.id?()=>$(el.id):el
+function netHold(src,el){
+ if(!el)return
+ if(!el.dataset.hold){el.click();return}
+ const get=byId(el);holdStart(src,get,()=>(typeof get==='function'?get():get)?.click(),()=>castPhase==='online')
+}
+addEventListener('pointerdown',e=>{
+ const el=e.target.closest?.('[data-hold],#departBtn');if(!el||el.disabled||e.button>0)return
+ if(el.id==='departBtn'){departPtr=true;return}
+ const get=byId(el),ph=castPhase;holdStart('ptr',get,()=>(typeof get==='function'?get():get)?.click(),()=>castPhase===ph)
+},true)
+addEventListener('pointermove',e=>{if(!departPtr&&!menuHolds.has('ptr'))return;if(!document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-hold],#departBtn')){departPtr=false;holdStop('ptr')}},true)
+// blur は窓が裏に回った時だけ(ボタンのフォーカスが移っただけでは取り消さない)
+for(const ev of ['pointerup','pointercancel','blur'])addEventListener(ev,e=>{if(e.type==='blur'&&e.target!==window)return;departPtr=false;holdStop('ptr')},true)
+addEventListener('click',e=>{if(e.isTrusted&&e.detail>0&&e.target.closest?.('[data-hold],#departBtn')){e.stopImmediatePropagation();e.preventDefault()}},true)
+addEventListener('keyup',e=>holdRelease('key:'+e.code),true)
+addEventListener('blur',()=>{for(const k of [...menuHolds.keys()])holdStop(k)})
+// キャラ決定は1回押し(取り消しも)。全員そろったら 1P の長押しか「出発」の長押しで始める。1P の短押しは取り消し
+function chefToggle(i){locked[i]=!locked[i];refreshChef(i);$('chefGo').hidden=!locked.every(Boolean)}
+function departChefs(){if(castPhase!=='animals'||!locked.every(Boolean))return;$('chefGo').hidden=true;locked[0]=false;confirmChef(0)}
+function chefPress(i,src){
+ if(i===0&&locked.every(Boolean)){holdStart(src,$('chefGo'),departChefs,()=>castPhase==='animals'&&locked.every(Boolean),()=>chefToggle(0));return}
+ chefToggle(i)
+}
+// カーソルは1つだけ: マウスを乗せた所・フォーカスした所へ移す
+for(const ev of ['pointerover','focusin'])addEventListener(ev,e=>{
+ if(!['stage','resume','gacha','town'].includes(castPhase))return
+ const b=e.target.closest?.('#counts button');if(!b)return
+ $('counts').querySelectorAll('button.current').forEach(x=>{if(x!==b)x.classList.remove('current')});b.classList.add('current')
+ if(castPhase==='town'&&b.dataset.town)townChoice=b.dataset.town
+},true)
+function castKey(code,src='key:'+code){
  if(castPhase==='title'){if(['Enter','Space','KeyE','Slash'].includes(code))menuPress(0,true);else if(['KeyA','KeyD','ArrowLeft','ArrowRight'].includes(code))menuPress(['KeyA','ArrowLeft'].includes(code)?-1:1);else if(['KeyW','ArrowUp','KeyS','ArrowDown'].includes(code))menuPress(['KeyW','ArrowUp'].includes(code)?-2:2);else if(/^Digit[1-4]$/.test(code))selectChefs(+code.slice(-1));return}
  if(castPhase==='town'){
   const ids=Object.keys(RULES),n=ids.length,i=ids.indexOf(townChoice)
@@ -15035,10 +15274,11 @@ function castKey(code){
   const bs=[...$('counts').querySelectorAll('.btnRow button')];let i=Math.max(0,bs.findIndex(b=>b.classList.contains('current')))
   const step=['KeyA','ArrowLeft','KeyW','ArrowUp'].includes(code)?-1:['KeyD','ArrowRight','KeyS','ArrowDown'].includes(code)?1:0
   if(step){bs[i].classList.remove('current');bs[(i+step+bs.length)%bs.length].classList.add('current')}
-  else if(['Enter','Space','KeyE','Slash'].includes(code))bs[i].click()
+  else if(['Enter','Space','KeyE','Slash'].includes(code)){const b=bs[i],ph=castPhase;if(b.dataset.hold)holdStart(src,b,()=>b.click(),()=>castPhase===ph&&b.classList.contains('current'));else b.click()}
   else if(code==='Escape')castPhase==='stage'?chooseTown():stageScreen()
   return
  }
+ if(castPhase==='gacha'){gachaKey(code);return}
  if(castPhase==='count'){
   if(['KeyA','ArrowLeft','KeyD','ArrowRight'].includes(code))chooseCount(1+(countChoice+(['KeyA','ArrowLeft'].includes(code)?2:4))%4)
   else if(['Enter','Space','KeyE','Slash'].includes(code))selectChefs(countChoice);else if(code==='Escape')titleScreen()
@@ -15054,7 +15294,7 @@ function castKey(code){
   const u=mapping[i][0],dn=mapping[i][2],solo=players.length===1
   if(code===u||(solo&&code==='ArrowUp'))moveChef(i,-2)
   else if(code===dn||(solo&&code==='ArrowDown'))moveChef(i,2)
-  if(code===k||mapping[i].slice(4).includes(code))confirmChef(i)
+  if(code===k||mapping[i].slice(4).includes(code))chefPress(i,'key:'+code)
  })
 }
 
@@ -15174,7 +15414,7 @@ function netRoom(){
  }
  const back=step==='town'&&host?'キャラ選択へもどる':host?'部屋を閉じる':'退出する'
  let body='<div class="roomMeta"></div><div class="netSeats"></div>',action=''
- if(step==='lobby')action=host?'<button class="primary" id="netGo">キャラ選択へ（みんなで選ぶ）</button>':'<span>ホストが始めるのを待っています</span>'
+ if(step==='lobby')action=host?'<button class="primary" id="netGo" data-hold="1">キャラ選択へ（長押し）</button>':'<span>ホストが始めるのを待っています</span>'
  if(step==='chars'){
   body='<div class="roomMeta"></div><div class="animalGrid" id="netGrid"></div><div class="netSeats pickSeats"></div>'
   action='<button class="primary" id="netOk">'+(team[mine].ok?'✓ 決定済み（押すと選び直し）':'決定')+'</button>'
@@ -15182,7 +15422,7 @@ function netRoom(){
  if(step==='town'){
   if(host){
    body+='<div class="pickTown townGrid">'+Object.keys(RULES).map((id,i)=>townCard(id,i,id===NET.town)).join('')+'</div><div class="pickCap" id="pickRun"></div><div id="pickDiff"></div>'
-   action='<button class="primary" id="netStart">この町で始める</button>'
+   action='<button class="primary" id="netStart" data-hold="1">この町で始める（長押し）</button>'
   }else action='<span>ホストが町を選んでいます</span>'
  }
  netView('room',title,body+'<div class="netrow actions">'+netBack(back)+action+'</div>',$('netStatus').textContent)
@@ -15243,21 +15483,22 @@ function netChoose(dir){
  if(NET.page==='room'&&NET.step==='chars')netPick(NET.team[NET.me].animal+dir)
 }
 function netKey(e){
+ if(['Enter','Space','KeyE'].includes(e.code)&&e.target.dataset?.hold){e.preventDefault();if(!e.repeat)netHold('key:'+e.code,e.target);return}
  if(e.code==='Escape'){e.preventDefault();$('netBack')?.click();return}
  if(e.target.tagName==='INPUT'||e.key==='Tab')return
  const d=['ArrowLeft','KeyA','ArrowUp','KeyW'].includes(e.code)?-1:['ArrowRight','KeyD','ArrowDown','KeyS'].includes(e.code)?1:0
  if(d){e.preventDefault();if(NET.page==='room'&&NET.step==='chars')netChoose(/Up|Down|Key[WS]/.test(e.code)?d*8:d);else netNavigate(/Up|Down|Key[WS]/.test(e.code)?d*2:d,false)}
  else if(['Enter','Space','KeyE'].includes(e.code)&&e.target.tagName!=='BUTTON'){
-  if(NET.page==='room'&&NET.step==='chars'){e.preventDefault();if(!e.repeat)$('netOk').click();return}
-  e.preventDefault();if(!e.repeat)netNavigate(0,true)
+  if(NET.page==='room'&&NET.step==='chars'){e.preventDefault();if(!e.repeat)netHold('key:'+e.code,$('netOk'));return}
+  e.preventDefault();if(!e.repeat)netNavigate(0,true,false,'key:'+e.code)
  }
 }
-function netNavigate(dir,ok,back){
+function netNavigate(dir,ok,back,src){
  if(back){$('netBack')?.click();return}
  const opts=[...$('netView').querySelectorAll('button:not(:disabled)')]
  const i=opts.indexOf(document.activeElement)
  if(dir&&opts.length)navPick(opts,document.activeElement,dir).focus()
- if(ok)(opts[i]||$('netStart')||opts.find(b=>b.classList.contains('primary'))||opts[0])?.click()
+ if(ok)netHold(src,opts[i]||$('netStart')||opts.find(b=>b.classList.contains('primary'))||opts[0])
 }
 // PeerJSの確実な順序付きチャンネル。送受信量はUTF-8のゲームデータのみ。
 function netSend(c,msg){
@@ -15622,7 +15863,7 @@ function netState(){
   l:s.drops.map(d=>[d.id,d.x,d.z,+d.out,netFood(d.item)]),
   r:driving?trip.shops.map(o=>[o.id,o.items,!!o.fox]):null,
   d:[netRound(travel),netRound(fuel),gear,activePasses.map(a=>trip.passes.indexOf(a)),netRound(trip.actual),netRound(trip.reference)],
-  i:+introOpen,fm:farmEnc(),bo:CFG.bossOrders,ev:evEnc(),
+  i:+introOpen,tk:tkSeq,fm:farmEnc(),bo:CFG.bossOrders,ev:evEnc(),
   y:paused&&s.phase==='results'?s.result:null,
   a:draft?.open?[draft.offers,Math.ceil(draft.left*10)/10,draft.seats.map(q=>[q.index,+q.done,q.source?Math.min(1,netRound((performance.now()-q.start)/1000/CFG.buyHold)):0])]:null
  }
@@ -15772,6 +16013,7 @@ function netApply(data,changed,now){
  ;[gold,life,sales,tips,combo,best,comboUntil,served,missed,partyPoints,bossServed,clean,seeds,arrived,soiled,otherSeeds]=data.g;sinkLoad(data.g[16])
  ;[stock,mealCount]=data.f
  evDec(data.ev)
+ ticketNet(data.tk)
  ;[journey,partyPlan]=data.j
  fridge.name=mealCount.some(Boolean)?'冷蔵庫・まかない済み':'冷蔵庫'
  upCount={...data.u[0]};shopState=data.z?structuredClone(data.z):null
